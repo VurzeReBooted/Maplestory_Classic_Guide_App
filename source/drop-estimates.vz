@@ -1,0 +1,84 @@
+// Separate estimate lane: these are older reference roll values, not live odds.
+// Only already-documented Global creature/item pairs are eligible. See DROP-ESTIMATES.md.
+fn estimate_row(f: *u8, mode: i64, key: i64, mid: i64, mob: *u8, iid: i64, title: *u8, weight: i64, source: i64) -> bool {
+  if mode == 1 && mid != key { return false }
+  if mode == 2 && iid != key { return false }
+  out(f,"<li class=\"estimated-drop\">")
+  if mode != 2 {
+    out(f,"<strong>")
+    esc(f,title)
+    fprintf(f," #%lld</strong> · ",iid)
+  }
+  if mode != 1 {
+    esc(f,mob)
+    fprintf(f," #%lld · ",mid)
+  }
+  var percent = weight as f64 / 10000.0
+  if source == 3 { percent = weight as f64 * 100.0 / 999999.0 }
+  fprintf(f,"<strong>Estimated reference: %.4f%%</strong> · ",percent)
+  if source == 1 { out(f,"NiaDB / OSMLib (legacy MapleSEA)") }
+  if source == 2 { out(f,"NiaDB / OSMLib (legacy source)") }
+  if source == 3 { out(f,"Cosmic v83 community server, base roll at 1×") }
+  out(f," · low confidence for Global Classic · not measured or official live odds</li>")
+  return true
+}
+fn estimate_rows(f: *u8, mode: i64, key: i64) -> bool {
+  var any = false
+  if estimate_row(f,mode,key,13,"Green Mushroom",1092002,"Pan Lid",50,1) { any = true }
+  if estimate_row(f,mode,key,21,"Zombie Mushroom",4000020,"Charm of the Undead",400000,2) { any = true }
+  if estimate_row(f,mode,key,30,"Fire Boar",4000026,"Fire Boar's Tooth",400000,1) { any = true }
+  if estimate_row(f,mode,key,40,"Copper Drake",2000003,"Blue Potion",20000,3) { any = true }
+  if estimate_row(f,mode,key,40,"Copper Drake",4000036,"Drake Skull",500000,1) { any = true }
+  if estimate_row(f,mode,key,47,"Malady",4020008,"Black Crystal Ore",2000,2) { any = true }
+  if estimate_row(f,mode,key,49,"Dark Stone Golem",2070004,"Tobi Throwing Stars",100,1) { any = true }
+  if estimate_row(f,mode,key,49,"Dark Stone Golem",2070004,"Tobi Throwing Stars",500,3) { any = true }
+  if estimate_row(f,mode,key,50,"Red Drake",2070005,"Steely Throwing Knives",40,2) { any = true }
+  if estimate_row(f,mode,key,50,"Red Drake",4000036,"Drake Skull",700000,1) { any = true }
+  if estimate_row(f,mode,key,50,"Red Drake",4000050,"Dragon Skin",50000,1) { any = true }
+  if estimate_row(f,mode,key,50,"Red Drake",4001008,"Flaming Feather",100,1) { any = true }
+  if estimate_row(f,mode,key,52,"Tauromacis",2070005,"Steely Throwing Knives",50,2) { any = true }
+  if estimate_row(f,mode,key,53,"Taurospear",4000047,"Taurospear Horn",500000,1) { any = true }
+  if estimate_row(f,mode,key,67,"Skeleton Soldier",2000003,"Blue Potion",20000,3) { any = true }
+  return any
+}
+fn estimate_has_item(id: i64) -> bool {
+  if id == 1092002 { return true }
+  if id == 2000003 { return true }
+  if id == 2070004 { return true }
+  if id == 2070005 { return true }
+  if id == 4000020 { return true }
+  if id == 4000026 { return true }
+  if id == 4000036 { return true }
+  if id == 4000047 { return true }
+  if id == 4000050 { return true }
+  if id == 4001008 { return true }
+  if id == 4020008 { return true }
+  return false
+}
+fn estimate_has_enemy(id: i64) -> bool {
+  if id == 13 { return true }
+  if id == 21 { return true }
+  if id == 30 { return true }
+  if id == 40 { return true }
+  if id == 47 { return true }
+  if id == 49 { return true }
+  if id == 50 { return true }
+  if id == 52 { return true }
+  if id == 53 { return true }
+  if id == 67 { return true }
+  return false
+}
+fn estimate_item(f: *u8, id: i64) {
+  if !estimate_has_item(id) {
+    out(f,"<p class=\"drop-state\">Estimated drop chance: no supported numeric estimate.</p>")
+    return
+  }
+  out(f,"<p class=\"drop-state\"><strong>Estimated drop chances · reference only</strong></p><ul class=\"estimate-list\">")
+  estimate_rows(f,2,id)
+  out(f,"</ul>")
+}
+fn estimate_panel(f: *u8) {
+  out(f,"<article class=\"block dropmatch estimated\"><h3>Estimated drop chances · reference only</h3><p>These older reference percentages apply to the source’s own drop rules. They are low-confidence planning estimates, not measured live Global probabilities. A report can identify a monster without saying how often it drops the item. Conflicting references are displayed separately. Items with no numeric evidence are labeled as such, never zero.</p><ul class=\"drop-list\">")
+  estimate_rows(f,0,0)
+  out(f,"</ul></article>")
+}

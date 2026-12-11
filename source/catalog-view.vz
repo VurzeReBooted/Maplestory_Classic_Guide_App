@@ -18,6 +18,7 @@ fn catalog_entry(f: *u8, id: i64, cat: i64, title: *u8, kind: *u8, req: *u8, sta
   catalog_field(f,"Flags:",flags)
   catalog_field(f,"Use:",use)
   catalog_evidence(f,id)
+  estimate_item(f,id)
   if rare_has_item(id) {
     out(f,"<p><strong>Reported drops in Global Classic</strong></p><ul class=\"catalog-rare\">")
     rare_rows(f,2,id)
@@ -32,6 +33,7 @@ fn catalog_entry(f: *u8, id: i64, cat: i64, title: *u8, kind: *u8, req: *u8, sta
 }
 
 fn catalog_row(f: *u8, value: *u8) { out(f,"<li>"); esc(f,value); out(f,"</li>") }
+fn catalog_rank10_recipe(f: *u8, value: *u8) { out(f,"<li class=\"recipe-locked\"><strong>Client recipe · not currently craftable (documented rank cap 9).</strong> "); esc(f,value); out(f,"</li>") }
 fn catalog_unknown(f: *u8) { catalog_row(f,"No recipe or quest reward is documented in this client snapshot.") }
 fn catalog_end(f: *u8) { out(f,"</ul><p>Live drop odds are unknown; historical samples are not current rates.</p></details>") }
 

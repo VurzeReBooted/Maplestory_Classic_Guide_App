@@ -19,8 +19,8 @@ import java.io.InputStream;
 
 /** Android shell only. Guide content and interaction are emitted by Vurze. */
 public final class AtlasActivity extends Activity {
-    private static final String ASSET = "Maple-Field-Atlas-R10.html";
-    private static final String GUIDE_URL = "https://atlas.invalid/index.html";
+    private static final String ASSET = "Maple-Field-Atlas-R11.html";
+    private static final String GUIDE_URL = "file:///android_asset/Maple-Field-Atlas-R11.html";
 
     private static final class OfflineClient extends WebViewClient {
         @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {

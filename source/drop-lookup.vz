@@ -23,6 +23,11 @@ fn enemy_drops(f: *u8, id: i64) {
   let sampled = founder_rows(f,1,id)
   let rare = rare_rows(f,1,id)
   out(f,"</ul>")
+  if estimate_has_enemy(id) {
+    out(f,"<p class=\"drop-state\"><strong>Estimated drop chances · reference only</strong></p><ul class=\"estimate-list\">")
+    estimate_rows(f,1,id)
+    out(f,"</ul>")
+  } else { out(f,"<p class=\"drop-state\">Estimated drop chances: no supported numeric estimate for this record.</p>") }
   if id == 700010 { out(f,"<p class=\"drop-state\">Placed phase 1. See King Clang #700009 (phase 2) in Quest / other records for reports.</p>") }
   if id == 700009 { out(f,"<p class=\"drop-state\">Phase 2 follows #700010. Phase 2 reports are not copied to phase 1.</p>") }
   if !seen && !sampled && !rare { out(f,"<p class=\"drop-state\">No local drop evidence for this exact record. This does not mean it has no drops.</p>") }
