@@ -256,5 +256,5 @@ fn catalog_evidence(f: *u8, id: i64) {
     out(f,"</ul>")
     return
   }
-  if !founder_has_item(id) { out(f,"<p class=\"drop-state\">No monster or encounter evidence is documented for this item here.</p>") }
+  if !founder_has_item(id) && !rare_has_item(id) { out(f,"<p class=\"drop-state\">No monster or encounter evidence is documented for this item here.</p>") }
 }

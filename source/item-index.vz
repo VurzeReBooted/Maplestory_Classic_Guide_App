@@ -10,7 +10,8 @@ fn item_entry(f: *u8, key: i64, cat: i64, name: *u8, desc: *u8) {
 fn item_via(f: *u8, id: i64, enemy: *u8, source: *u8, seen: i64, kills: i64) {
   out(f,"<li><strong>")
   esc(f,enemy)
-  fprintf(f," #%lld</strong> · ",id)
+  if id != 0 { fprintf(f," #%lld",id) }
+  out(f,"</strong> · ")
   esc(f,source)
   if kills > 0 { fprintf(f," · %lld occurrences / %lld kills (%.2f%% observed)",seen,kills,seen as f64*100.0/kills as f64) }
   if kills == 0 && id != 700009 { out(f," · Rate unavailable") }
@@ -139,7 +140,7 @@ fn item_evidence_mode(f: *u8, key: i64, history: bool) {
     return
   }
   if key == 30 {
-    if history { item_via(f,23,"Evil Eye","October 11 Founder’s Access sample",29,61) }
+    if history { item_via(f,0,"Evil Eye (variant unverified)","October 11 Founder’s Access sample",29,61) }
     return
   }
   if key == 33 {
@@ -188,7 +189,7 @@ fn item_evidence_mode(f: *u8, key: i64, history: bool) {
     return
   }
   if key == 49 {
-    if history { item_via(f,19,"Horny Mushroom","October 11 Founder’s Access sample",16,633) }
+    if history { item_via(f,0,"Horny Mushroom (variant unverified)","October 11 Founder’s Access sample",16,633) }
     return
   }
   if key == 50 {

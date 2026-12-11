@@ -1,0 +1,101 @@
+// Rare-drop evidence scoped to Global Classic World. See RARE-DROP-EVIDENCE.md.
+fn rare_row(f: *u8, mode: i64, key: i64, mid: i64, mob: *u8, iid: i64, title: *u8, kind: i64) -> bool {
+  if mode == 1 && mid != key { return false }
+  if mode == 2 && iid != key { return false }
+  out(f,"<li class=\"rare-report\">")
+  if mode != 2 {
+    out(f,"<strong>")
+    esc(f,title)
+    fprintf(f," #%lld</strong> · ",iid)
+  }
+  if mode != 1 {
+    esc(f,mob)
+    fprintf(f," #%lld · ",mid)
+  }
+  if kind == 2 {
+    out(f,"Nexon event drop · December 9 to January 5 UTC · Rate unavailable")
+  } else {
+    out(f,"NiaDB community report · item matched by unique catalog name · Rate unavailable")
+  }
+  out(f,"</li>")
+  return true
+}
+fn rare_rows(f: *u8, mode: i64, key: i64) -> bool {
+  var any = false
+  if rare_row(f,mode,key,47,"Malady",1372007,"Cromi",1) { any = true }
+  if rare_row(f,mode,key,47,"Malady",4020008,"Black Crystal Ore",1) { any = true }
+  if rare_row(f,mode,key,48,"Stone Golem",1472018,"Steel Slain",1) { any = true }
+  if rare_row(f,mode,key,48,"Stone Golem",1050017,"Dark Crusader Chainmail",1) { any = true }
+  if rare_row(f,mode,key,49,"Dark Stone Golem",2070004,"Tobi Throwing Stars",1) { any = true }
+  if rare_row(f,mode,key,49,"Dark Stone Golem",4001007,"Ancient Scroll",1) { any = true }
+  if rare_row(f,mode,key,50,"Red Drake",2070005,"Steely Throwing Knives",1) { any = true }
+  if rare_row(f,mode,key,50,"Red Drake",4000050,"Dragon Skin",1) { any = true }
+  if rare_row(f,mode,key,52,"Tauromacis",2070005,"Steely Throwing Knives",1) { any = true }
+  if rare_row(f,mode,key,52,"Tauromacis",1442007,"The Nine Dragons",1) { any = true }
+  if rare_row(f,mode,key,53,"Taurospear",2044301,"Spear Attack Scroll: Intermediate",1) { any = true }
+  if rare_row(f,mode,key,57,"Aqumander",1472014,"Steel Avarice",1) { any = true }
+  if rare_row(f,mode,key,58,"Echopus",1452007,"Olympus",1) { any = true }
+  if rare_row(f,mode,key,58,"Echopus",1312007,"Blue Counter",1) { any = true }
+  if rare_row(f,mode,key,58,"Echopus",1050029,"Blue Calas",1) { any = true }
+  if rare_row(f,mode,key,59,"Rafflesia",1302015,"Jeweled Katar",1) { any = true }
+  if rare_row(f,mode,key,59,"Rafflesia",2040509,"Overall Armor DEX Scroll: Intermediate",1) { any = true }
+  if rare_row(f,mode,key,60,"Duskmander",1332016,"Sai",1) { any = true }
+  if rare_row(f,mode,key,60,"Duskmander",2040505,"Overall Armor STR Scroll: Intermediate",1) { any = true }
+  if rare_row(f,mode,key,61,"Myewood",1372007,"Cromi",1) { any = true }
+  if rare_row(f,mode,key,61,"Myewood",1472018,"Steel Slain",1) { any = true }
+  if rare_row(f,mode,key,61,"Myewood",1432005,"Zeco",1) { any = true }
+  if rare_row(f,mode,key,61,"Myewood",1051015,"Purple Avenger",1) { any = true }
+  if rare_row(f,mode,key,63,"Sporewood",1402008,"Lion's Fang",1) { any = true }
+  if rare_row(f,mode,key,63,"Sporewood",1462007,"Rower",1) { any = true }
+  if rare_row(f,mode,key,700003,"Rotten Mushmom",2070006,"Ilbi Throwing Stars",1) { any = true }
+  if rare_row(f,mode,key,700003,"Rotten Mushmom",4130000,"One-Handed Weapon Crafting Catalyst",1) { any = true }
+  if rare_row(f,mode,key,700003,"Rotten Mushmom",2040409,"Topwear MP Scroll: Intermediate",1) { any = true }
+  if rare_row(f,mode,key,700006,"Shade",3000059,"Painting of Shade",1) { any = true }
+  if rare_row(f,mode,key,700006,"Shade",4130002,"Armor Crafting Catalyst",1) { any = true }
+  if rare_row(f,mode,key,700007,"Stumpy",4130000,"One-Handed Weapon Crafting Catalyst",1) { any = true }
+  if rare_row(f,mode,key,700007,"Stumpy",4130003,"Scroll Crafting Catalyst",1) { any = true }
+  if rare_row(f,mode,key,700009,"King Clang",2040519,"Overall Armor LUK Scroll: Chaos",1) { any = true }
+  if rare_row(f,mode,key,700009,"King Clang",4130001,"Two-Handed Weapon Crafting Catalyst",1) { any = true }
+  if rare_row(f,mode,key,900003,"Delinquent Rudolph",4031256,"Red-Nose Gift Box",2) { any = true }
+  return any
+}
+fn rare_has_item(id: i64) -> bool {
+  if id == 1050017 { return true }
+  if id == 1050029 { return true }
+  if id == 1051015 { return true }
+  if id == 1302015 { return true }
+  if id == 1312007 { return true }
+  if id == 1332016 { return true }
+  if id == 1372007 { return true }
+  if id == 1402008 { return true }
+  if id == 1432005 { return true }
+  if id == 1442007 { return true }
+  if id == 1452007 { return true }
+  if id == 1462007 { return true }
+  if id == 1472014 { return true }
+  if id == 1472018 { return true }
+  if id == 2040409 { return true }
+  if id == 2040505 { return true }
+  if id == 2040509 { return true }
+  if id == 2040519 { return true }
+  if id == 2044301 { return true }
+  if id == 2070004 { return true }
+  if id == 2070005 { return true }
+  if id == 2070006 { return true }
+  if id == 3000059 { return true }
+  if id == 4000050 { return true }
+  if id == 4001007 { return true }
+  if id == 4020008 { return true }
+  if id == 4031256 { return true }
+  if id == 4130000 { return true }
+  if id == 4130001 { return true }
+  if id == 4130002 { return true }
+  if id == 4130003 { return true }
+  return false
+}
+fn rare_panel(f: *u8) {
+  out(f,"<article class=\"block dropmatch rare\"><h3>Maple weapons: check the region before farming</h3><p>No Global v3.0 drop source verified for the classic Maple-branded weapons such as Maple Sword, Maple Lama Staff or Maple Skanda. Those exact names are absent from this pinned Global item snapshot. China’s Maple Leaf Merchant Guild exchanged event coins for Maple weapons; that is not a Global monster drop.</p><p>Maple Claws’ Gift Box is a Happyville reward, not a Maple weapon. Delinquent Rudolph drops the Red-Nose Gift Box; the gift box reward is a separate turn-in.</p></article>")
+  out(f,"<article class=\"block dropmatch rare\"><h3>Rare gear and other reported drops</h3><p>Search the item name or monster in the list below. Only documented Global reports are listed. A sighting gives a source, not a rate. No legacy v83, MapleSEA or China odds were imported.</p><ul class=\"drop-list\">")
+  rare_rows(f,0,0)
+  out(f,"</ul></article>")
+}

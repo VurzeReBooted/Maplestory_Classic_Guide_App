@@ -13,7 +13,8 @@ fn founder_row(f: *u8, mode: i64, key: i64, mid: i64, mob: *u8, iid: i64, title:
   if mode == 2 {
     out(f,"<li class=\"founder-item-row\"><strong>")
     esc(f,mob)
-    fprintf(f," #%lld</strong> · October 11 Founder’s Access sample · %lld occurrences / %lld kills (%.2f%% observed) · live chance unknown</li>",mid,hits,kills,hits as f64*100.0/kills as f64)
+    if mid != 0 { fprintf(f," #%lld",mid) }
+    fprintf(f,"</strong> · October 11 Founder’s Access sample · %lld occurrences / %lld kills (%.2f%% observed) · live chance unknown</li>",hits,kills,hits as f64*100.0/kills as f64)
   }
   return true
 }
@@ -24,10 +25,10 @@ fn founder_rows(f: *u8, mode: i64, key: i64) -> bool {
   if founder_row(f,mode,key,15,"Axe Stump",0,"Mesos",26,37) { any = true }
   if founder_row(f,mode,key,15,"Axe Stump",4010005,"Orihalcon Ore",1,37) { any = true }
   if founder_row(f,mode,key,15,"Axe Stump",0,"Red Potion",1,37) { any = true }
-  if founder_row(f,mode,key,16,"Blue Mushroom",2061000,"Arrows for Crossbows",1,30) { any = true }
-  if founder_row(f,mode,key,16,"Blue Mushroom",4000016,"Blue Mushroom Cap",14,30) { any = true }
-  if founder_row(f,mode,key,16,"Blue Mushroom",4010006,"Gold Ore",1,30) { any = true }
-  if founder_row(f,mode,key,16,"Blue Mushroom",0,"Mesos",22,30) { any = true }
+  if founder_row(f,mode,key,0,"Blue Mushroom (variant unverified)",2061000,"Arrows for Crossbows",1,30) { any = true }
+  if founder_row(f,mode,key,0,"Blue Mushroom (variant unverified)",4000016,"Blue Mushroom Cap",14,30) { any = true }
+  if founder_row(f,mode,key,0,"Blue Mushroom (variant unverified)",4010006,"Gold Ore",1,30) { any = true }
+  if founder_row(f,mode,key,0,"Blue Mushroom (variant unverified)",0,"Mesos",22,30) { any = true }
   if founder_row(f,mode,key,3,"Blue Snail",2061000,"Arrows for Crossbows",5,105) { any = true }
   if founder_row(f,mode,key,3,"Blue Snail",4000002,"Blue Snail Shell",49,105) { any = true }
   if founder_row(f,mode,key,3,"Blue Snail",4010001,"Iron Ore",3,105) { any = true }
@@ -43,9 +44,9 @@ fn founder_rows(f: *u8, mode: i64, key: i64) -> bool {
   if founder_row(f,mode,key,11,"Dark Stump",0,"Mesos",76,118) { any = true }
   if founder_row(f,mode,key,11,"Dark Stump",0,"Red Potion",4,118) { any = true }
   if founder_row(f,mode,key,11,"Dark Stump",4000005,"Tree Branch",24,118) { any = true }
-  if founder_row(f,mode,key,23,"Evil Eye",4000022,"Evil Eye Tail",29,61) { any = true }
-  if founder_row(f,mode,key,23,"Evil Eye",0,"Mesos",46,61) { any = true }
-  if founder_row(f,mode,key,23,"Evil Eye",2000001,"Orange Potion",4,61) { any = true }
+  if founder_row(f,mode,key,0,"Evil Eye (variant unverified)",4000022,"Evil Eye Tail",29,61) { any = true }
+  if founder_row(f,mode,key,0,"Evil Eye (variant unverified)",0,"Mesos",46,61) { any = true }
+  if founder_row(f,mode,key,0,"Evil Eye (variant unverified)",2000001,"Orange Potion",4,61) { any = true }
   if founder_row(f,mode,key,13,"Green Mushroom",2060000,"Arrows for Bows",9,620) { any = true }
   if founder_row(f,mode,key,13,"Green Mushroom",2061000,"Arrows for Crossbows",4,620) { any = true }
   if founder_row(f,mode,key,13,"Green Mushroom",0,"Blue Potion",6,620) { any = true }
@@ -57,17 +58,17 @@ fn founder_rows(f: *u8, mode: i64, key: i64) -> bool {
   if founder_row(f,mode,key,13,"Green Mushroom",0,"Mesos",423,620) { any = true }
   if founder_row(f,mode,key,13,"Green Mushroom",0,"Red Potion",22,620) { any = true }
   if founder_row(f,mode,key,13,"Green Mushroom",4010004,"Silver Ore",5,620) { any = true }
-  if founder_row(f,mode,key,19,"Horny Mushroom",2060000,"Arrows for Bows",4,633) { any = true }
-  if founder_row(f,mode,key,19,"Horny Mushroom",2061000,"Arrows for Crossbows",8,633) { any = true }
-  if founder_row(f,mode,key,19,"Horny Mushroom",1060028,"Black Sneak Pants",1,633) { any = true }
-  if founder_row(f,mode,key,19,"Horny Mushroom",0,"Blue Potion",6,633) { any = true }
-  if founder_row(f,mode,key,19,"Horny Mushroom",4010000,"Bronze Ore",15,633) { any = true }
-  if founder_row(f,mode,key,19,"Horny Mushroom",4000019,"Horny Mushroom Cap",290,633) { any = true }
-  if founder_row(f,mode,key,19,"Horny Mushroom",2002001,"Magic Potion",6,633) { any = true }
-  if founder_row(f,mode,key,19,"Horny Mushroom",0,"Mesos",429,633) { any = true }
-  if founder_row(f,mode,key,19,"Horny Mushroom",2000001,"Orange Potion",16,633) { any = true }
-  if founder_row(f,mode,key,19,"Horny Mushroom",1061039,"Sky Sneak Pants",1,633) { any = true }
-  if founder_row(f,mode,key,19,"Horny Mushroom",4020006,"Topaz Ore",2,633) { any = true }
+  if founder_row(f,mode,key,0,"Horny Mushroom (variant unverified)",2060000,"Arrows for Bows",4,633) { any = true }
+  if founder_row(f,mode,key,0,"Horny Mushroom (variant unverified)",2061000,"Arrows for Crossbows",8,633) { any = true }
+  if founder_row(f,mode,key,0,"Horny Mushroom (variant unverified)",1060028,"Black Sneak Pants",1,633) { any = true }
+  if founder_row(f,mode,key,0,"Horny Mushroom (variant unverified)",0,"Blue Potion",6,633) { any = true }
+  if founder_row(f,mode,key,0,"Horny Mushroom (variant unverified)",4010000,"Bronze Ore",15,633) { any = true }
+  if founder_row(f,mode,key,0,"Horny Mushroom (variant unverified)",4000019,"Horny Mushroom Cap",290,633) { any = true }
+  if founder_row(f,mode,key,0,"Horny Mushroom (variant unverified)",2002001,"Magic Potion",6,633) { any = true }
+  if founder_row(f,mode,key,0,"Horny Mushroom (variant unverified)",0,"Mesos",429,633) { any = true }
+  if founder_row(f,mode,key,0,"Horny Mushroom (variant unverified)",2000001,"Orange Potion",16,633) { any = true }
+  if founder_row(f,mode,key,0,"Horny Mushroom (variant unverified)",1061039,"Sky Sneak Pants",1,633) { any = true }
+  if founder_row(f,mode,key,0,"Horny Mushroom (variant unverified)",4020006,"Topaz Ore",2,633) { any = true }
   if founder_row(f,mode,key,12,"Octopus",4020002,"Aquamarine Ore",1,23) { any = true }
   if founder_row(f,mode,key,12,"Octopus",2061000,"Arrows for Crossbows",1,23) { any = true }
   if founder_row(f,mode,key,12,"Octopus",4000063,"Fragment of Magic",1,23) { any = true }
@@ -126,10 +127,10 @@ fn founder_rows(f: *u8, mode: i64, key: i64) -> bool {
   if founder_row(f,mode,key,2,"Snail",0,"Mesos",73,103) { any = true }
   if founder_row(f,mode,key,2,"Snail",0,"Red Potion",3,103) { any = true }
   if founder_row(f,mode,key,2,"Snail",4000001,"Snail Shell",53,103) { any = true }
-  if founder_row(f,mode,key,17,"Stirge",2061000,"Arrows for Crossbows",1,20) { any = true }
-  if founder_row(f,mode,key,17,"Stirge",0,"Mesos",11,20) { any = true }
-  if founder_row(f,mode,key,17,"Stirge",2000001,"Orange Potion",2,20) { any = true }
-  if founder_row(f,mode,key,17,"Stirge",4000017,"Stirge Wing",6,20) { any = true }
+  if founder_row(f,mode,key,0,"Stirge (variant unverified)",2061000,"Arrows for Crossbows",1,20) { any = true }
+  if founder_row(f,mode,key,0,"Stirge (variant unverified)",0,"Mesos",11,20) { any = true }
+  if founder_row(f,mode,key,0,"Stirge (variant unverified)",2000001,"Orange Potion",2,20) { any = true }
+  if founder_row(f,mode,key,0,"Stirge (variant unverified)",4000017,"Stirge Wing",6,20) { any = true }
   if founder_row(f,mode,key,6,"Stump",2060000,"Arrows for Bows",1,207) { any = true }
   if founder_row(f,mode,key,6,"Stump",2061000,"Arrows for Crossbows",3,207) { any = true }
   if founder_row(f,mode,key,6,"Stump",4010000,"Bronze Ore",5,207) { any = true }

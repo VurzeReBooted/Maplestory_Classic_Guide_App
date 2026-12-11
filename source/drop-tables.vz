@@ -225,5 +225,5 @@ fn enemy_reference(f: *u8, id: i64) -> bool {
   return false
 }
 fn drop_coverage(f: *u8) {
-  out(f, "<p class=\"notice\"><strong>Drop evidence:</strong> 118 historical observations across 19 enemies, plus 58 documented item sources or rewards. None is a verified current per-kill probability.</p>")
+  out(f, "<p class=\"notice\"><strong>Drop evidence:</strong> 118 historical observations for 19 monster names, 58 earlier item sources or rewards, and 35 new reported drop pairs. None is a verified current per-kill probability.</p>")
 }
