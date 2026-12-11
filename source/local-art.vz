@@ -13,7 +13,7 @@ fn atlas_local_png(f: *u8, family: *u8, mob: i64) -> bool {
   if atlas_art_root == null { return false }
   let path = malloc(4096)
   if path == null { return false }
-  var plen = 0
+  var plen: i32 = 0
   if family == null {
     plen = snprintf(path, 4096, "%s/bestiary/%lld.png", atlas_art_root, mob)
   } else {
