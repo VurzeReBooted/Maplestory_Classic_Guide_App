@@ -13,8 +13,14 @@ import java.io.InputStream;
 
 /** Android shell only. Guide content and interaction are emitted by Vurze. */
 public final class AtlasActivity extends Activity {
-    private static final String ASSET = "Maple-Field-Atlas-R05.html";
+    private static final String ASSET = "Maple-Field-Atlas-R06.html";
     private static final String GUIDE_URL = "https://atlas.invalid/index.html";
+
+    private static final class OfflineClient extends WebViewClient {
+        @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+            return url == null || !url.startsWith(GUIDE_URL + "#");
+        }
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -41,11 +47,7 @@ public final class AtlasActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setBlockNetworkLoads(true);
         s.setSupportMultipleWindows(false);
-        view.setWebViewClient(new WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(WebView w, String url) {
-                return !url.startsWith(GUIDE_URL + "#");
-            }
-        });
+        view.setWebViewClient(new OfflineClient());
         setContentView(view);
         view.loadDataWithBaseURL(GUIDE_URL, html, "text/html", "UTF-8", null);
     }

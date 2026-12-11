@@ -1,0 +1,136 @@
+fn job_navigation(f: *u8) {
+  out(f, "<p class=\"sidehead\">Choose a job</p><div class=\"job-nav\">")
+  radio(f, "view", "v7", "All classes", true)
+  out(f, "<div class=\"job-group nav-vbegin\">")
+  radio(f, "view", "vbegin", "Beginner", false)
+  out(f, "</div>")
+  out(f, "<div class=\"job-group nav-vwar\">")
+  radio(f, "view", "vwar", "Warrior", false)
+  out(f, "<div class=\"job-children\">")
+  radio(f, "view", "vfi", "Fighter", false)
+  radio(f, "view", "vpa", "Page", false)
+  radio(f, "view", "vsp", "Spearman", false)
+  out(f, "</div>")
+  out(f, "</div>")
+  out(f, "<div class=\"job-group nav-vmag\">")
+  radio(f, "view", "vmag", "Magician", false)
+  out(f, "<div class=\"job-children\">")
+  radio(f, "view", "vmi", "Ice / Lightning", false)
+  radio(f, "view", "vmf", "Fire / Poison", false)
+  radio(f, "view", "vmc", "Cleric", false)
+  out(f, "</div>")
+  out(f, "</div>")
+  out(f, "<div class=\"job-group nav-vbow\">")
+  radio(f, "view", "vbow", "Bowman", false)
+  out(f, "<div class=\"job-children\">")
+  radio(f, "view", "vhu", "Hunter", false)
+  radio(f, "view", "vxb", "Crossbowman", false)
+  out(f, "</div>")
+  out(f, "</div>")
+  out(f, "<div class=\"job-group nav-vth\">")
+  radio(f, "view", "vth", "Thief", false)
+  out(f, "<div class=\"job-children\">")
+  radio(f, "view", "vas", "Assassin", false)
+  radio(f, "view", "vba", "Bandit", false)
+  out(f, "</div>")
+  out(f, "</div>")
+  out(f, "</div><p class=\"sidehead\">Field reference</p><div class=\"chooser\">")
+  radio(f, "view", "v8", "Bestiary", false)
+  radio(f, "view", "v9", "Drop chances", false)
+  radio(f, "view", "vitem", "Item guide", false)
+  radio(f, "view", "v5", "Quests & bosses", false)
+  radio(f, "view", "v6", "World systems", false)
+  out(f, "</div>")
+}
+
+fn job_build(f: *u8, tag: *u8, title: *u8, plan: *u8, tradeoff: *u8) {
+  card(f, "", tag, title, plan, tradeoff, "", "")
+}
+
+fn path_start(f: *u8, id: *u8, title: *u8, intro: *u8) {
+  start_view(f,id,title,intro)
+  if strcmp(id,"job-vmi") == 0 || strcmp(id,"job-vmf") == 0 || strcmp(id,"job-vmc") == 0 {
+    out(f,"<p class=\"path-open\"><a href=\"#view-levels\">Leveling</a> · <a href=\"#view-builds\">Skills &amp; stats</a> · <a href=\"#view-enemies\">Encounters</a> · <a href=\"#view-items\">Gear</a></p>")
+  }
+  out(f,"<div class=\"grid job-card-grid\">")
+}
+
+fn path_end(f: *u8) { out(f,"</div></section>") }
+
+fn job_guides(f: *u8) {
+  path_start(f,"job-vbegin","Beginner","Maple Island, levels 1–9. At level 10, choose a first job on Victoria Island.")
+  job_build(f,"Starter route","Quests first","Train on snails around the starter maps, then Orange Mushrooms near Amherst when your kills are quick. Leave from Southperry for Lith Harbor.","Spend toward your planned first job: STR Warrior, INT Magician, DEX Bowman, LUK Thief. Gear requirements can need a secondary stat.")
+  job_build(f,"Challenge · not an advancement","Stay a Beginner","Permanent Beginners leave Maple Island and deliberately skip advancement. Islanders keep the same challenge but never leave Maple Island.","Neither is an official subclass. Expect slower kills and limited gear.")
+  path_end(f)
+
+  path_start(f,"job-vwar","Warrior","Advance with Dances with Balrog in Perion at level 10. Choose Fighter, Page or Spearman at level 30.")
+  job_build(f,"Default AP","STR first","Add STR for damage. Use DEX or accuracy gear only when your current targets or equipment warrant it.","If you are missing often, test Accuracy before adding more raw damage.")
+  job_build(f,"Community variation · first job","Accuracy-first Warrior","Power Strike 20, Slash Blast 19, Precise Strikes 15, Improved HP Recovery 3, Max HP Increase 3, Iron Body 1 (61 SP).","Trades recovery for reliable hits on more evasive enemies. Better when misses are slowing the map.")
+  job_build(f,"Community variation · first job","Potion-efficient mobbing","Power Strike 20, Slash Blast 20, Improved HP Recovery 15, Max HP Increase 3, Precise Strikes 2, Iron Body 1 (61 SP).","Better suited to easy-to-hit crowds. You give up most of the Precision investment.")
+  path_end(f)
+
+  path_start(f,"job-vfi","Fighter","Warrior → Fighter at Lv 30. Choose a sword or axe before committing weapon-specific SP.")
+  job_build(f,"Community example · Lv 70","Axe + Rage","Axe Mastery 20, Rage 30, Final Attack: Axe 30, Axe Booster 20, Rush 20, Sword Mastery 1.","The one spare point in sword mastery does not make this a hybrid.")
+  job_build(f,"Weapon alternative","Sword line","Use sword Mastery, Booster and Final Attack rather than splitting the same points across both weapons.","Compare actual sword and axe prices before you commit. Sword Mastery favors Accuracy; Axe Mastery offers a bleed proc. Party players can prioritize Rage earlier.")
+  path_end(f)
+
+  path_start(f,"job-vpa","Page","Warrior → Page at Lv 30. Current builds do not rely on future White Knight charges.")
+  job_build(f,"Community example · Lv 70","Blunt weapon + Threaten","Blunt Weapon Mastery 20, Final Attack 30, Threaten 30, Booster 20, Rush 20, Sword Mastery 1.","Procure the blunt weapon before you specialize. A sword version swaps the weapon-specific skills.")
+  job_build(f,"Playstyle alternative","Threaten sooner","Move Threaten up in the priority order if you regularly train with a group and the utility matters there.","This changes the order, not the cap or the corresponding weapon branch.")
+  path_end(f)
+
+  path_start(f,"job-vsp","Spearman","Warrior → Spearman at Lv 30. Choose spear or polearm; do not assume skills for one weapon work with the other.")
+  job_build(f,"Community example · Lv 70","Solo spear","Spear Mastery 20, Final Attack 30, Booster 20, Rush 20, Iron Will 30, Polearm Mastery 1.","This is not the Hyper Body party build.")
+  job_build(f,"Party alternative","Hyper Body priority","Invest in the Iron Will prerequisite and prioritize Hyper Body when extra party HP and MP matter. Delay some personal damage SP to get utility earlier.","If mostly solo, keep weapon Mastery and your core attacks on schedule.")
+  path_end(f)
+
+  path_start(f,"job-vmag","Magician","Advance with Grendel the Really Old in Ellinia at level 10. At 30, choose Ice / Lightning, Fire / Poison or Cleric.")
+  job_build(f,"Community AP variation","Gear-gated low LUK","Put spare AP into INT. Add LUK only when a specific upgrade you own and intend to equip needs it.","Example: Wizard Wand at Lv 35 needs 25 LUK. Plan for the cost and requirements of your next wand before spending.")
+  job_build(f,"Community challenge","Base LUK / pure INT","Use early low-requirement options such as a Wooden or Hardwood Wand and wear compatible armor.","Not an endgame promise. Adding LUK later is possible; removing already-spent LUK requires a reset.")
+  path_end(f)
+
+  path_start(f,"job-vmi","Ice / Lightning Wizard","Magician → Ice / Lightning at Lv 30. Cold Beam is single-target; Thunder Bolt is for mobs.")
+  job_build(f,"Build tradeoff","Cold Beam first or Thunder Bolt first","Use Cold Beam first if you typically fight one enemy or need its elemental matchup. Invest earlier in Thunder Bolt when packs routinely survive long enough for mobbing to pay off.","Thunder Bolt-first is a community alternative, not a universal speed build. Its range and MP costs favor dense, lightning-friendly maps.")
+  path_end(f)
+
+  path_start(f,"job-vmf","Fire / Poison Wizard","Magician → Fire / Poison at Lv 30. Pick maps that favor your attack and the way enemies group.")
+  job_build(f,"Build tradeoff","Fire Arrow burst or Poison Breath packs","Prioritize Fire Arrow on fire-favorable targets. Invest in Poison Breath sooner if your route makes repeated use of packed enemies.","Keep Energy Bolt for singles if you go Poison first. For scattered targets, Fire Arrow into Meditation is another community order. Don't assume third-job poison advice applies here.")
+  path_end(f)
+
+  path_start(f,"job-vmc","Cleric","Magician → Cleric at Lv 30. Choose whether to prioritize solo damage, party sustain or movement.")
+  job_build(f,"Community variation","Heal / Bless support","Raise Heal when you level with groups, then build Bless. Keep a first-job attack available while Holy Arrow waits.","Holy Arrow first fits solo direct damage better. This choice trades early solo attack investment for party utility.")
+  job_build(f,"Community variation","Teleport first","Keep your first-job attack and invest earlier in Teleport for maps where moving between platforms is the bottleneck.","Early second-job damage or party support arrives later. Test the route before committing.")
+  path_end(f)
+
+  path_start(f,"job-vbow","Bowman","Advance with Athena Pierce in Henesys at level 10. Choose Hunter or Crossbowman at 30.")
+  job_build(f,"Default AP","DEX first","Make DEX your damage stat. Raise STR only for the weapon you want to wear.","Check actual gear requirements rather than assuming a fixed STR-per-level formula.")
+  job_build(f,"Community variation · first job","Space-control Archer","Arrow Blow 20, Critical Shot 15, The Eye of Amazon 15, Power Knockback 11, Focus 0 (61 SP).","Prioritizes space against nearby mobs when you already hit reliably.")
+  job_build(f,"Community variation · first job","Knockback + Focus","Keep Arrow Blow 20, Critical Shot 15 and The Eye of Amazon 15. Split the remaining 11 points into Power Knockback 8 and Focus 3.","Keeps some Focus at the cost of knockback investment.")
+  path_end(f)
+
+  path_start(f,"job-vhu","Hunter","Bowman → Hunter at Lv 30. Use a bow, not a crossbow.")
+  job_build(f,"Community order · packed maps","Arrow Bomb first","After your Mastery setup, prioritize Arrow Bomb sooner when your training enemies are clustered.","Keep a basic single-target option for stragglers and bosses.")
+  job_build(f,"Community order · scattered targets","Final Attack first","Prioritize Bow Mastery and Final Attack: Bow earlier if you mostly fight spread-out targets. Build Arrow Bomb after that.","The different order pays off only if the targets you actually fight suit it.")
+  path_end(f)
+
+  path_start(f,"job-vxb","Crossbowman","Bowman → Crossbowman at Lv 30. Iron Arrow favors enemies lined up in front of you.")
+  job_build(f,"Community example · Lv 70","Iron Arrow crossbow","Crossbow Mastery 20, Iron Arrow 30, Final Attack 30, Crossbow Booster 20, Soul Arrow 20, Amazon’s Judgement 1.","Try long flat lanes for Iron Arrow before deciding which attack to emphasize first.")
+  job_build(f,"Playstyle alternative","Single-target priority","Get useful Mastery and attack speed for scattered targets before pushing Iron Arrow early.","This is a route-dependent priority, not a separate official job.")
+  path_end(f)
+
+  path_start(f,"job-vth","Thief","Advance with the Dark Lord in Kerning City at level 10. Choose Assassin or Bandit at 30.")
+  job_build(f,"Default AP","LUK first","Use LUK as the primary damage stat. Only add DEX for specific claw/dagger or armor requirements, or STR for an intentional STR dagger.","Pick your weapon family before making hard-to-reverse AP commitments.")
+  job_build(f,"Choose your early route","Claw now or dagger now","Lucky Seven sets up a ranged Assassin or an early ranged Sindit route. Double Stab sets up dagger Bandit with no SP reset.","Sindit becomes a Bandit at 30, not an Assassin. Confirm cost and availability of a reset before relying on that path.")
+  path_end(f)
+
+  path_start(f,"job-vas","Assassin","Thief → Assassin at Lv 30. Carry throwing stars and factor refills into training.")
+  job_build(f,"Community example · Lv 70","Claw basics","Claw Mastery 20, Critical Throw 30, Haste 20, Critical Recovery 20, Claw Booster 20, Drain 11.","Budget for a usable stack of throwing stars and refill costs as well as the claw.")
+  job_build(f,"Community AP variation","Low-DEX claw","Hold DEX at the requirement of a claw you can afford and equip, then put spare AP into LUK. Meba needs 25 DEX; Steel Guards need 30.","Staying at starter DEX forever is a challenge, not a default: later claws and armor require more.")
+  path_end(f)
+
+  path_start(f,"job-vba","Bandit","Thief → Bandit at Lv 30. Dagger stats depend on the weapon you choose, not just the name of the job.")
+  job_build(f,"Community variation · no reset","Dagger from day one","Double Stab in first job, then Savage Blow at Lv 30. Buy dagger gear instead of claws and stars.","Simpler and avoids an SP reset, but you train at short range from the start.")
+  job_build(f,"Community variation · planned reset","Sindit: claw → dagger","Train with Lucky Seven, select Bandit at 30, then switch to dagger skills with a planned SP reset. Some guides make the switch around Lv 40–45.","Costs extra gear and a reset. If switching to STR daggers too, check whether your claw DEX is still useful.")
+  job_build(f,"Community AP variation","STR dagger","Add only the STR your actual weapon requires. For example, the Lv 30 Cass requires 25 STR and 60 LUK. Put spare AP into LUK.","Compare weapon price, speed and your armor options. It isn’t automatically higher damage than a DEX dagger.")
+  path_end(f)
+}

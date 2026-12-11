@@ -12,4 +12,4 @@ else
     exit 1
 fi
 "${compiler[@]}" build source/main.vz --portable -o maple-field-atlas
-./maple-field-atlas --html > Maple-Field-Atlas-R05.html
+./maple-field-atlas --html > Maple-Field-Atlas-R06.html

@@ -18,7 +18,7 @@ fn open_window(page: *u8, only_check: bool) -> i32 {
   let gtk = dlopen("libgtk-3.so.0", 2)
   let web = dlopen("libwebkit2gtk-4.1.so.0", 2)
   if gtk == null || web == null {
-    puts("Desktop mode needs GTK 3 and WebKitGTK 4.1. Open Maple-Field-Atlas-R05.html directly, or emit it with --html.")
+    puts("Desktop mode needs GTK 3 and WebKitGTK 4.1. Open Maple-Field-Atlas-R06.html directly, or emit it with --html.")
     return 2
   }
   let init = dlsym(gtk, "gtk_init_check") as fn(*i32, ***u8) -> i32
@@ -41,7 +41,7 @@ fn open_window(page: *u8, only_check: bool) -> i32 {
     return 0
   }
   if init(null, null) == 0 {
-    puts("No graphical desktop session. Open Maple-Field-Atlas-R05.html directly or use --html.")
+    puts("No graphical desktop session. Open Maple-Field-Atlas-R06.html directly or use --html.")
     return 2
   }
   let w = win_new(0)

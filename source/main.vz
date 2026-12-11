@@ -2,9 +2,11 @@ import "drop-tables.vz"
 import "drop-lookup.vz"
 import "dataset.vz"
 import "world-catalog.vz"
+import "job-guides.vz"
+import "item-index.vz"
 import "compendium.vz"
 import "desktop.vz"
-// Maple Field Atlas R05 • local, offline guide app in Vurze.
+// Maple Field Atlas R06 • local, offline guide app in Vurze.
 extern fn open_memstream(buf: **u8, size: *usize) -> *u8
 extern fn fclose(f: *u8) -> i32
 extern fn fputs(s: *u8, f: *u8) -> i32
@@ -68,7 +70,9 @@ fn card(f: *u8, cls: *u8, tag: *u8, title: *u8, body: *u8, extra: *u8, link: *u8
   out(f,"</article>")
 }
 fn start_view(f: *u8, id: *u8, title: *u8, desc: *u8) {
-  out(f,"<section class=\"view ")
+  out(f,"<section id=\"view-")
+  esc(f,id)
+  out(f,"\" class=\"view ")
   esc(f,id)
   out(f,"\"><h2 class=\"view-title\">")
   esc(f,title)

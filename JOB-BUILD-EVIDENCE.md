@@ -1,0 +1,11 @@
+# R06 job path provenance
+
+Player pages are entirely offline. These source references are for maintainers and are not shipped as clickable links in the player UI.
+
+- Live advancement structure: Nexon Grand Launch notes (46506) and December v3.0 notes (49578). The class tree lists 1 Beginner, 4 first-job families, 10 live second jobs; third-job previews are not playable here.
+- Warrior first-job SP alternatives: NiaMeowDB Warrior Class Guide, December 10, https://meowdb.com/msclassic/guides/warrior-class-guide (accuracy and mobbing sections). Fighter’s sword/axe distinction: https://meowdb.com/msclassic/guides/fighter-class-guide. Community SP example endpoints: https://maplescanner.com/classic/gms/en/build/fighter/ , https://maplescanner.com/classic/gms/en/build/page/ , https://maplescanner.com/classic/gms/en/build/spearman/ . Party-priority notes are strategic alternatives, not universal skill builds.
+- Bowman first-job allocations: https://meowdb.com/msclassic/guides/bowman-class-guide ; Hunter and Crossbowman examples: https://maplescanner.com/classic/gms/en/build/hunter/ and https://maplescanner.com/classic/gms/en/build/crossbowman/ .
+- Beginner challenges: public community leaderboards at https://classicrank.com/perma-beginners and https://classicrank.com/islanders ; not separate jobs.
+- Magician AP and equipment tradeoffs: https://mapleclassic.guide/classes/magician , https://sixpath.wiki/guides/mage-variants and https://metacw.com/price-check/1372005 . Base LUK is an early challenge, not an endorsed endgame route. I/L area-first is a reported playstyle, not a consensus recommendation; see https://www.reddit.com/r/MSClassicWorld/comments/1ychygr/lightning_before_ice/ . F/P order and Cleric support/mobility: https://meowdb.com/msclassic/guides/fp-wizard-class-guide , https://sixpath.wiki/guides/fire-poison and https://meowdb.com/msclassic/guides/cleric-class-guide .
+- Thief: https://henesys.gg/guides/pro/low-dex-max-damage-sin-guide and https://sixpath.wiki/guides/thief-variants ; Bandit reset/no-reset https://msclassic.app/en/guides/classes/thief/bandit and https://ms-classic.com/guides/bandit-guide ; STR dagger https://mesolens.app/guides/classes/bandit-str/ .
+- Where multiple options are given, the choice depends on owned gear, training targets and reset costs. No data was imported from the MSCW Guidebook.
