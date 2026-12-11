@@ -2,11 +2,23 @@ fn close_window(window: *u8, data: *u8) {
   let quit = dlsym(data, "gtk_main_quit") as fn()
   quit()
 }
+fn atlas_find(entry: *u8, ui: **u8) {
+  let text = ui[0] as fn(*u8) -> *u8
+  let search = ui[1] as fn(*u8, *u8, u32, u32)
+  let finish = ui[2] as fn(*u8)
+  let query = text(entry)
+  if query[0] == 0 { finish(ui[4]) }
+  else { search(ui[4], query, 17, 10000) }
+}
+fn atlas_find_next(entry: *u8, ui: **u8) {
+  let advance = ui[3] as fn(*u8)
+  advance(ui[4])
+}
 fn open_window(page: *u8, only_check: bool) -> i32 {
   let gtk = dlopen("libgtk-3.so.0", 2)
   let web = dlopen("libwebkit2gtk-4.1.so.0", 2)
   if gtk == null || web == null {
-    puts("Desktop mode needs GTK 3 and WebKitGTK 4.1. Open Maple-Field-Atlas-R02.html directly, or emit it with --html.")
+    puts("Desktop mode needs GTK 3 and WebKitGTK 4.1. Open Maple-Field-Atlas-R03.html directly, or emit it with --html.")
     return 2
   }
   let init = dlsym(gtk, "gtk_init_check") as fn(*i32, ***u8) -> i32
@@ -17,6 +29,11 @@ fn open_window(page: *u8, only_check: bool) -> i32 {
   let show = dlsym(gtk, "gtk_widget_show_all") as fn(*u8)
   let loop = dlsym(gtk, "gtk_main") as fn()
   let connect = dlsym(gtk, "g_signal_connect_data") as fn(*u8, *u8, *u8, *u8, *u8, i32) -> u64
+  let box_new = dlsym(gtk, "gtk_box_new") as fn(i32, i32) -> *u8
+  let pack = dlsym(gtk, "gtk_box_pack_start") as fn(*u8, *u8, i32, i32, u32)
+  let entry_new = dlsym(gtk, "gtk_search_entry_new") as fn() -> *u8
+  let entry_hint = dlsym(gtk, "gtk_entry_set_placeholder_text") as fn(*u8, *u8)
+  let get_find = dlsym(web, "webkit_web_view_get_find_controller") as fn(*u8) -> *u8
   let view_new = dlsym(web, "webkit_web_view_new") as fn() -> *u8
   let load = dlsym(web, "webkit_web_view_load_html") as fn(*u8, *u8, *u8)
   if only_check {
@@ -24,14 +41,27 @@ fn open_window(page: *u8, only_check: bool) -> i32 {
     return 0
   }
   if init(null, null) == 0 {
-    puts("No graphical desktop session. Open Maple-Field-Atlas-R02.html directly or use --html.")
+    puts("No graphical desktop session. Open Maple-Field-Atlas-R03.html directly or use --html.")
     return 2
   }
   let w = win_new(0)
   let view = view_new()
   caption(w, "Maple Field Atlas | Classic World")
   resize(w, 1070, 820)
-  add(w, view)
+  let box = box_new(1, 0)
+  let find = entry_new()
+  var ui: [*u8; 5] = [null; 5]
+  ui[0] = dlsym(gtk, "gtk_entry_get_text")
+  ui[1] = dlsym(web, "webkit_find_controller_search")
+  ui[2] = dlsym(web, "webkit_find_controller_search_finish")
+  ui[3] = dlsym(web, "webkit_find_controller_search_next")
+  ui[4] = get_find(view)
+  entry_hint(find, "Find text in this tab. Press Enter for next match.")
+  connect(find, "search-changed", atlas_find as *u8, &ui[0] as *u8, null, 0)
+  connect(find, "activate", atlas_find_next as *u8, &ui[0] as *u8, null, 0)
+  pack(box, find, 0, 0, 0)
+  pack(box, view, 1, 1, 0)
+  add(w, box)
   connect(w, "destroy", close_window as *u8, gtk, null, 0)
   load(view, page, null)
   show(w)

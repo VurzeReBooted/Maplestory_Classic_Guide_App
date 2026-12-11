@@ -16,7 +16,7 @@ import java.io.InputStream;
 
 /** Android shell only. Guide content and interaction are emitted by Vurze. */
 public final class AtlasActivity extends Activity {
-    private static final String ASSET = "Maple-Field-Atlas-R02.html";
+    private static final String ASSET = "Maple-Field-Atlas-R03.html";
     private static final String GUIDE_URL = "https://atlas.invalid/index.html";
 
     @Override public void onCreate(Bundle state) {
@@ -52,7 +52,8 @@ public final class AtlasActivity extends Activity {
                 boolean approved = "www.nexon.com".equals(h) || "ms-classic.com".equals(h)
                      || "classicmaplewiki.com".equals(h) || "gcmaple.com".equals(h)
                      || "maplelandhub.com".equals(h) || "meowdb.com".equals(h)
-                     || "sixpath.wiki".equals(h);
+                     || "sixpath.wiki".equals(h) || "classicmaple.wiki".equals(h)
+                     || "maplescanner.com".equals(h) || "github.com".equals(h);
                 if ("https".equals(u.getScheme()) && approved) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, u)); }
                     catch (ActivityNotFoundException noBrowser) { /* Offline guide stays open. */ }

@@ -1,19 +1,30 @@
-# Maple Field Atlas · Mage Compendium R02
+# Maple Field Atlas · Classic World Catalog R03
 
-An independent offline reference for Nexon's MapleStory Classic World v3.0 (December 2026). Includes all three live mage paths, 12 level ranges covering 1–100, three playstyle options per path, AP and wand requirements, selected enemy and documented item drops, quests, bosses, and a world systems index. This is the mage compendium, not a complete database of every class, mob, item or rate. Source links show the difference between official notes, data references and community drop observations. No game assets, compiler, language runtime source, SDK or signing files are included.
+An independent offline guide for Nexon's MapleStory Classic World v3.0. It includes all **15 live job entries** (Beginner, four first jobs, and ten second-job branches) and all **135 records in the pinned public v3.0.0 enemy reference snapshot**, including available map references, boss flags, and records with unconfirmed placements. This is source-snapshot coverage, not a claim that every record spawns live.
 
-## Open
+The Drop Chances view distinguishes official drop sources without published odds, eight historical examples with raw occurrences and kill counts, and unknown chances. No current drop odds are inferred from older versions. See [ENEMY-DATA.md](ENEMY-DATA.md) for the record and map provenance, and the in-app source links for the drop examples.
 
-Run `bash launch.sh` from this folder or open `Maple-Field-Atlas-R02.html` in a modern browser. Linux x86-64 native mode uses GTK 3 and WebKitGTK 4.1. The offline guide does not require a game client or network.
+The Mage Compendium remains available from the left rail, with levels 1–100, Ice/Lightning, Fire/Poison, and Cleric.
 
-## Rebuild
+## Open and rebuild
 
-`env VURZE_PATH="$HOME/vurze" bash build.sh`
+Open `Maple-Field-Atlas-R03.html` in a modern browser. On Linux with a built executable and GTK 3 / WebKitGTK 4.1 installed, `bash launch.sh` opens the desktop app. On devices with older WebView builds the full content remains readable, but the tab selectors require CSS :has support.
 
-`source/main.vz` provides HTML building blocks, `source/compendium.vz` contains the guide and navigation, and `source/desktop.vz` opens the Linux window. Vurze emits HTML and CSS; there is no JavaScript.
+To build the Vurze Linux app using your own compiler and checkout:
 
-## Verification
+```bash
+env VURZE_PATH="$HOME/vurze" bash build.sh
+bash launch.sh
+```
 
-Compiled with Vurze 3.74 and Clang 19. GTK/WebKit native smoke test verified all seven navigation sections, the Lv 17 default, all three mage paths, and the 420px layout on a virtual display. Not checked on the owner's desktop.
+The compiler, language/runtime source, signing keys, and compiled executables are not included in this repository. Windows and Android are separately packaged ports of the same HTML: Vurze emits the content; the Android shell only displays it offline. The game is not installed, connected to, or modified.
 
-Windows and Android platform shell source and build instructions: [Windows](source/windows/README.md) · [Android](source/android/README.md). No binaries are published here.
+## Project layout
+
+- `source/main.vz` · Common render primitives and imports.
+- `source/compendium.vz` · Navigation, styling, and the mage compendium.
+- `source/world-catalog.vz` · Class tree, source categories, and evidence views.
+- `source/dataset.vz` · Factual enemy index and historical sample records.
+- `source/desktop.vz` · Linux desktop window and find bar.
+
+See [Windows build instructions](source/windows/README.md) and [Android build instructions](source/android/README.md). Release binaries are not in this repository.

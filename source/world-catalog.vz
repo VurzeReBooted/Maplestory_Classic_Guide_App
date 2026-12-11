@@ -1,0 +1,90 @@
+fn class_index(f: *u8) {
+  start_view(f, "allclasses", "Complete live class tree", "Nexon Classic World · v3.0. Every currently playable job is here; future third jobs are listed separately.")
+  out(f,"<div class=\"number-row\"><span class=\"number\"><strong>15</strong>Live job entries</span><span class=\"number\"><strong>4</strong>First jobs</span><span class=\"number\"><strong>10</strong>Second-job paths</span></div>")
+  start_pick(f, "Filter by class family")
+  radio(f, "class-family", "cf0", "All live", true)
+  radio(f, "class-family", "cf1", "Beginner", false)
+  radio(f, "class-family", "cf2", "Warrior", false)
+  radio(f, "class-family", "cf3", "Magician", false)
+  radio(f, "class-family", "cf4", "Bowman", false)
+  radio(f, "class-family", "cf5", "Thief", false)
+  end_pick(f)
+  out(f,"<div class=\"grid\">")
+  card(f, "classcard g1", "Levels 1–9", "Beginner", "Maple Island starting job. Advance at Lv 10; job-specific AP recommendations depend on which family you want.", "", "https://gcmaple.com/en/news/46506", "Nexon launch notes (text mirror)")
+  card(f, "classcard g2", "Lv 10 · Perion", "Warrior", "Dances with Balrog. STR is the default; add DEX only when accuracy or specific equipment actually requires it.", "", "https://gcmaple.com/en/news/46506", "Nexon launch notes (text mirror)")
+  card(f, "classcard g2", "Lv 30 · Warrior", "Fighter", "Sword or axe path. Keep one weapon type and match it with its relevant Mastery/Booster rather than spreading SP.", "Example axe build at 70: Axe Mastery 20, Rage 30, Final Attack: Axe 30, Axe Booster 20, Rush 20, Sword Mastery 1. Pick a sword build instead if that’s your main weapon.", "https://maplescanner.com/classic/gms/en/build/fighter/", "Community build example")
+  card(f, "classcard g2", "Lv 30 · Warrior", "Page", "Sword or blunt weapon path. Pick an intended weapon and build its skill line. The later elemental charge job is not live here.", "Example blunt build at 70: Blunt Weapon Mastery 20, Final Attack 30, Threaten 30, Booster 20, Rush 20, Sword Mastery 1. Use the sword versions if that’s your weapon.", "https://maplescanner.com/classic/gms/en/build/page/", "Community build example")
+  card(f, "classcard g2", "Lv 30 · Warrior", "Spearman", "Spear or polearm path. Pick one weapon line for damage; Hyper Body is a reason to prioritize party utility.", "Example spear build at 70: Spear Mastery 20, Final Attack 30, Booster 20, Rush 20, Iron Will 30, Polearm Mastery 1. This is a solo build; check party-skill tradeoffs before committing.", "https://maplescanner.com/classic/gms/en/build/spearman/", "Community build example")
+  card(f, "classcard g3", "Lv 10 · Ellinia", "Magician", "Grendel the Really Old. INT first; LUK only to close equipment shortfalls. See the Mage Builds view for exact options.", "", "https://gcmaple.com/en/news/46506", "Nexon launch notes (text mirror)")
+  card(f, "classcard g3", "Lv 30 · Magician", "Wizard (Fire/Poison)", "Single-target Fire Arrow and Poison Breath for packs. Use the Fire / Poison selector in Mage Builds.", "", "https://gcmaple.com/en/news/46506", "Nexon launch notes (text mirror)")
+  card(f, "classcard g3", "Lv 30 · Magician", "Wizard (Ice/Lightning)", "Cold Beam is single-target; Thunder Bolt is mobbing. The complete Lv 1–100 mage route remains in this atlas.", "", "https://gcmaple.com/en/news/46506", "Nexon launch notes (text mirror)")
+  card(f, "classcard g3", "Lv 30 · Magician", "Cleric", "Holy Arrow solo, Heal against undead, and party utility through Bless. Compare solo and support paths in Mage Builds.", "", "https://gcmaple.com/en/news/46506", "Nexon launch notes (text mirror)")
+  card(f, "classcard g4", "Lv 10 · Henesys", "Bowman", "Athena Pierce. DEX is the main damage stat; add STR only as needed for your intended equipment.", "", "https://gcmaple.com/en/news/46506", "Nexon launch notes (text mirror)")
+  card(f, "classcard g4", "Lv 30 · Bowman", "Hunter", "Bow specialist. Aim for the bow line; plan area attacks for tightly packed maps rather than spreading into the crossbow line.", "Example at 70: Bow Mastery 20, Arrow Bomb 30, Final Attack 30, Bow Booster 20, Soul Arrow 20, Amazon’s Judgement 1.", "https://maplescanner.com/classic/gms/en/build/hunter/", "Community build example")
+  card(f, "classcard g4", "Lv 30 · Bowman", "Crossbowman", "Crossbow specialist. Build around crossbow skills and compare dense lane clears with direct shots.", "Example at 70: Crossbow Mastery 20, Iron Arrow 30, Final Attack 30, Crossbow Booster 20, Soul Arrow 20, Amazon’s Judgement 1.", "https://maplescanner.com/classic/gms/en/build/crossbowman/", "Community build example")
+  card(f, "classcard g5", "Lv 10 · Kerning City", "Thief", "Dark Lord. LUK is the usual damage stat. Check weapon requirements for DEX and consider STR only for gear that specifically needs it.", "", "https://gcmaple.com/en/news/46506", "Nexon launch notes (text mirror)")
+  card(f, "classcard g5", "Lv 30 · Thief", "Assassin", "Claw and throwing-star path. Plan for star supply and refill costs. Mobbing and direct-attack priorities depend on how you train.", "Example at 70: Claw Mastery 20, Critical Throw 30, Haste 20, Critical Recovery 20, Claw Booster 20, Drain 11.", "https://maplescanner.com/classic/gms/en/build/assassin/", "Community build example")
+  card(f, "classcard g5", "Lv 30 · Thief", "Bandit", "Dagger specialist. Choose gear first so you don’t spend on an unnecessary secondary stat. Keep meso-saving and utility choices separate from damage.", "Example at 70: Dagger Mastery 20, Savage Blow 30, Haste 20, Nimble Recovery 12, Steal 30, Dagger Booster 9. For no-reset play, commit to the dagger route rather than opening with a claw.", "https://maplescanner.com/classic/gms/en/build/bandit/", "Community build example")
+  out(f,"</div><details class=\"route-details\"><summary>Future paths and jobs that are not live</summary><div class=\"block\"><p><b>Third-job preview only:</b> Crusader, White Knight, Dragon Knight; Fire/Poison Mage, Ice/Lightning Mage, Priest; Ranger, Sniper; Hermit, Chief Bandit. Do not spend points or plan an advancement around test data.</p><p>Pirate and later retail job families are not live Classic World jobs.</p>")
+  src(f, "https://meowdb.com/msclassic/classes/3rd-job", "Third-job preview data")
+  out(f,"</div></details></section>")
+}
+fn monster(f: *u8, name: *u8, lv: i64, hp: i64, xp: i64, class: *u8, maps: *u8, href: *u8, evidence: *u8) {
+  out(f, "<tr><td><strong>")
+  esc(f,name)
+  out(f, "</strong><br><small>")
+  esc(f,class)
+  out(f,"</small></td><td>")
+  fprintf(f,"%lld",lv)
+  out(f,"</td><td>")
+  if hp >= 0 { fprintf(f,"%lld",hp) } else { out(f,"—") }
+  out(f,"</td><td>")
+  if xp >= 0 { fprintf(f,"%lld",xp) } else { out(f,"—") }
+  out(f,"</td><td>")
+  if maps[0] != 0 {
+    out(f,"<details><summary>Show map references</summary>")
+    esc(f,maps)
+    out(f,"</details>")
+  } else { out(f,"No map confirmed") }
+  out(f,"</td><td>")
+  if evidence[0] != 0 {
+    esc(f,evidence)
+    out(f,"<br>")
+  }
+  src(f,href,"Enemy record")
+  out(f,"</td></tr>")
+}
+fn bestiary_table(f: *u8, c: *u8, title: *u8) {
+  out(f,"<section class=\"block dense mobband ")
+  esc(f,c)
+  out(f,"\"><h3>")
+  esc(f,title)
+  out(f,"</h3><table><thead><tr><th scope=\"col\">Enemy</th><th scope=\"col\">Lv</th><th scope=\"col\">HP</th><th scope=\"col\">Base EXP</th><th scope=\"col\">Map evidence</th><th scope=\"col\">Drops or source</th></tr></thead><tbody>")
+}
+fn bestiary_end(f: *u8) { out(f,"</tbody></table></section>") }
+fn rate_panel(f: *u8, monster: *u8, item: *u8, seen: i64, kills: i64, source: *u8) {
+  out(f,"<article class=\"block dropmatch measured\"><p class=\"kicker\">Measured · Founder’s Access, Oct 11</p><h3>")
+  esc(f,item)
+  out(f,"</h3><p>")
+  esc(f,monster)
+  out(f,"</p><p><strong>")
+  fprintf(f,"%.2f%%</strong> / %lld occurrences among %lld kills", seen as f64 * 100.0 / kills as f64, seen, kills)
+  out(f,". Not a live v3.0 rate.</p><p class=\"proof\">")
+  src(f,source,"Observed sample provenance")
+  out(f,"</p></article>")
+}
+fn drop_index(f: *u8) {
+  start_view(f,"rates","Drop chances and evidence","No complete official current-patch odds table is available. An unknown rate does not mean an item cannot drop.")
+  start_pick(f,"Source type")
+  radio(f,"rate-type","dt0","All evidence",true)
+  radio(f,"rate-type","dt1","Measured samples",false)
+  radio(f,"rate-type","dt2","Official sources",false)
+  radio(f,"rate-type","dt3","Rate unavailable",false)
+  end_pick(f)
+  out(f,"<div class=\"hero\"><p class=\"eyebrow\">Read the version and denominator</p><h2>Odds are not the same as a drop sighting</h2><p>Measured percentages use reported drop occurrences divided by monster kills. They reflect the measured build, may be rounded, and won’t necessarily stay the same after a patch. No odds from older versions are shown as live.</p></div><div class=\"grid\">")
+  card(f,"dropmatch official","Official source · rate not published","Firefly Earrings","Nexon names Darkwood in The Road Home PQ as a source.","Exact drop odds are not published in the v3.0 notes.","https://gcmaple.com/en/news/49578","Nexon v3.0 notes (text mirror)")
+  card(f,"dropmatch official","Official source · rate not published","Zelya’s Magic Box","Claim the box by entering Zelya’s house after the appropriate quest. It has a reward pool.","The patch names reward categories, not their odds.","https://gcmaple.com/en/news/49578","Nexon v3.0 notes (text mirror)")
+  card(f,"dropmatch unknown","Unconfirmed odds","Monster drops without measured odds","The bestiary links to an enemy reference where available. A source may show community-confirmed drops without a percentage.","Use the patch and source labels. Old server odds, official sources, and captured samples are not interchangeable.","https://sixpath.wiki/drops","Browse external drop evidence")
+  sample_rows(f)
+  out(f,"</div></section>")
+}
