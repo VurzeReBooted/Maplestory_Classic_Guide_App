@@ -1,0 +1,17 @@
+/maple-field-atlas
+/build/
+/.vurze-build/
+*.o
+*.ll
+*.exe
+*.dll
+*.so
+*.apk
+*.aab
+*.keystore
+*.jks
+*.zip
+/vzc
+/vurzec.py
+/vurze/
+/toolchain/
