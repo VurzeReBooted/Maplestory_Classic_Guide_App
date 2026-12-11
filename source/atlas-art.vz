@@ -1,5 +1,6 @@
 // Original chapter illustrations, rendered inline without shipped game art or network loads.
 fn atlas_skin(f: *u8) {
+  out(f, ".bestiary-sprite{width:62px;height:62px;object-fit:contain;image-rendering:pixelated;display:block;margin-bottom:6px;background:#f1e3bf;border:1px solid #d9bd84;border-radius:10px}.atlas-local-portrait{object-fit:contain;background:#eddbb4}.atlas-chapter .atlas-local-portrait{height:clamp(145px,22vw,235px)}\n")
   out(f, ":root{--paper:#f2e5c7;--sheet:#fff8e8;--ink:#30261e;--quiet:#544337;--edge:#d7be90;--pine:#4c3028;--focus:#733216;--lime:#ffe8a7}\n")
   out(f, "body{background:#e5d2ad;background-image:repeating-linear-gradient(106deg,#80644208 0 1px,transparent 1px 6px)}\n")
   out(f, "header{background:linear-gradient(108deg,#432720,#68412f);border-bottom:4px solid #c88742}\n")
@@ -30,6 +31,7 @@ fn atlas_skin(f: *u8) {
 }
 
 fn atlas_scene(f: *u8, family: i32) {
+  if atlas_local_character(f,family) { return }
   if family == 0 {
     out(f, "<svg class=\"atlas-art\" viewBox=\"0 0 360 208\" aria-hidden=\"true\" focusable=\"false\" preserveAspectRatio=\"xMidYMid slice\">")
     out(f, "<path fill=\"#acdcdd\" d=\"M0 0h360v208H0z\"/>")

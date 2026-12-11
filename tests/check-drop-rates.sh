@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
-page=${1:-Maple-Field-Atlas-R12.html}
+page=${1:-Maple-Field-Atlas-R13.html}
 work=$(mktemp)
 trap 'rm -f -- "$work"' EXIT
 if [[ ! -f "$page" ]]; then

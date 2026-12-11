@@ -31,7 +31,9 @@ fn class_index(f: *u8) {
   out(f,"</div></details></section>")
 }
 fn monster(f: *u8, id: i64, name: *u8, lv: i64, hp: i64, xp: i64, class: *u8, maps: *u8, href: *u8, evidence: *u8) {
-  fprintf(f,"<tr id=\"enemy-%lld\"><td><strong>",id)
+  fprintf(f,"<tr id=\"enemy-%lld\"><td>",id)
+  atlas_local_png(f,null,id)
+  out(f,"<strong>")
   esc(f,name)
   out(f, "</strong><br><small>")
   esc(f,class)

@@ -18,7 +18,7 @@ fn open_window(page: *u8, only_check: bool) -> i32 {
   let gtk = dlopen("libgtk-3.so.0", 2)
   let web = dlopen("libwebkit2gtk-4.1.so.0", 2)
   if gtk == null || web == null {
-    puts("Desktop mode needs GTK 3 and WebKitGTK 4.1. Open Maple-Field-Atlas-R12.html directly, or emit it with --html.")
+    puts("Desktop mode needs GTK 3 and WebKitGTK 4.1. Open Maple-Field-Atlas-R13.html directly, or emit it with --html.")
     return 2
   }
   let init = dlsym(gtk, "gtk_init_check") as fn(*i32, ***u8) -> i32
@@ -41,7 +41,7 @@ fn open_window(page: *u8, only_check: bool) -> i32 {
     return 0
   }
   if init(null, null) == 0 {
-    puts("No graphical desktop session. Open Maple-Field-Atlas-R12.html directly or use --html.")
+    puts("No graphical desktop session. Open Maple-Field-Atlas-R13.html directly or use --html.")
     return 2
   }
   let w = win_new(0)
@@ -69,16 +69,21 @@ fn open_window(page: *u8, only_check: bool) -> i32 {
   return 0
 }
 fn main(argc: i32, argv: **u8) -> i32 {
-  if argc > 1 {
-    if strcmp(argv[1], "--check-ui") == 0 { return open_window(null, true) }
-    if strcmp(argv[1], "--html") != 0 {
-      puts("Maple Field Atlas: run with no arguments, --html, or --check-ui.")
-      return 1
-    }
+  var html_only = false
+  if argc == 3 && (strcmp(argv[1], "--html-art") == 0 || strcmp(argv[1], "--art") == 0) {
+    atlas_art_root = argv[2]
+    html_only = strcmp(argv[1], "--html-art") == 0
+  } else if argc == 2 && strcmp(argv[1], "--html") == 0 {
+    html_only = true
+  } else if argc == 2 && strcmp(argv[1], "--check-ui") == 0 {
+    return open_window(null, true)
+  } else if argc > 1 {
+    puts("Maple Field Atlas: use --html, --check-ui, --art DIR, or --html-art DIR.")
+    return 1
   }
   let page = build_page()
   if page == null { return 2 }
-  if argc > 1 {
+  if html_only {
     puts(page)
     return 0
   }

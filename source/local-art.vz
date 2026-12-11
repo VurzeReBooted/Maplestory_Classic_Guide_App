@@ -1,0 +1,75 @@
+// Local art consists only of user-selected PNGs. Nothing fetched at runtime.
+extern fn fopen(path: *u8, mode: *u8) -> *u8
+extern fn fread(buf: *u8, width: usize, count: usize, file: *u8) -> usize
+extern fn snprintf(buf: *u8, cap: usize, fmt: *u8, ...) -> i32
+
+var atlas_art_root: *u8 = null
+
+fn png_header_num(p: *u8) -> i64 {
+  return (p[0] as i64) * 16777216 + (p[1] as i64) * 65536 + (p[2] as i64) * 256 + p[3] as i64
+}
+
+fn atlas_local_png(f: *u8, family: *u8, mob: i64) -> bool {
+  if atlas_art_root == null { return false }
+  let path = malloc(4096)
+  if path == null { return false }
+  var plen = 0
+  if family == null {
+    plen = snprintf(path, 4096, "%s/bestiary/%lld.png", atlas_art_root, mob)
+  } else {
+    plen = snprintf(path, 4096, "%s/characters/%s.png", atlas_art_root, family)
+  }
+  if plen < 0 || plen >= 4096 { free(path); return false }
+  let png = fopen(path, "rb")
+  free(path)
+  if png == null { return false }
+  let bytes = malloc(262145)
+  if bytes == null { fclose(png); return false }
+  let len = fread(bytes, 1, 262145, png)
+  fclose(png)
+  let ok = atlas_emit_png(f,family,mob,bytes,len)
+  free(bytes)
+  return ok
+}
+
+fn atlas_emit_png(f: *u8, family: *u8, mob: i64, bytes: *u8, len: usize) -> bool {
+  if len < 45 || len > 262144 { return false }
+  if bytes[0] != 137 || bytes[1] != 80 || bytes[2] != 78 || bytes[3] != 71 || bytes[4] != 13 || bytes[5] != 10 || bytes[6] != 26 || bytes[7] != 10 { return false }
+  if png_header_num(&bytes[8]) != 13 || bytes[12] != 73 || bytes[13] != 72 || bytes[14] != 68 || bytes[15] != 82 { return false }
+  let width = png_header_num(&bytes[16])
+  let height = png_header_num(&bytes[20])
+  if width < 1 || height < 1 || width > 1536 || height > 1536 { return false }
+  if bytes[len-8] != 73 || bytes[len-7] != 69 || bytes[len-6] != 78 || bytes[len-5] != 68 { return false }
+  if family == null {
+    fprintf(f,"<img class=\"bestiary-sprite\" data-mob-art=\"%lld\" loading=\"lazy\" alt=\"\" src=\"data:image/png;base64,",mob)
+  } else {
+    out(f,"<img class=\"atlas-art atlas-local-portrait\" alt=\"\" src=\"data:image/png;base64,")
+  }
+  let alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+  var i: usize = 0
+  while i < len {
+    let a = bytes[i] as i32
+    var b: i32 = 0
+    var c: i32 = 0
+    if i+1 < len { b = bytes[i+1] as i32 }
+    if i+2 < len { c = bytes[i+2] as i32 }
+    fputc(alphabet[a >> 2] as i32,f)
+    fputc(alphabet[((a & 3) << 4) | (b >> 4)] as i32,f)
+    if i+1 < len { fputc(alphabet[((b & 15) << 2) | (c >> 6)] as i32,f) }
+    else { fputc(61,f) }
+    if i+2 < len { fputc(alphabet[c & 63] as i32,f) }
+    else { fputc(61,f) }
+    i += 3
+  }
+  out(f,"\">")
+  return true
+}
+
+fn atlas_local_character(f: *u8, family: i32) -> bool {
+  if family == 0 { return atlas_local_png(f,"beginner",0) }
+  if family == 1 { return atlas_local_png(f,"warrior",0) }
+  if family == 2 { return atlas_local_png(f,"magician",0) }
+  if family == 3 { return atlas_local_png(f,"bowman",0) }
+  if family == 4 { return atlas_local_png(f,"thief",0) }
+  return false
+}

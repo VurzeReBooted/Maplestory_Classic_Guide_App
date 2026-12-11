@@ -1,4 +1,4 @@
-# Maple Field Atlas · Classic World Catalog R12
+# Maple Field Atlas · Classic World Catalog R13
 
 An independent offline guide for Nexon's MapleStory Classic World v3.0. It includes all **15 live job entries** (Beginner, four first jobs, and ten second-job branches) and all **135 records in the pinned public v3.0.0 enemy reference snapshot**, including available map references, boss flags, and records with unconfirmed placements. This is source-snapshot coverage, not a claim that every record spawns live.
 
@@ -8,7 +8,7 @@ The Mage Compendium remains available from the left rail, with levels 1–100, I
 
 ## Open and rebuild
 
-Open `Maple-Field-Atlas-R12.html` in a modern browser. On Linux with a built executable and GTK 3 / WebKitGTK 4.1 installed, `bash launch.sh` opens the desktop app. On devices with older WebView builds the full content remains readable, but the tab selectors require CSS :has support.
+Open `Maple-Field-Atlas-R13.html` in a modern browser. On Linux with a built executable and GTK 3 / WebKitGTK 4.1 installed, `bash launch.sh` opens the desktop app. On devices with older WebView builds the full content remains readable, but the tab selectors require CSS :has support.
 
 To build the Vurze Linux app using your own compiler and checkout:
 
@@ -29,11 +29,11 @@ The compiler, language/runtime source, signing keys, and compiled executables ar
 
 See [Windows build instructions](source/windows/README.md) and [Android build instructions](source/android/README.md). Release binaries are not in this repository.
 
-## R12: Look up drops from the bestiary
+## R13: Look up drops from the bestiary
 
-Open **Bestiary → Drops & odds** on a row. Local evidence is keyed by enemy ID. R12 contains no outbound links in the player guide; source attribution and verified references remain in the repository’s evidence files. Unknown current odds and missing local evidence are shown explicitly. See [DROP-EVIDENCE.md](DROP-EVIDENCE.md).
+Open **Bestiary → Drops & odds** on a row. Local evidence is keyed by enemy ID. R13 contains no outbound links in the player guide; source attribution and verified references remain in the repository’s evidence files. Unknown current odds and missing local evidence are shown explicitly. See [DROP-EVIDENCE.md](DROP-EVIDENCE.md).
 
-R12 includes all 118 aggregate observations in the checked October 11 Founder’s Access export for 19 monsters, and preserves 58 other documented item sources or rewards. Those observations are not current v3.0 odds. See FOUNDER-SAMPLES.md for the historical component’s attribution and noncommercial, share-alike terms. The repository evidence files retain 92 matched community report references and one official event reference; these are not additional in-app drop entries. No complete current official rates are available. The [link audit and sources](ENEMY-DROP-LINKS.md) and [reference export](data/enemy-drop-links.tsv) are separate from the local evidence.
+R13 includes all 118 aggregate observations in the checked October 11 Founder’s Access export for 19 monsters, and preserves 58 other documented item sources or rewards. Those observations are not current v3.0 odds. See FOUNDER-SAMPLES.md for the historical component’s attribution and noncommercial, share-alike terms. The repository evidence files retain 92 matched community report references and one official event reference; these are not additional in-app drop entries. No complete current official rates are available. The [link audit and sources](ENEMY-DROP-LINKS.md) and [reference export](data/enemy-drop-links.tsv) are separate from the local evidence.
 
 ## Offline references
 
@@ -45,23 +45,34 @@ Pick Beginner, Warrior, Magician, Bowman, or Thief. Each first-job item expands 
 
 The Item guide holds 63 local item entries (16 weapons, 12 armor/accessories, 5 consumables/ammo, 9 scrolls, 21 materials/quest items). It reverses all 66 existing enemy evidence and sample rows, preserving exact enemy IDs and evidence categories. It is not the complete live item catalog. Equipment facts come from the existing Atlas gear notes and the documented class/weapon sources; consult DROP-EVIDENCE.md and JOB-BUILD-EVIDENCE.md for provenance.
 
-## R12: full client item catalog
+## R13: full client item catalog
 Open **Full item catalog** in the shared sidebar. Browse 2,451 IDs by category, then use Find to locate an item by name or ID. Open an entry to see available requirements, stats, use guidance, recipe links and quest acquisition or use. The smaller **Item guide** remains the quickest place to reverse-search the documented monster drop evidence. Neither view implies every live item is obtainable or that drop odds are known. See ITEM-CATALOG-EVIDENCE.md for exact scope and source.
 
 The Git checkout contains a compressed browser-ready guide. Run `bash launch.sh` from the checkout to open it; the launcher expands the verified release file if the HTML has not been built locally. The separately packaged Windows ZIP and Android APK contain the HTML already. No compiler, SDK, signing key or desktop/mobile binary is in the Git branch.
 
-### R12: monster evidence on full item cards
+### R13: monster evidence on full item cards
 
 Full item cards now show their existing monster, party-quest or quest-turn-in evidence directly, in a separate block from recipes and other quest records. Exact-ID sources and unique snapshot name matches are labeled separately. Three item IDs gain exact community identity matches for 12 uncounted rows. No live rates were inferred. Another 86 historical observations appear on 47 cards via unique item-name matches. Ambiguous Red Potion and Blue Potion samples remain in the bestiary and the historical odds view, not exact item cards. Live drop odds are still unknown.
 
-### R12: rare loot
+### R13: rare loot
 
-Open **Drop Chances → Rare gear & other drops**. R12 retains 35 source reports across 17 monsters, mirrored to the relevant enemy and item cards. These are 35 additional item/source pairs, not a complete loot census. Global community reports and the official event drop are labeled separately. See RARE-DROP-EVIDENCE.md for provenance and the Maple weapon region distinction. The historical view retains all 118 samples; 22 entries from four ambiguous monster names no longer assert an exact enemy variant.
+Open **Drop Chances → Rare gear & other drops**. R13 retains 35 source reports across 17 monsters, mirrored to the relevant enemy and item cards. These are 35 additional item/source pairs, not a complete loot census. Global community reports and the official event drop are labeled separately. See RARE-DROP-EVIDENCE.md for provenance and the Maple weapon region distinction. The historical view retains all 118 samples; 22 entries from four ambiguous monster names no longer assert an exact enemy variant.
 
 ### Estimated chances (from R11)
 
 Open **Drop Chances → Estimated chances** for the low-confidence numeric reference estimates. There are 15 references for 14 documented creature/item pairs, including Pan Lid from Green Mushroom. Source differences are shown independently, not averaged. A missing estimate is explicitly labeled, never substituted with 0%. Historical counts and official sources remain separate. Rank-10 client recipes are labeled inactive under the documented Global rank-9 cap. See DROP-ESTIMATES.md for the cutoff and source details.
 
-### R12: Illustrated class paths
+### Illustrated class paths (from R12)
 
 The five covers on **All classes** open the existing job guides. Each class family and its subclasses have an original illustrated chapter banner. All art is inline vector markup emitted by Vurze. It uses no supplied screenshots, ripped sprites, official logos, external fonts or network assets. R11 drop evidence and numeric estimates are unchanged.
+
+
+### R13: Optional local artwork
+
+The public build ships no Nexon artwork. If you have PNGs you are allowed to use, put them in a separate folder (not the Git checkout):
+
+- `characters/beginner.png`, `warrior.png`, `magician.png`, `bowman.png` or `thief.png` inside `characters/`. Each replaces the original family illustration on its cover and chapter pages.
+- `bestiary/13.png` for Green Mushroom, or use the exact Bestiary record ID for another monster. A different ID, even one sharing a name, never inherits a thumbnail.
+- Each PNG can be up to 256 KiB and 1536 pixels per side. Missing or unsupported images leave the original class art or text-only monster row in place.
+
+After building, run `./maple-field-atlas --art "$HOME/maple-atlas-art"` for the local desktop version, or run `./maple-field-atlas --html-art "$HOME/maple-atlas-art" > "$HOME/Maple-Field-Atlas-Personal-R13.html"` to get one self-contained offline file for your own use. The export contains the selected image bytes, so do not commit or redistribute the personal export without the appropriate rights. The normal build and launcher do not read an art folder.
