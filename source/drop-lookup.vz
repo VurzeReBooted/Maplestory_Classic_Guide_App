@@ -12,7 +12,7 @@ fn item_drop(f: *u8, item: *u8, label: *u8, context: *u8, url: *u8, detail: *u8)
 fn observed_item(f: *u8, item: *u8, seen: i64, kills: i64, url: *u8) {
   out(f,"<li><strong>")
   esc(f,item)
-  out(f,"</strong><span class=\"drop-meta\">Oct 11 Founder’s Access sample · ")
+  out(f,"</strong><span class=\"drop-meta\">Oct 11 Founder’s Access sample · matched by world-map monster name · ")
   fprintf(f,"%lld occurrences / %lld kills (%.2f%% observed)",seen,kills,seen as f64*100.0/kills as f64)
   out(f," · Live chance unknown</span>")
   out(f,"</li>")
@@ -20,9 +20,10 @@ fn observed_item(f: *u8, item: *u8, seen: i64, kills: i64, url: *u8) {
 fn enemy_drops(f: *u8, id: i64) {
   out(f,"<details class=\"drop-evidence\"><summary>Drops &amp; odds</summary><ul class=\"drop-list\">")
   let seen = drop_records(f,id)
+  let sampled = founder_rows(f,1,id)
   out(f,"</ul>")
   if id == 700010 { out(f,"<p class=\"drop-state\">Placed phase 1. See King Clang #700009 (phase 2) in Quest / other records for reports.</p>") }
   if id == 700009 { out(f,"<p class=\"drop-state\">Phase 2 follows #700010. Phase 2 reports are not copied to phase 1.</p>") }
-  if !seen { out(f,"<p class=\"drop-state\">No local drop evidence for this exact record. This does not mean it has no drops.</p>") }
+  if !seen && !sampled { out(f,"<p class=\"drop-state\">No local drop evidence for this exact record. This does not mean it has no drops.</p>") }
   out(f,"<p class=\"drop-state\"><strong>Official current odds:</strong> unknown in this atlas.</p></details>")
 }

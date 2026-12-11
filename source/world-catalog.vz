@@ -77,10 +77,11 @@ fn drop_index(f: *u8) {
   radio(f,"rate-type","dt2","Official sources",false)
   radio(f,"rate-type","dt3","Rate unavailable",false)
   end_pick(f)
-  out(f,"<div class=\"hero\"><p class=\"eyebrow\">Read the version and denominator</p><h2>Odds are not the same as a drop sighting</h2><p>Measured percentages use reported drop occurrences divided by monster kills. They reflect the measured build, may be rounded, and won’t necessarily stay the same after a patch. No odds from older versions are shown as live.</p></div><div class=\"grid\">")
+  out(f,"<div class=\"hero\"><p class=\"eyebrow\">Read the version and denominator</p><h2>Odds are not the same as a drop sighting</h2><p>Measured percentages use reported drop occurrences divided by monster kills. They reflect the measured build, may be rounded, and won’t necessarily stay the same after a patch. No odds from older versions are shown as live. Includes 118 October 11 Founder’s Access observations for 19 monsters. Historical counts adapted from Classic Maple Wiki and MapleClassic Wiki contributors (CC BY-NC-SA 4.0).</p></div><div class=\"grid\">")
+  card(f,"dropmatch official","Official change · rate not published","December throwing-star changes","The v3.0 patch added monster sources for Mokbi and Tobi Throwing Stars and Steely Throwing Knives. It also reduced some drop rates, without publishing the new odds.","Older percentages are not current v3.0 rates.","","")
   card(f,"dropmatch official","Official source · rate not published","Firefly Earrings","Nexon names Darkwood in The Road Home PQ as a source.","Exact drop odds are not published in the v3.0 notes.","https://gcmaple.com/en/news/49578","Nexon v3.0 notes (text mirror)")
   card(f,"dropmatch official","Official source · rate not published","Zelya’s Magic Box","Claim the box by entering Zelya’s house after the appropriate quest. It has a reward pool.","The patch names reward categories, not their odds.","https://gcmaple.com/en/news/49578","Nexon v3.0 notes (text mirror)")
   card(f,"dropmatch unknown","Unconfirmed odds","Monster drops without measured odds","Open Drops & odds directly on an enemy row. The atlas shows locally documented evidence and avoids borrowing data from same-name variants.","Use the patch and source labels. Old server odds, official sources, and captured samples are not interchangeable.","","")
-  sample_rows(f)
+  founder_rows(f,0,0)
   out(f,"</div></section>")
 }

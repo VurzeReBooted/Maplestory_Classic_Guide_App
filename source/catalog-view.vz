@@ -18,6 +18,11 @@ fn catalog_entry(f: *u8, id: i64, cat: i64, title: *u8, kind: *u8, req: *u8, sta
   catalog_field(f,"Flags:",flags)
   catalog_field(f,"Use:",use)
   catalog_evidence(f,id)
+  if founder_has_item(id) {
+    out(f,"<p class=\"drop-state\"><strong>Historical observations</strong> · Unique item-name match; original sample does not state an item ID</p><ul class=\"founder-item-list\">")
+    founder_rows(f,2,id)
+    out(f,"</ul>")
+  }
   out(f,"<p><strong>Recipes and quest records</strong></p><ul>")
 }
 

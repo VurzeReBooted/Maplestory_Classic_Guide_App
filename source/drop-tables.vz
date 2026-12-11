@@ -1,41 +1,18 @@
 fn drop_records(f: *u8, id: i64) -> bool {
-  if id == 6 {
-    observed_item(f, "Wooden Wand", 1, 207, "https://classicmaple.wiki/monsters/stump/")
-    return true
-  }
-  if id == 7 {
-    observed_item(f, "Lemona", 1, 769, "https://classicmaple.wiki/monsters/slime/")
-    observed_item(f, "Arrows for Bows", 7, 769, "https://classicmaple.wiki/monsters/slime/")
-    return true
-  }
-  if id == 10 {
-    observed_item(f, "Mithril Ore", 1, 40, "https://classicmaple.wiki/monsters/ribbon-pig/")
-    return true
-  }
   if id == 13 {
     item_drop(f, "Pan Lid", "Community-confirmed", "Confirmed source in a community guide; current rate not published.", "https://maplelandhub.com/classic/en/item/1092002", "")
-    observed_item(f, "Blue Potion", 6, 620, "https://classicmaple.wiki/monsters/green-mushroom/")
     return true
   }
   if id == 14 {
     item_drop(f, "Mithril Ore", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/415", "")
     item_drop(f, "Blue Potion", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/273", "")
     item_drop(f, "Sapphire Ore", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/325", "")
-    observed_item(f, "Bubbling’s Huge Bubble", 7, 18, "https://classicmaple.wiki/monsters/bubbling/")
-    return true
-  }
-  if id == 19 {
-    observed_item(f, "Orange Potion", 16, 633, "https://classicmaple.wiki/monsters/horny-mushroom/")
     return true
   }
   if id == 21 {
     item_drop(f, "Charm of the Undead", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/367", "")
     item_drop(f, "Fragment of Magic", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/410", "")
     item_drop(f, "Blue Potion", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/273", "")
-    return true
-  }
-  if id == 23 {
-    observed_item(f, "Evil Eye Tail", 29, 61, "https://classicmaple.wiki/monsters/evil-eye/")
     return true
   }
   if id == 30 {
@@ -248,5 +225,5 @@ fn enemy_reference(f: *u8, id: i64) -> bool {
   return false
 }
 fn drop_coverage(f: *u8) {
-  out(f, "<p class=\"notice\"><strong>Drop coverage:</strong> 28 / 135 records with local evidence, 58 documented item sources or rewards, 8 historical samples, and 93 exact external enemy links. The remainder are marked explicitly.</p>")
+  out(f, "<p class=\"notice\"><strong>Drop evidence:</strong> 118 historical observations across 19 enemies, plus 58 documented item sources or rewards. None is a verified current per-kill probability.</p>")
 }

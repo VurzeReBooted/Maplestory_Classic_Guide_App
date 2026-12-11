@@ -1,13 +1,3 @@
-fn sample_rows(f: *u8) {
-  rate_panel(f, "Stump", "Wooden Wand", 1, 207, "https://classicmaple.wiki/monsters/stump/")
-  rate_panel(f, "Slime", "Lemona", 1, 769, "https://classicmaple.wiki/monsters/slime/")
-  rate_panel(f, "Slime", "Arrows for Bows", 7, 769, "https://classicmaple.wiki/monsters/slime/")
-  rate_panel(f, "Ribbon Pig", "Mithril Ore", 1, 40, "https://classicmaple.wiki/monsters/ribbon-pig/")
-  rate_panel(f, "Green Mushroom", "Blue Potion", 6, 620, "https://classicmaple.wiki/monsters/green-mushroom/")
-  rate_panel(f, "Bubbling", "Bubbling’s Huge Bubble", 7, 18, "https://classicmaple.wiki/monsters/bubbling/")
-  rate_panel(f, "Horny Mushroom", "Orange Potion", 16, 633, "https://classicmaple.wiki/monsters/horny-mushroom/")
-  rate_panel(f, "Evil Eye", "Evil Eye Tail", 29, 61, "https://classicmaple.wiki/monsters/evil-eye/")
-}
 fn bestiary_index(f: *u8) {
   start_view(f, "bestiary", "Classic World bestiary", "This is every enemy record in the pinned v3.0.0 reference snapshot, including variants and records without a confirmed live placement. Snapshot coverage is not a server-wide spawn or drop audit.")
   out(f,"<div class=\"number-row\"><span class=\"number\"><strong>135 / 135</strong>Snapshot enemy records</span><span class=\"number\"><strong>108</strong>Have map references</span><span class=\"number\"><strong>19</strong>Boss-tagged IDs</span></div>")

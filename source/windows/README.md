@@ -9,6 +9,6 @@ cd source/windows
 env VZC="$HOME/vurze/vzc" VURZE_PATH="$HOME/vurze" bash cross-build.sh
 ```
 
-Keep the resulting `Maple-Field-Atlas.exe` next to the app's top-level `Maple-Field-Atlas-R08.html`. Extract both files if using the ZIP. You can open the HTML directly too.
+Keep the resulting `Maple-Field-Atlas.exe` next to the app's top-level `Maple-Field-Atlas-R09.html`. Extract both files if using the ZIP. You can open the HTML directly too.
 
 The repository does not include a Vurze compiler, toolchain, language runtime, object files or generated binaries. The `.def` file lists ordinary Win32 imports for the PE linker.

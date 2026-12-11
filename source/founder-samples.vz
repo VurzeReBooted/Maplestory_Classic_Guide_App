@@ -1,0 +1,193 @@
+// Historical sample data adapted from Classic Maple Wiki and MapleClassic Wiki.
+// Data rows are CC BY-NC-SA 4.0; see FOUNDER-SAMPLES.md. App logic is separate.
+// mode 0 = all, 1 = one world-map enemy, 2 = one unambiguous item name.
+fn founder_row(f: *u8, mode: i64, key: i64, mid: i64, mob: *u8, iid: i64, title: *u8, hits: i64, kills: i64) -> bool {
+  if mode == 1 && mid != key { return false }
+  if mode == 2 && (iid == 0 || iid != key) { return false }
+  if mode == 0 {
+    rate_panel(f,mob,title,hits,kills,"")
+  }
+  if mode == 1 {
+    observed_item(f,title,hits,kills,"")
+  }
+  if mode == 2 {
+    out(f,"<li class=\"founder-item-row\"><strong>")
+    esc(f,mob)
+    fprintf(f," #%lld</strong> · October 11 Founder’s Access sample · %lld occurrences / %lld kills (%.2f%% observed) · live chance unknown</li>",mid,hits,kills,hits as f64*100.0/kills as f64)
+  }
+  return true
+}
+
+fn founder_rows(f: *u8, mode: i64, key: i64) -> bool {
+  var any = false
+  if founder_row(f,mode,key,15,"Axe Stump",4000015,"Firewood",17,37) { any = true }
+  if founder_row(f,mode,key,15,"Axe Stump",0,"Mesos",26,37) { any = true }
+  if founder_row(f,mode,key,15,"Axe Stump",4010005,"Orihalcon Ore",1,37) { any = true }
+  if founder_row(f,mode,key,15,"Axe Stump",0,"Red Potion",1,37) { any = true }
+  if founder_row(f,mode,key,16,"Blue Mushroom",2061000,"Arrows for Crossbows",1,30) { any = true }
+  if founder_row(f,mode,key,16,"Blue Mushroom",4000016,"Blue Mushroom Cap",14,30) { any = true }
+  if founder_row(f,mode,key,16,"Blue Mushroom",4010006,"Gold Ore",1,30) { any = true }
+  if founder_row(f,mode,key,16,"Blue Mushroom",0,"Mesos",22,30) { any = true }
+  if founder_row(f,mode,key,3,"Blue Snail",2061000,"Arrows for Crossbows",5,105) { any = true }
+  if founder_row(f,mode,key,3,"Blue Snail",4000002,"Blue Snail Shell",49,105) { any = true }
+  if founder_row(f,mode,key,3,"Blue Snail",4010001,"Iron Ore",3,105) { any = true }
+  if founder_row(f,mode,key,3,"Blue Snail",0,"Mesos",68,105) { any = true }
+  if founder_row(f,mode,key,3,"Blue Snail",0,"Red Potion",3,105) { any = true }
+  if founder_row(f,mode,key,14,"Bubbling",4000014,"Bubbling's Huge Bubble",7,18) { any = true }
+  if founder_row(f,mode,key,14,"Bubbling",0,"Mesos",10,18) { any = true }
+  if founder_row(f,mode,key,20,"Dark Axe Stump",4000015,"Firewood",3,10) { any = true }
+  if founder_row(f,mode,key,20,"Dark Axe Stump",0,"Mesos",8,10) { any = true }
+  if founder_row(f,mode,key,11,"Dark Stump",2060000,"Arrows for Bows",2,118) { any = true }
+  if founder_row(f,mode,key,11,"Dark Stump",4010001,"Iron Ore",2,118) { any = true }
+  if founder_row(f,mode,key,11,"Dark Stump",4000011,"Leaf",56,118) { any = true }
+  if founder_row(f,mode,key,11,"Dark Stump",0,"Mesos",76,118) { any = true }
+  if founder_row(f,mode,key,11,"Dark Stump",0,"Red Potion",4,118) { any = true }
+  if founder_row(f,mode,key,11,"Dark Stump",4000005,"Tree Branch",24,118) { any = true }
+  if founder_row(f,mode,key,23,"Evil Eye",4000022,"Evil Eye Tail",29,61) { any = true }
+  if founder_row(f,mode,key,23,"Evil Eye",0,"Mesos",46,61) { any = true }
+  if founder_row(f,mode,key,23,"Evil Eye",2000001,"Orange Potion",4,61) { any = true }
+  if founder_row(f,mode,key,13,"Green Mushroom",2060000,"Arrows for Bows",9,620) { any = true }
+  if founder_row(f,mode,key,13,"Green Mushroom",2061000,"Arrows for Crossbows",4,620) { any = true }
+  if founder_row(f,mode,key,13,"Green Mushroom",0,"Blue Potion",6,620) { any = true }
+  if founder_row(f,mode,key,13,"Green Mushroom",1061030,"Blue Qi Pao Pants",1,620) { any = true }
+  if founder_row(f,mode,key,13,"Green Mushroom",4020003,"Emerald Ore",1,620) { any = true }
+  if founder_row(f,mode,key,13,"Green Mushroom",4000063,"Fragment of Magic",5,620) { any = true }
+  if founder_row(f,mode,key,13,"Green Mushroom",1002043,"Green Feather Hat",1,620) { any = true }
+  if founder_row(f,mode,key,13,"Green Mushroom",4000013,"Green Mushroom Cap",259,620) { any = true }
+  if founder_row(f,mode,key,13,"Green Mushroom",0,"Mesos",423,620) { any = true }
+  if founder_row(f,mode,key,13,"Green Mushroom",0,"Red Potion",22,620) { any = true }
+  if founder_row(f,mode,key,13,"Green Mushroom",4010004,"Silver Ore",5,620) { any = true }
+  if founder_row(f,mode,key,19,"Horny Mushroom",2060000,"Arrows for Bows",4,633) { any = true }
+  if founder_row(f,mode,key,19,"Horny Mushroom",2061000,"Arrows for Crossbows",8,633) { any = true }
+  if founder_row(f,mode,key,19,"Horny Mushroom",1060028,"Black Sneak Pants",1,633) { any = true }
+  if founder_row(f,mode,key,19,"Horny Mushroom",0,"Blue Potion",6,633) { any = true }
+  if founder_row(f,mode,key,19,"Horny Mushroom",4010000,"Bronze Ore",15,633) { any = true }
+  if founder_row(f,mode,key,19,"Horny Mushroom",4000019,"Horny Mushroom Cap",290,633) { any = true }
+  if founder_row(f,mode,key,19,"Horny Mushroom",2002001,"Magic Potion",6,633) { any = true }
+  if founder_row(f,mode,key,19,"Horny Mushroom",0,"Mesos",429,633) { any = true }
+  if founder_row(f,mode,key,19,"Horny Mushroom",2000001,"Orange Potion",16,633) { any = true }
+  if founder_row(f,mode,key,19,"Horny Mushroom",1061039,"Sky Sneak Pants",1,633) { any = true }
+  if founder_row(f,mode,key,19,"Horny Mushroom",4020006,"Topaz Ore",2,633) { any = true }
+  if founder_row(f,mode,key,12,"Octopus",4020002,"Aquamarine Ore",1,23) { any = true }
+  if founder_row(f,mode,key,12,"Octopus",2061000,"Arrows for Crossbows",1,23) { any = true }
+  if founder_row(f,mode,key,12,"Octopus",4000063,"Fragment of Magic",1,23) { any = true }
+  if founder_row(f,mode,key,12,"Octopus",0,"Mesos",16,23) { any = true }
+  if founder_row(f,mode,key,12,"Octopus",4000012,"Octopus Leg",11,23) { any = true }
+  if founder_row(f,mode,key,12,"Octopus",0,"Red Potion",1,23) { any = true }
+  if founder_row(f,mode,key,9,"Orange Mushroom",2060000,"Arrows for Bows",3,184) { any = true }
+  if founder_row(f,mode,key,9,"Orange Mushroom",2061000,"Arrows for Crossbows",1,184) { any = true }
+  if founder_row(f,mode,key,9,"Orange Mushroom",4010000,"Bronze Ore",4,184) { any = true }
+  if founder_row(f,mode,key,9,"Orange Mushroom",0,"Mesos",117,184) { any = true }
+  if founder_row(f,mode,key,9,"Orange Mushroom",4000009,"Orange Mushroom Cap",89,184) { any = true }
+  if founder_row(f,mode,key,9,"Orange Mushroom",0,"Red Potion",4,184) { any = true }
+  if founder_row(f,mode,key,8,"Pig",4000062,"Animal Fur Bundle",6,249) { any = true }
+  if founder_row(f,mode,key,8,"Pig",2060000,"Arrows for Bows",3,249) { any = true }
+  if founder_row(f,mode,key,8,"Pig",2061000,"Arrows for Crossbows",2,249) { any = true }
+  if founder_row(f,mode,key,8,"Pig",4010006,"Gold Ore",3,249) { any = true }
+  if founder_row(f,mode,key,8,"Pig",4000049,"Leather",12,249) { any = true }
+  if founder_row(f,mode,key,8,"Pig",0,"Mesos",170,249) { any = true }
+  if founder_row(f,mode,key,8,"Pig",4000008,"Pig's Head",16,249) { any = true }
+  if founder_row(f,mode,key,8,"Pig",0,"Red Potion",10,249) { any = true }
+  if founder_row(f,mode,key,8,"Pig",4003002,"Stiff Feather",14,249) { any = true }
+  if founder_row(f,mode,key,8,"Pig",4020006,"Topaz Ore",1,249) { any = true }
+  if founder_row(f,mode,key,5,"Red Snail",2060000,"Arrows for Bows",3,181) { any = true }
+  if founder_row(f,mode,key,5,"Red Snail",2061000,"Arrows for Crossbows",2,181) { any = true }
+  if founder_row(f,mode,key,5,"Red Snail",0,"Mesos",125,181) { any = true }
+  if founder_row(f,mode,key,5,"Red Snail",4020004,"Opal Ore",2,181) { any = true }
+  if founder_row(f,mode,key,5,"Red Snail",0,"Red Potion",3,181) { any = true }
+  if founder_row(f,mode,key,5,"Red Snail",4000004,"Red Snail Shell",74,181) { any = true }
+  if founder_row(f,mode,key,5,"Red Snail",4010004,"Silver Ore",4,181) { any = true }
+  if founder_row(f,mode,key,5,"Red Snail",1402000,"Wooden Sword",1,181) { any = true }
+  if founder_row(f,mode,key,10,"Ribbon Pig",4000062,"Animal Fur Bundle",2,40) { any = true }
+  if founder_row(f,mode,key,10,"Ribbon Pig",2060000,"Arrows for Bows",2,40) { any = true }
+  if founder_row(f,mode,key,10,"Ribbon Pig",2061000,"Arrows for Crossbows",1,40) { any = true }
+  if founder_row(f,mode,key,10,"Ribbon Pig",4000049,"Leather",3,40) { any = true }
+  if founder_row(f,mode,key,10,"Ribbon Pig",0,"Mesos",30,40) { any = true }
+  if founder_row(f,mode,key,10,"Ribbon Pig",4010002,"Mithril Ore",1,40) { any = true }
+  if founder_row(f,mode,key,10,"Ribbon Pig",4000010,"Pig's Ribbon",19,40) { any = true }
+  if founder_row(f,mode,key,10,"Ribbon Pig",4003002,"Stiff Feather",5,40) { any = true }
+  if founder_row(f,mode,key,4,"Shroom",2060000,"Arrows for Bows",1,21) { any = true }
+  if founder_row(f,mode,key,4,"Shroom",1332003,"Field Dagger",1,21) { any = true }
+  if founder_row(f,mode,key,4,"Shroom",0,"Mesos",13,21) { any = true }
+  if founder_row(f,mode,key,4,"Shroom",4000003,"Mushroom Spore",9,21) { any = true }
+  if founder_row(f,mode,key,7,"Slime",2060000,"Arrows for Bows",7,769) { any = true }
+  if founder_row(f,mode,key,7,"Slime",2061000,"Arrows for Crossbows",5,769) { any = true }
+  if founder_row(f,mode,key,7,"Slime",1082003,"Lemona",1,769) { any = true }
+  if founder_row(f,mode,key,7,"Slime",0,"Mesos",544,769) { any = true }
+  if founder_row(f,mode,key,7,"Slime",4010005,"Orihalcon Ore",15,769) { any = true }
+  if founder_row(f,mode,key,7,"Slime",0,"Red Potion",28,769) { any = true }
+  if founder_row(f,mode,key,7,"Slime",4020005,"Sapphire Ore",2,769) { any = true }
+  if founder_row(f,mode,key,7,"Slime",4000007,"Slime Bubble",38,769) { any = true }
+  if founder_row(f,mode,key,7,"Slime",4000006,"Squishy Liquid",348,769) { any = true }
+  if founder_row(f,mode,key,2,"Snail",2060000,"Arrows for Bows",1,103) { any = true }
+  if founder_row(f,mode,key,2,"Snail",2061000,"Arrows for Crossbows",1,103) { any = true }
+  if founder_row(f,mode,key,2,"Snail",4010000,"Bronze Ore",1,103) { any = true }
+  if founder_row(f,mode,key,2,"Snail",4020000,"Garnet Ore",1,103) { any = true }
+  if founder_row(f,mode,key,2,"Snail",0,"Mesos",73,103) { any = true }
+  if founder_row(f,mode,key,2,"Snail",0,"Red Potion",3,103) { any = true }
+  if founder_row(f,mode,key,2,"Snail",4000001,"Snail Shell",53,103) { any = true }
+  if founder_row(f,mode,key,17,"Stirge",2061000,"Arrows for Crossbows",1,20) { any = true }
+  if founder_row(f,mode,key,17,"Stirge",0,"Mesos",11,20) { any = true }
+  if founder_row(f,mode,key,17,"Stirge",2000001,"Orange Potion",2,20) { any = true }
+  if founder_row(f,mode,key,17,"Stirge",4000017,"Stirge Wing",6,20) { any = true }
+  if founder_row(f,mode,key,6,"Stump",2060000,"Arrows for Bows",1,207) { any = true }
+  if founder_row(f,mode,key,6,"Stump",2061000,"Arrows for Crossbows",3,207) { any = true }
+  if founder_row(f,mode,key,6,"Stump",4010000,"Bronze Ore",5,207) { any = true }
+  if founder_row(f,mode,key,6,"Stump",4020003,"Emerald Ore",1,207) { any = true }
+  if founder_row(f,mode,key,6,"Stump",0,"Mesos",139,207) { any = true }
+  if founder_row(f,mode,key,6,"Stump",0,"Red Potion",7,207) { any = true }
+  if founder_row(f,mode,key,6,"Stump",4000005,"Tree Branch",94,207) { any = true }
+  if founder_row(f,mode,key,6,"Stump",1372000,"Wooden Wand",1,207) { any = true }
+  return any
+}
+
+fn founder_has_item(id: i64) -> bool {
+  if id == 1002043 { return true }
+  if id == 1060028 { return true }
+  if id == 1061030 { return true }
+  if id == 1061039 { return true }
+  if id == 1082003 { return true }
+  if id == 1332003 { return true }
+  if id == 1372000 { return true }
+  if id == 1402000 { return true }
+  if id == 2000001 { return true }
+  if id == 2002001 { return true }
+  if id == 2060000 { return true }
+  if id == 2061000 { return true }
+  if id == 4000001 { return true }
+  if id == 4000002 { return true }
+  if id == 4000003 { return true }
+  if id == 4000004 { return true }
+  if id == 4000005 { return true }
+  if id == 4000006 { return true }
+  if id == 4000007 { return true }
+  if id == 4000008 { return true }
+  if id == 4000009 { return true }
+  if id == 4000010 { return true }
+  if id == 4000011 { return true }
+  if id == 4000012 { return true }
+  if id == 4000013 { return true }
+  if id == 4000014 { return true }
+  if id == 4000015 { return true }
+  if id == 4000016 { return true }
+  if id == 4000017 { return true }
+  if id == 4000019 { return true }
+  if id == 4000022 { return true }
+  if id == 4000049 { return true }
+  if id == 4000062 { return true }
+  if id == 4000063 { return true }
+  if id == 4003002 { return true }
+  if id == 4010000 { return true }
+  if id == 4010001 { return true }
+  if id == 4010002 { return true }
+  if id == 4010004 { return true }
+  if id == 4010005 { return true }
+  if id == 4010006 { return true }
+  if id == 4020000 { return true }
+  if id == 4020002 { return true }
+  if id == 4020003 { return true }
+  if id == 4020004 { return true }
+  if id == 4020005 { return true }
+  if id == 4020006 { return true }
+  return false
+}

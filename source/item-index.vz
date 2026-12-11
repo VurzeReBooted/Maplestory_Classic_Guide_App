@@ -13,10 +13,15 @@ fn item_via(f: *u8, id: i64, enemy: *u8, source: *u8, seen: i64, kills: i64) {
   fprintf(f," #%lld</strong> · ",id)
   esc(f,source)
   if kills > 0 { fprintf(f," · %lld occurrences / %lld kills (%.2f%% observed)",seen,kills,seen as f64*100.0/kills as f64) }
+  if kills == 0 && id != 700009 { out(f," · Rate unavailable") }
   out(f,"</li>")
 }
 
 fn item_guide_evidence(f: *u8, key: i64) {
+  item_evidence_mode(f,key,true)
+}
+
+fn item_evidence_mode(f: *u8, key: i64, history: bool) {
   if key == 2 {
     item_via(f,57,"Aqumander","Community-confirmed",0,0)
     return
@@ -26,7 +31,7 @@ fn item_guide_evidence(f: *u8, key: i64) {
     return
   }
   if key == 4 {
-    item_via(f,7,"Slime","October 11 Founder’s Access sample",7,769)
+    if history { item_via(f,7,"Slime","October 11 Founder’s Access sample",7,769) }
     return
   }
   if key == 5 {
@@ -54,7 +59,7 @@ fn item_guide_evidence(f: *u8, key: i64) {
     return
   }
   if key == 11 {
-    item_via(f,13,"Green Mushroom","October 11 Founder’s Access sample",6,620)
+    if history { item_via(f,13,"Green Mushroom","October 11 Founder’s Access sample",6,620) }
     item_via(f,14,"Bubbling","Community-confirmed",0,0)
     item_via(f,21,"Zombie Mushroom","Community-confirmed",0,0)
     item_via(f,30,"Fire Boar","Community-confirmed",0,0)
@@ -77,7 +82,7 @@ fn item_guide_evidence(f: *u8, key: i64) {
     return
   }
   if key == 14 {
-    item_via(f,14,"Bubbling","October 11 Founder’s Access sample",7,18)
+    if history { item_via(f,14,"Bubbling","October 11 Founder’s Access sample",7,18) }
     return
   }
   if key == 15 {
@@ -134,7 +139,7 @@ fn item_guide_evidence(f: *u8, key: i64) {
     return
   }
   if key == 30 {
-    item_via(f,23,"Evil Eye","October 11 Founder’s Access sample",29,61)
+    if history { item_via(f,23,"Evil Eye","October 11 Founder’s Access sample",29,61) }
     return
   }
   if key == 33 {
@@ -174,16 +179,16 @@ fn item_guide_evidence(f: *u8, key: i64) {
     return
   }
   if key == 43 {
-    item_via(f,7,"Slime","October 11 Founder’s Access sample",1,769)
+    if history { item_via(f,7,"Slime","October 11 Founder’s Access sample",1,769) }
     return
   }
   if key == 47 {
-    item_via(f,10,"Ribbon Pig","October 11 Founder’s Access sample",1,40)
+    if history { item_via(f,10,"Ribbon Pig","October 11 Founder’s Access sample",1,40) }
     item_via(f,14,"Bubbling","Community-confirmed",0,0)
     return
   }
   if key == 49 {
-    item_via(f,19,"Horny Mushroom","October 11 Founder’s Access sample",16,633)
+    if history { item_via(f,19,"Horny Mushroom","October 11 Founder’s Access sample",16,633) }
     return
   }
   if key == 50 {
@@ -221,7 +226,7 @@ fn item_guide_evidence(f: *u8, key: i64) {
     return
   }
   if key == 63 {
-    item_via(f,6,"Stump","October 11 Founder’s Access sample",1,207)
+    if history { item_via(f,6,"Stump","October 11 Founder’s Access sample",1,207) }
     return
   }
 }
