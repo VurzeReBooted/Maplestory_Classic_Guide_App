@@ -1,4 +1,4 @@
-# Maple Field Atlas · Classic World Catalog R07
+# Maple Field Atlas · Classic World Catalog R08
 
 An independent offline guide for Nexon's MapleStory Classic World v3.0. It includes all **15 live job entries** (Beginner, four first jobs, and ten second-job branches) and all **135 records in the pinned public v3.0.0 enemy reference snapshot**, including available map references, boss flags, and records with unconfirmed placements. This is source-snapshot coverage, not a claim that every record spawns live.
 
@@ -8,7 +8,7 @@ The Mage Compendium remains available from the left rail, with levels 1–100, I
 
 ## Open and rebuild
 
-Open `Maple-Field-Atlas-R07.html` in a modern browser. On Linux with a built executable and GTK 3 / WebKitGTK 4.1 installed, `bash launch.sh` opens the desktop app. On devices with older WebView builds the full content remains readable, but the tab selectors require CSS :has support.
+Open `Maple-Field-Atlas-R08.html` in a modern browser. On Linux with a built executable and GTK 3 / WebKitGTK 4.1 installed, `bash launch.sh` opens the desktop app. On devices with older WebView builds the full content remains readable, but the tab selectors require CSS :has support.
 
 To build the Vurze Linux app using your own compiler and checkout:
 
@@ -29,11 +29,11 @@ The compiler, language/runtime source, signing keys, and compiled executables ar
 
 See [Windows build instructions](source/windows/README.md) and [Android build instructions](source/android/README.md). Release binaries are not in this repository.
 
-## R07: Look up drops from the bestiary
+## R08: Look up drops from the bestiary
 
-Open **Bestiary → Drops & odds** on a row. Local evidence is keyed by enemy ID. R07 contains no outbound links in the player guide; source attribution and verified references remain in the repository’s evidence files. Unknown current odds and missing local evidence are shown explicitly. See [DROP-EVIDENCE.md](DROP-EVIDENCE.md).
+Open **Bestiary → Drops & odds** on a row. Local evidence is keyed by enemy ID. R08 contains no outbound links in the player guide; source attribution and verified references remain in the repository’s evidence files. Unknown current odds and missing local evidence are shown explicitly. See [DROP-EVIDENCE.md](DROP-EVIDENCE.md).
 
-R07 includes 58 documented item sources or rewards and eight historical samples across 28 of 135 local enemy records. The repository evidence files retain 92 matched community report references and one official event reference; these are not additional in-app drop entries. No complete current official rates are available. The [link audit and sources](ENEMY-DROP-LINKS.md) and [reference export](data/enemy-drop-links.tsv) are separate from the local evidence.
+R08 includes 58 documented item sources or rewards and eight historical samples across 28 of 135 local enemy records. The repository evidence files retain 92 matched community report references and one official event reference; these are not additional in-app drop entries. No complete current official rates are available. The [link audit and sources](ENEMY-DROP-LINKS.md) and [reference export](data/enemy-drop-links.tsv) are separate from the local evidence.
 
 ## Offline references
 
@@ -45,7 +45,11 @@ Pick Beginner, Warrior, Magician, Bowman, or Thief. Each first-job item expands 
 
 The Item guide holds 63 local item entries (16 weapons, 12 armor/accessories, 5 consumables/ammo, 9 scrolls, 21 materials/quest items). It reverses all 66 existing enemy evidence and sample rows, preserving exact enemy IDs and evidence categories. It is not the complete live item catalog. Equipment facts come from the existing Atlas gear notes and the documented class/weapon sources; consult DROP-EVIDENCE.md and JOB-BUILD-EVIDENCE.md for provenance.
 
-## R07: full client item catalog
+## R08: full client item catalog
 Open **Full item catalog** in the shared sidebar. Browse 2,451 IDs by category, then use Find to locate an item by name or ID. Open an entry to see available requirements, stats, use guidance, recipe links and quest acquisition or use. The smaller **Item guide** remains the quickest place to reverse-search the documented monster drop evidence. Neither view implies every live item is obtainable or that drop odds are known. See ITEM-CATALOG-EVIDENCE.md for exact scope and source.
 
 The Git checkout contains a compressed browser-ready guide. Run `bash launch.sh` from the checkout to open it; the launcher expands the verified release file if the HTML has not been built locally. The separately packaged Windows ZIP and Android APK contain the HTML already. No compiler, SDK, signing key or desktop/mobile binary is in the Git branch.
+
+### R08: monster evidence on full item cards
+
+Full item cards now show their existing monster, party-quest or quest-turn-in evidence directly, in a separate block from recipes and other quest records. Exact-ID sources and unique snapshot name matches are labeled separately. The four unresolved duplicate item names are kept in the name-only Item guide, not attached to both catalog IDs. Live drop odds are still unknown.

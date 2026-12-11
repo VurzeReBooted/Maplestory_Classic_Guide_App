@@ -1,3 +1,4 @@
+import "catalog-evidence.vz"
 import "catalog-data-00.vz"
 import "catalog-data-01.vz"
 import "catalog-data-02.vz"
@@ -19,7 +20,7 @@ import "job-guides.vz"
 import "item-index.vz"
 import "compendium.vz"
 import "desktop.vz"
-// Maple Field Atlas R07 • local, offline guide app in Vurze.
+// Maple Field Atlas R08 • local, offline guide app in Vurze.
 extern fn open_memstream(buf: **u8, size: *usize) -> *u8
 extern fn fclose(f: *u8) -> i32
 extern fn fputs(s: *u8, f: *u8) -> i32

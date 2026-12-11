@@ -1,0 +1,278 @@
+// Pinned item IDs cross-referenced with the existing guide evidence.
+fn catalog_evidence(f: *u8, id: i64) {
+  if id == 4020002 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,2)
+    out(f,"</ul>")
+    return
+  }
+  if id == 4000054 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,3)
+    out(f,"</ul>")
+    return
+  }
+  if id == 2060000 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,4)
+    out(f,"</ul>")
+    return
+  }
+  if id == 4001000 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,5)
+    out(f,"</ul>")
+    return
+  }
+  if id == 1072109 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,6)
+    out(f,"</ul>")
+    return
+  }
+  if id == 1402011 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,7)
+    out(f,"</ul>")
+    return
+  }
+  if id == 1082020 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,8)
+    out(f,"</ul>")
+    return
+  }
+  if id == 1051028 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,9)
+    out(f,"</ul>")
+    return
+  }
+  if id == 1002131 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,10)
+    out(f,"</ul>")
+    return
+  }
+  if id == 2000003 || id == 2000008 {
+    out(f,"<p class=\"drop-state\">Reports exist for this name, but multiple catalog IDs share it. The Item guide lists the name-only evidence without assigning it to this variant.</p>")
+    return
+  }
+  if id == 1002177 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,12)
+    out(f,"</ul>")
+    return
+  }
+  if id == 1041080 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,13)
+    out(f,"</ul>")
+    return
+  }
+  if id == 4000014 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,14)
+    out(f,"</ul>")
+    return
+  }
+  if id == 2041013 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,15)
+    out(f,"</ul>")
+    return
+  }
+  if id == 2041021 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,16)
+    out(f,"</ul>")
+    return
+  }
+  if id == 1032010 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,18)
+    out(f,"</ul>")
+    return
+  }
+  if id == 4000020 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,19)
+    out(f,"</ul>")
+    return
+  }
+  if id == 1051016 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,21)
+    out(f,"</ul>")
+    return
+  }
+  if id == 4000059 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,22)
+    out(f,"</ul>")
+    return
+  }
+  if id == 4000036 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,23)
+    out(f,"</ul>")
+    return
+  }
+  if id == 4000057 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,24)
+    out(f,"</ul>")
+    return
+  }
+  if id == 2040319 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Exact item ID in source</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,25)
+    out(f,"</ul>")
+    return
+  }
+  if id == 2040317 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,26)
+    out(f,"</ul>")
+    return
+  }
+  if id == 2040313 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,27)
+    out(f,"</ul>")
+    return
+  }
+  if id == 2000004 || id == 2000011 {
+    out(f,"<p class=\"drop-state\">Reports exist for this name, but multiple catalog IDs share it. The Item guide lists the name-only evidence without assigning it to this variant.</p>")
+    return
+  }
+  if id == 1032007 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,29)
+    out(f,"</ul>")
+    return
+  }
+  if id == 4000022 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,30)
+    out(f,"</ul>")
+    return
+  }
+  if id == 4000026 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,33)
+    out(f,"</ul>")
+    return
+  }
+  if id == 1032024 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,34)
+    out(f,"</ul>")
+    return
+  }
+  if id == 4001008 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,35)
+    out(f,"</ul>")
+    return
+  }
+  if id == 4000063 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,36)
+    out(f,"</ul>")
+    return
+  }
+  if id == 4000058 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,37)
+    out(f,"</ul>")
+    return
+  }
+  if id == 4000060 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,38)
+    out(f,"</ul>")
+    return
+  }
+  if id == 2040800 || id == 2040816 {
+    out(f,"<p class=\"drop-state\">Reports exist for this name, but multiple catalog IDs share it. The Item guide lists the name-only evidence without assigning it to this variant.</p>")
+    return
+  }
+  if id == 2040805 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,40)
+    out(f,"</ul>")
+    return
+  }
+  if id == 1082003 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,43)
+    out(f,"</ul>")
+    return
+  }
+  if id == 4010002 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,47)
+    out(f,"</ul>")
+    return
+  }
+  if id == 2000001 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,49)
+    out(f,"</ul>")
+    return
+  }
+  if id == 2040513 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,50)
+    out(f,"</ul>")
+    return
+  }
+  if id == 2040512 || id == 2040522 {
+    out(f,"<p class=\"drop-state\">Reports exist for this name, but multiple catalog IDs share it. The Item guide lists the name-only evidence without assigning it to this variant.</p>")
+    return
+  }
+  if id == 1092002 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Exact item ID in source</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,52)
+    out(f,"</ul>")
+    return
+  }
+  if id == 1032012 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,53)
+    out(f,"</ul>")
+    return
+  }
+  if id == 4000065 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,54)
+    out(f,"</ul>")
+    return
+  }
+  if id == 4020005 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,55)
+    out(f,"</ul>")
+    return
+  }
+  if id == 4130003 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,56)
+    out(f,"</ul>")
+    return
+  }
+  if id == 4000047 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,59)
+    out(f,"</ul>")
+    return
+  }
+  if id == 1372000 {
+    out(f,"<p class=\"drop-state\"><strong>Monster and encounter evidence</strong> · Unique name match in this snapshot; report does not give an exact item ID</p><ul class=\"catalog-loot\">")
+    item_guide_evidence(f,63)
+    out(f,"</ul>")
+    return
+  }
+  out(f,"<p class=\"drop-state\">No monster or encounter evidence is documented for this item here.</p>")
+}

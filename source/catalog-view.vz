@@ -17,12 +17,13 @@ fn catalog_entry(f: *u8, id: i64, cat: i64, title: *u8, kind: *u8, req: *u8, sta
   catalog_field(f,"Stats:",stats)
   catalog_field(f,"Flags:",flags)
   catalog_field(f,"Use:",use)
-  out(f,"<ul>")
+  catalog_evidence(f,id)
+  out(f,"<p><strong>Recipes and quest records</strong></p><ul>")
 }
 
 fn catalog_row(f: *u8, value: *u8) { out(f,"<li>"); esc(f,value); out(f,"</li>") }
 fn catalog_unknown(f: *u8) { catalog_row(f,"No recipe or quest reward is documented in this client snapshot.") }
-fn catalog_end(f: *u8) { out(f,"</ul><p>For monster sources see Item guide and Bestiary. Live odds are not established by client data.</p></details>") }
+fn catalog_end(f: *u8) { out(f,"</ul><p>Live drop odds are unknown; historical samples are not current rates.</p></details>") }
 
 fn full_item_catalog(f: *u8) {
   start_view(f,"full-catalog","Full client item catalog","All 2,451 item IDs in the pinned Dec 9 v3.0 client index. Client records include items that may not be obtainable. Use Find to search names or exact IDs.")

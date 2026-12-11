@@ -16,6 +16,216 @@ fn item_via(f: *u8, id: i64, enemy: *u8, source: *u8, seen: i64, kills: i64) {
   out(f,"</li>")
 }
 
+fn item_guide_evidence(f: *u8, key: i64) {
+  if key == 2 {
+    item_via(f,57,"Aqumander","Community-confirmed",0,0)
+    return
+  }
+  if key == 3 {
+    item_via(f,57,"Aqumander","Community-confirmed",0,0)
+    return
+  }
+  if key == 4 {
+    item_via(f,7,"Slime","October 11 Founder’s Access sample",7,769)
+    return
+  }
+  if key == 5 {
+    item_via(f,30,"Fire Boar","Community-confirmed",0,0)
+    return
+  }
+  if key == 6 {
+    item_via(f,57,"Aqumander","Community-confirmed",0,0)
+    return
+  }
+  if key == 7 {
+    item_via(f,60,"Duskmander","Community-confirmed",0,0)
+    return
+  }
+  if key == 8 {
+    item_via(f,53,"Taurospear","Community-confirmed",0,0)
+    return
+  }
+  if key == 9 {
+    item_via(f,62,"Rotten Mushroom","Community-confirmed",0,0)
+    return
+  }
+  if key == 10 {
+    item_via(f,58,"Echopus","Community-confirmed",0,0)
+    return
+  }
+  if key == 11 {
+    item_via(f,13,"Green Mushroom","October 11 Founder’s Access sample",6,620)
+    item_via(f,14,"Bubbling","Community-confirmed",0,0)
+    item_via(f,21,"Zombie Mushroom","Community-confirmed",0,0)
+    item_via(f,30,"Fire Boar","Community-confirmed",0,0)
+    item_via(f,40,"Copper Drake","Community-confirmed",0,0)
+    item_via(f,43,"Wraith","Community-confirmed",0,0)
+    item_via(f,52,"Tauromacis","Community-confirmed",0,0)
+    item_via(f,53,"Taurospear","Community-confirmed",0,0)
+    item_via(f,67,"Skeleton Soldier","Community-reported",0,0)
+    item_via(f,700003,"Rotten Mushmom","Community-reported",0,0)
+    item_via(f,700006,"Shade","Community-confirmed",0,0)
+    return
+  }
+  if key == 12 {
+    item_via(f,62,"Rotten Mushroom","Community-confirmed",0,0)
+    item_via(f,67,"Skeleton Soldier","Community-reported",0,0)
+    return
+  }
+  if key == 13 {
+    item_via(f,50,"Red Drake","Community-confirmed",0,0)
+    return
+  }
+  if key == 14 {
+    item_via(f,14,"Bubbling","October 11 Founder’s Access sample",7,18)
+    return
+  }
+  if key == 15 {
+    item_via(f,63,"Sporewood","Community-confirmed",0,0)
+    return
+  }
+  if key == 16 {
+    item_via(f,56,"Golden Stirge","Community-reported",0,0)
+    return
+  }
+  if key == 18 {
+    item_via(f,56,"Golden Stirge","Community-reported",0,0)
+    return
+  }
+  if key == 19 {
+    item_via(f,21,"Zombie Mushroom","Community-confirmed",0,0)
+    return
+  }
+  if key == 21 {
+    item_via(f,60,"Duskmander","Community-confirmed",0,0)
+    return
+  }
+  if key == 22 {
+    item_via(f,62,"Rotten Mushroom","Community-confirmed",0,0)
+    return
+  }
+  if key == 23 {
+    item_via(f,40,"Copper Drake","Community-confirmed",0,0)
+    item_via(f,50,"Red Drake","Community-confirmed",0,0)
+    return
+  }
+  if key == 24 {
+    item_via(f,60,"Duskmander","Community-confirmed",0,0)
+    return
+  }
+  if key == 25 {
+    item_via(f,700009,"King Clang","Quest turn-in reward · not a mob drop",0,0)
+    return
+  }
+  if key == 26 {
+    item_via(f,40,"Copper Drake","Community-confirmed",0,0)
+    return
+  }
+  if key == 27 {
+    item_via(f,59,"Rafflesia","Community-reported",0,0)
+    return
+  }
+  if key == 28 {
+    item_via(f,700006,"Shade","Community-confirmed",0,0)
+    return
+  }
+  if key == 29 {
+    item_via(f,43,"Wraith","Community-confirmed",0,0)
+    return
+  }
+  if key == 30 {
+    item_via(f,23,"Evil Eye","October 11 Founder’s Access sample",29,61)
+    return
+  }
+  if key == 33 {
+    item_via(f,30,"Fire Boar","Community-confirmed",0,0)
+    return
+  }
+  if key == 34 {
+    item_via(f,800035,"Darkwood","Nexon patch-confirmed · PQ chance",0,0)
+    return
+  }
+  if key == 35 {
+    item_via(f,50,"Red Drake","Community-confirmed",0,0)
+    return
+  }
+  if key == 36 {
+    item_via(f,21,"Zombie Mushroom","Community-confirmed",0,0)
+    item_via(f,43,"Wraith","Community-confirmed",0,0)
+    item_via(f,50,"Red Drake","Community-confirmed",0,0)
+    item_via(f,52,"Tauromacis","Community-confirmed",0,0)
+    item_via(f,63,"Sporewood","Community-confirmed",0,0)
+    return
+  }
+  if key == 37 {
+    item_via(f,61,"Myewood","Community-reported",0,0)
+    return
+  }
+  if key == 38 {
+    item_via(f,63,"Sporewood","Community-confirmed",0,0)
+    return
+  }
+  if key == 39 {
+    item_via(f,62,"Rotten Mushroom","Community-confirmed",0,0)
+    return
+  }
+  if key == 40 {
+    item_via(f,55,"Raffle","Community-reported",0,0)
+    return
+  }
+  if key == 43 {
+    item_via(f,7,"Slime","October 11 Founder’s Access sample",1,769)
+    return
+  }
+  if key == 47 {
+    item_via(f,10,"Ribbon Pig","October 11 Founder’s Access sample",1,40)
+    item_via(f,14,"Bubbling","Community-confirmed",0,0)
+    return
+  }
+  if key == 49 {
+    item_via(f,19,"Horny Mushroom","October 11 Founder’s Access sample",16,633)
+    return
+  }
+  if key == 50 {
+    item_via(f,60,"Duskmander","Community-confirmed",0,0)
+    item_via(f,700003,"Rotten Mushmom","Community-reported",0,0)
+    return
+  }
+  if key == 51 {
+    item_via(f,53,"Taurospear","Community-confirmed",0,0)
+    return
+  }
+  if key == 52 {
+    item_via(f,13,"Green Mushroom","Community-confirmed",0,0)
+    return
+  }
+  if key == 53 {
+    item_via(f,58,"Echopus","Community-confirmed",0,0)
+    return
+  }
+  if key == 54 {
+    item_via(f,700003,"Rotten Mushmom","Community-reported",0,0)
+    return
+  }
+  if key == 55 {
+    item_via(f,14,"Bubbling","Community-confirmed",0,0)
+    return
+  }
+  if key == 56 {
+    item_via(f,700003,"Rotten Mushmom","Community-reported",0,0)
+    item_via(f,700006,"Shade","Community-confirmed",0,0)
+    return
+  }
+  if key == 59 {
+    item_via(f,53,"Taurospear","Community-confirmed",0,0)
+    return
+  }
+  if key == 63 {
+    item_via(f,6,"Stump","October 11 Founder’s Access sample",1,207)
+    return
+  }
+}
+
 fn item_index(f: *u8) {
   start_view(f,"item-index","Item guide","Look up uses, equip requirements where documented, and known sources. Unknown odds are not zero. This is not yet the complete live item catalog.")
   start_pick(f,"Item category")
@@ -27,141 +237,125 @@ fn item_index(f: *u8) {
   radio(f,"item-cat","ic5","Materials & quests",false)
   end_pick(f)
   out(f,"<div class=\"item-index-grid\">")
-  item_entry(f,1,1,"Angel Wings","Lv 70 Magician staff, 65 total LUK. This is gear progression, not a job advancement requirement.")
+  item_entry(f,1,1,"Angel Wings","Lv 70 Magician wand, 65 total LUK. This is gear progression, not a job advancement requirement.")
   out(f,"<li>No exact monster or reward source documented in this index.</li>")
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,2,5,"Aquamarine Ore","Raw crafting material. Check the current refining or crafting recipe before buying or farming in bulk.")
-  item_via(f,57,"Aqumander","Community-confirmed",0,0)
+  item_guide_evidence(f,2)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,3,5,"Aqumander Tail","Monster material. Keep for a current quest, recipe or turn-in that names this item; sources below do not imply all possible uses.")
-  item_via(f,57,"Aqumander","Community-confirmed",0,0)
+  item_guide_evidence(f,3)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,4,3,"Arrows for Bows","Bow ammunition. Use with bows, not crossbows; consider your normal arrow usage and skills.")
-  item_via(f,7,"Slime","October 11 Founder’s Access sample",7,769)
+  item_guide_evidence(f,4)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,5,5,"Arwen’s Glass Shoe","Quest item associated with Arwen. Check the quest status before discarding it.")
-  item_via(f,30,"Fire Boar","Community-confirmed",0,0)
+  item_guide_evidence(f,5)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,6,2,"Black Blue-Lined Shoes","Footwear. Check job, level and stat restrictions before buying or farming.")
-  item_via(f,57,"Aqumander","Community-confirmed",0,0)
+  item_guide_evidence(f,6)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,7,1,"Blade of Harmony","Weapon entry. Check the live tooltip for class, level, stats and restrictions before planning an upgrade.")
-  item_via(f,60,"Duskmander","Community-confirmed",0,0)
+  item_guide_evidence(f,7)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,8,2,"Blood Mesana","Equipment. Exact wearable restrictions not verified here; read the in-game tooltip.")
-  item_via(f,53,"Taurospear","Community-confirmed",0,0)
+  item_guide_evidence(f,8)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,9,2,"Blue Lumati","Armor. Compare the live item’s job and stat requirements to your build.")
-  item_via(f,62,"Rotten Mushroom","Community-confirmed",0,0)
+  item_guide_evidence(f,9)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,10,2,"Blue Matty","Headwear. Check the item’s class and equip requirements before treating it as an upgrade.")
-  item_via(f,58,"Echopus","Community-confirmed",0,0)
+  item_guide_evidence(f,10)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,11,3,"Blue Potion","Restores MP. Budget alongside your spell cost per kill.")
-  item_via(f,13,"Green Mushroom","October 11 Founder’s Access sample",6,620)
-  item_via(f,14,"Bubbling","Community-confirmed",0,0)
-  item_via(f,21,"Zombie Mushroom","Community-confirmed",0,0)
-  item_via(f,30,"Fire Boar","Community-confirmed",0,0)
-  item_via(f,40,"Copper Drake","Community-confirmed",0,0)
-  item_via(f,43,"Wraith","Community-confirmed",0,0)
-  item_via(f,52,"Tauromacis","Community-confirmed",0,0)
-  item_via(f,53,"Taurospear","Community-confirmed",0,0)
-  item_via(f,67,"Skeleton Soldier","Community-reported",0,0)
-  item_via(f,700003,"Rotten Mushmom","Community-reported",0,0)
-  item_via(f,700006,"Shade","Community-confirmed",0,0)
+  item_guide_evidence(f,11)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,12,2,"Blue Sonata","Armor. Check the current equip restrictions and use the right scroll slot.")
-  item_via(f,62,"Rotten Mushroom","Community-confirmed",0,0)
-  item_via(f,67,"Skeleton Soldier","Community-reported",0,0)
+  item_guide_evidence(f,12)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,13,2,"Brown Moon","Armor. Compare its requirements and stats with your intended setup.")
-  item_via(f,50,"Red Drake","Community-confirmed",0,0)
+  item_guide_evidence(f,13)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,14,5,"Bubbling’s Huge Bubble","Monster material. Keep for a current quest, recipe or turn-in that names this item; sources below do not imply all possible uses.")
-  item_via(f,14,"Bubbling","October 11 Founder’s Access sample",7,18)
+  item_guide_evidence(f,14)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,15,4,"Cape DEX Scroll: Intermediate","Equipment upgrade scroll. Match the slot in its name and check success odds and potential penalties in the live tooltip. Scroll success is separate from monster drop odds.")
-  item_via(f,63,"Sporewood","Community-confirmed",0,0)
+  item_guide_evidence(f,15)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,16,4,"Cape LUK Scroll: Intermediate","Equipment upgrade scroll. Match the slot in its name and check success odds and potential penalties in the live tooltip. Scroll success is separate from monster drop odds.")
-  item_via(f,56,"Golden Stirge","Community-reported",0,0)
+  item_guide_evidence(f,16)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,17,1,"Cass","Lv 30 STR dagger, 25 STR and 60 LUK. Consider its price and speed before building around it.")
   out(f,"<li>No exact monster or reward source documented in this index.</li>")
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,18,5,"Cat’s Eye","Material. Check where the item is requested before farming a full stack.")
-  item_via(f,56,"Golden Stirge","Community-reported",0,0)
+  item_guide_evidence(f,18)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,19,5,"Charm of the Undead","Monster material. Keep for a current quest, recipe or turn-in that names this item; sources below do not imply all possible uses.")
-  item_via(f,21,"Zombie Mushroom","Community-confirmed",0,0)
+  item_guide_evidence(f,19)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,20,1,"Cromi","Lv 50 Magician wand, 40 total LUK. Plan the LUK only once you have a real upgrade lined up.")
   out(f,"<li>No exact monster or reward source documented in this index.</li>")
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,21,2,"Dark Avenger","Equipment. Exact wearable restrictions not verified here; read the in-game tooltip.")
-  item_via(f,60,"Duskmander","Community-confirmed",0,0)
+  item_guide_evidence(f,21)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,22,5,"Decayed Charm","Monster material. Keep for a current quest, recipe or turn-in that names this item; sources below do not imply all possible uses.")
-  item_via(f,62,"Rotten Mushroom","Community-confirmed",0,0)
+  item_guide_evidence(f,22)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,23,5,"Drake Skull","Monster material. Keep for a current quest, recipe or turn-in that names this item; sources below do not imply all possible uses.")
-  item_via(f,40,"Copper Drake","Community-confirmed",0,0)
-  item_via(f,50,"Red Drake","Community-confirmed",0,0)
+  item_guide_evidence(f,23)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,24,5,"Duskmander Tail","Monster material. Keep for a current quest, recipe or turn-in that names this item; sources below do not imply all possible uses.")
-  item_via(f,60,"Duskmander","Community-confirmed",0,0)
+  item_guide_evidence(f,24)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,25,4,"Earring Crit. Damage Scroll: Chaos","Equipment upgrade scroll. Match the slot in its name and check success odds and potential penalties in the live tooltip. Scroll success is separate from monster drop odds.")
-  item_via(f,700009,"King Clang","Quest turn-in reward · not a mob drop",0,0)
+  item_guide_evidence(f,25)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,26,4,"Earring Crit. Damage Scroll: Intermediate","Equipment upgrade scroll. Match the slot in its name and check success odds and potential penalties in the live tooltip. Scroll success is separate from monster drop odds.")
-  item_via(f,40,"Copper Drake","Community-confirmed",0,0)
+  item_guide_evidence(f,26)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,27,4,"Earring LUK Scroll: Intermediate","Equipment upgrade scroll. Match the slot in its name and check success odds and potential penalties in the live tooltip. Scroll success is separate from monster drop odds.")
-  item_via(f,59,"Rafflesia","Community-reported",0,0)
+  item_guide_evidence(f,27)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,28,3,"Elixir","HP/MP recovery consumable. Save for situations that benefit from both resources and check the live tooltip.")
-  item_via(f,700006,"Shade","Community-confirmed",0,0)
+  item_guide_evidence(f,28)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,29,2,"Emerald Earrings","Earrings. Check equip level and stats in the live tooltip before farming.")
-  item_via(f,43,"Wraith","Community-confirmed",0,0)
+  item_guide_evidence(f,29)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,30,5,"Evil Eye Tail","Monster material. Keep for a current quest, recipe or turn-in that names this item; sources below do not imply all possible uses.")
-  item_via(f,23,"Evil Eye","October 11 Founder’s Access sample",29,61)
+  item_guide_evidence(f,30)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
-  item_entry(f,31,1,"Evil Tale","Lv 60 Magician staff, 55 total LUK. Check value relative to the gear you already own.")
+  item_entry(f,31,1,"Evil Tale","Lv 60 Magician wand, 55 total LUK. Check value relative to the gear you already own.")
   out(f,"<li>No exact monster or reward source documented in this index.</li>")
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,32,1,"Fairy Wand","Lv 40 Magician wand, 30 total LUK. Compare cost and damage with keeping your existing wand.")
   out(f,"<li>No exact monster or reward source documented in this index.</li>")
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,33,5,"Fire Boar’s Tooth","Monster material. Keep for a current quest, recipe or turn-in that names this item; sources below do not imply all possible uses.")
-  item_via(f,30,"Fire Boar","Community-confirmed",0,0)
+  item_guide_evidence(f,33)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,34,2,"Firefly Earrings","Lv 45 earrings. A Road Home party-quest reward chance, not a confirmed ground drop.")
-  item_via(f,800035,"Darkwood","Nexon patch-confirmed · PQ chance",0,0)
+  item_guide_evidence(f,34)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,35,5,"Flaming Feather","Material. Keep it only if a current recipe or objective calls for it.")
-  item_via(f,50,"Red Drake","Community-confirmed",0,0)
+  item_guide_evidence(f,35)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,36,5,"Fragment of Magic","Material. Save for recipes or objectives that explicitly require it; a source report does not establish a recipe.")
-  item_via(f,21,"Zombie Mushroom","Community-confirmed",0,0)
-  item_via(f,43,"Wraith","Community-confirmed",0,0)
-  item_via(f,50,"Red Drake","Community-confirmed",0,0)
-  item_via(f,52,"Tauromacis","Community-confirmed",0,0)
-  item_via(f,63,"Sporewood","Community-confirmed",0,0)
+  item_guide_evidence(f,36)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,37,5,"Giant Tree’s Bough","Monster material. Keep for a current quest, recipe or turn-in that names this item; sources below do not imply all possible uses.")
-  item_via(f,61,"Myewood","Community-reported",0,0)
+  item_guide_evidence(f,37)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,38,5,"Giant Tree’s Rotten Bough","Monster material. Keep for a current quest, recipe or turn-in that names this item; sources below do not imply all possible uses.")
-  item_via(f,63,"Sporewood","Community-confirmed",0,0)
+  item_guide_evidence(f,38)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,39,4,"Gloves Attack Scroll: Lesser","Equipment upgrade scroll. Match the slot in its name and check success odds and potential penalties in the live tooltip. Scroll success is separate from monster drop odds.")
-  item_via(f,62,"Rotten Mushroom","Community-confirmed",0,0)
+  item_guide_evidence(f,39)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,40,4,"Gloves Magic Attack Scroll: Intermediate","Equipment upgrade scroll. Match the slot in its name and check success odds and potential penalties in the live tooltip. Scroll success is separate from monster drop odds.")
-  item_via(f,55,"Raffle","Community-reported",0,0)
+  item_guide_evidence(f,40)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,41,1,"Hardwood Wand","Lv 15 early wand. A low-requirement stepping stone for a base-LUK path; check the equip tooltip before buying.")
   out(f,"<li>No exact monster or reward source documented in this index.</li>")
@@ -170,7 +364,7 @@ fn item_index(f: *u8) {
   out(f,"<li>No exact monster or reward source documented in this index.</li>")
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,43,2,"Lemona","Lv 15 Magician gloves. An early slot upgrade; compare what you have equipped.")
-  item_via(f,7,"Slime","October 11 Founder’s Access sample",1,769)
+  item_guide_evidence(f,43)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,44,3,"Magic Potion","Temporary magic consumable. Check current effect, duration and stacking in the item tooltip.")
   out(f,"<li>No exact monster or reward source documented in this index.</li>")
@@ -182,37 +376,34 @@ fn item_index(f: *u8) {
   out(f,"<li>No exact monster or reward source documented in this index.</li>")
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,47,5,"Mithril Ore","Raw crafting material. Check the current refining or crafting recipe before buying or farming in bulk.")
-  item_via(f,10,"Ribbon Pig","October 11 Founder’s Access sample",1,40)
-  item_via(f,14,"Bubbling","Community-confirmed",0,0)
+  item_guide_evidence(f,47)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,48,1,"Mithril Wand","Lv 30 Magician wand, 20 total LUK. A second-job transition milestone.")
   out(f,"<li>No exact monster or reward source documented in this index.</li>")
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,49,3,"Orange Potion","Restores HP. Compare cost, actual healing and inventory space before stocking up.")
-  item_via(f,19,"Horny Mushroom","October 11 Founder’s Access sample",16,633)
+  item_guide_evidence(f,49)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,50,4,"Overall Armor INT Scroll: Intermediate","Equipment upgrade scroll. Match the slot in its name and check success odds and potential penalties in the live tooltip. Scroll success is separate from monster drop odds.")
-  item_via(f,60,"Duskmander","Community-confirmed",0,0)
-  item_via(f,700003,"Rotten Mushmom","Community-reported",0,0)
+  item_guide_evidence(f,50)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,51,4,"Overall Armor INT Scroll: Lesser","Equipment upgrade scroll. Match the slot in its name and check success odds and potential penalties in the live tooltip. Scroll success is separate from monster drop odds.")
-  item_via(f,53,"Taurospear","Community-confirmed",0,0)
+  item_guide_evidence(f,51)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,52,2,"Pan Lid","Lv 10 all-jobs shield. Check whether your weapon and off-hand loadout can use it.")
-  item_via(f,13,"Green Mushroom","Community-confirmed",0,0)
+  item_guide_evidence(f,52)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,53,2,"Pansy Earrings","Earrings. Compare against your current accessory before spending or applying a scroll.")
-  item_via(f,58,"Echopus","Community-confirmed",0,0)
+  item_guide_evidence(f,53)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,54,5,"Rotten Mushmom Cap","Monster material. Keep for a current quest, recipe or turn-in that names this item; sources below do not imply all possible uses.")
-  item_via(f,700003,"Rotten Mushmom","Community-reported",0,0)
+  item_guide_evidence(f,54)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,55,5,"Sapphire Ore","Raw crafting material. Check the current refining or crafting recipe before buying or farming in bulk.")
-  item_via(f,14,"Bubbling","Community-confirmed",0,0)
+  item_guide_evidence(f,55)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,56,5,"Scroll Crafting Catalyst","Crafting component. Check the active scroll recipe and the rest of its required materials.")
-  item_via(f,700003,"Rotten Mushmom","Community-reported",0,0)
-  item_via(f,700006,"Shade","Community-confirmed",0,0)
+  item_guide_evidence(f,56)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,57,1,"Steel Guards","Thief claw, 30 DEX requirement. Compare the next claw and armor before adding DEX.")
   out(f,"<li>No exact monster or reward source documented in this index.</li>")
@@ -221,7 +412,7 @@ fn item_index(f: *u8) {
   out(f,"<li>No exact monster or reward source documented in this index.</li>")
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,59,5,"Taurospear Horn","Monster material. Keep for a current quest, recipe or turn-in that names this item; sources below do not imply all possible uses.")
-  item_via(f,53,"Taurospear","Community-confirmed",0,0)
+  item_guide_evidence(f,59)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,60,1,"Thorns","Lv 55 Magician staff, 50 total LUK. Compare listed requirements and damage against a wand.")
   out(f,"<li>No exact monster or reward source documented in this index.</li>")
@@ -233,7 +424,7 @@ fn item_index(f: *u8) {
   out(f,"<li>No exact monster or reward source documented in this index.</li>")
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   item_entry(f,63,1,"Wooden Wand","Lv 10 Magician wand. An early choice before investing AP in LUK for a later upgrade.")
-  item_via(f,6,"Stump","October 11 Founder’s Access sample",1,207)
+  item_guide_evidence(f,63)
   out(f,"</ul><p class=\"drop-state\">Current official drop odds: not published here.</p></details>")
   out(f,"</div></section>")
 }

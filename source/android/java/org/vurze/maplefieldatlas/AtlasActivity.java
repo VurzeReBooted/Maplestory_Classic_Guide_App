@@ -19,7 +19,7 @@ import java.io.InputStream;
 
 /** Android shell only. Guide content and interaction are emitted by Vurze. */
 public final class AtlasActivity extends Activity {
-    private static final String ASSET = "Maple-Field-Atlas-R07.html";
+    private static final String ASSET = "Maple-Field-Atlas-R08.html";
     private static final String GUIDE_URL = "https://atlas.invalid/index.html";
 
     private static final class OfflineClient extends WebViewClient {

@@ -4,7 +4,7 @@ cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")"
 if [[ -x ./maple-field-atlas ]] && ./maple-field-atlas --check-ui >/dev/null 2>&1; then
     exec ./maple-field-atlas
 fi
-guide=Maple-Field-Atlas-R07.html
+guide=Maple-Field-Atlas-R08.html
 if [[ ! -f "$guide" ]]; then
     tmp=$(mktemp -- "${guide}.XXXXXX")
     trap 'rm -f -- "$tmp"' EXIT
