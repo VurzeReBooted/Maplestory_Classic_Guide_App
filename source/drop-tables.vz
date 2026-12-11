@@ -1,0 +1,252 @@
+fn drop_records(f: *u8, id: i64) -> bool {
+  if id == 6 {
+    observed_item(f, "Wooden Wand", 1, 207, "https://classicmaple.wiki/monsters/stump/")
+    return true
+  }
+  if id == 7 {
+    observed_item(f, "Lemona", 1, 769, "https://classicmaple.wiki/monsters/slime/")
+    observed_item(f, "Arrows for Bows", 7, 769, "https://classicmaple.wiki/monsters/slime/")
+    return true
+  }
+  if id == 10 {
+    observed_item(f, "Mithril Ore", 1, 40, "https://classicmaple.wiki/monsters/ribbon-pig/")
+    return true
+  }
+  if id == 13 {
+    item_drop(f, "Pan Lid", "Community-confirmed", "Confirmed source in a community guide; current rate not published.", "https://maplelandhub.com/classic/en/item/1092002", "")
+    observed_item(f, "Blue Potion", 6, 620, "https://classicmaple.wiki/monsters/green-mushroom/")
+    return true
+  }
+  if id == 14 {
+    item_drop(f, "Mithril Ore", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/415", "")
+    item_drop(f, "Blue Potion", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/273", "")
+    item_drop(f, "Sapphire Ore", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/325", "")
+    observed_item(f, "Bubbling’s Huge Bubble", 7, 18, "https://classicmaple.wiki/monsters/bubbling/")
+    return true
+  }
+  if id == 19 {
+    observed_item(f, "Orange Potion", 16, 633, "https://classicmaple.wiki/monsters/horny-mushroom/")
+    return true
+  }
+  if id == 21 {
+    item_drop(f, "Charm of the Undead", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/367", "")
+    item_drop(f, "Fragment of Magic", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/410", "")
+    item_drop(f, "Blue Potion", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/273", "")
+    return true
+  }
+  if id == 23 {
+    observed_item(f, "Evil Eye Tail", 29, 61, "https://classicmaple.wiki/monsters/evil-eye/")
+    return true
+  }
+  if id == 30 {
+    item_drop(f, "Arwen’s Glass Shoe", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/428", "")
+    item_drop(f, "Fire Boar’s Tooth", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/373", "")
+    item_drop(f, "Blue Potion", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/273", "")
+    return true
+  }
+  if id == 40 {
+    item_drop(f, "Drake Skull", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/383", "")
+    item_drop(f, "Earring Crit. Damage Scroll: Intermediate", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/94", "")
+    item_drop(f, "Blue Potion", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/273", "")
+    return true
+  }
+  if id == 43 {
+    item_drop(f, "Fragment of Magic", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/410", "")
+    item_drop(f, "Emerald Earrings", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/907", "")
+    item_drop(f, "Blue Potion", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/273", "")
+    return true
+  }
+  if id == 50 {
+    item_drop(f, "Flaming Feather", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/436", "")
+    item_drop(f, "Brown Moon", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/1090", "")
+    item_drop(f, "Drake Skull", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/383", "")
+    item_drop(f, "Fragment of Magic", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/410", "")
+    return true
+  }
+  if id == 52 {
+    item_drop(f, "Fragment of Magic", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/410", "")
+    item_drop(f, "Blue Potion", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/273", "")
+    return true
+  }
+  if id == 53 {
+    item_drop(f, "Blood Mesana", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/1455", "")
+    item_drop(f, "Overall Armor INT Scroll: Lesser", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/150", "")
+    item_drop(f, "Taurospear Horn", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/394", "")
+    item_drop(f, "Blue Potion", "Community-confirmed", "Classic player reports; patch and chance not established.", "https://meowdb.com/msclassic/item-db/273", "")
+    return true
+  }
+  if id == 55 {
+    item_drop(f, "Gloves Magic Attack Scroll: Intermediate", "Community-reported", "Reported in Classic; patch and current odds not established.", "https://meowdb.com/msclassic/guides/forgotten-hollow-the-new-endgame-area", "https://meowdb.com/msclassic/item-db/116")
+    return true
+  }
+  if id == 56 {
+    item_drop(f, "Cat’s Eye", "Community-reported", "Reported in Classic; patch and current odds not established.", "https://mscwmegaphone.com/monsters/golden-stirge", "https://mscwmegaphone.com/items/cats-eye")
+    item_drop(f, "Cape LUK Scroll: Intermediate", "Community-reported", "Reported in Classic; patch and current odds not established.", "https://mscwmegaphone.com/monsters/golden-stirge", "https://mscwmegaphone.com/items/cape-luk-scroll-intermediate")
+    return true
+  }
+  if id == 57 {
+    item_drop(f, "Aqumander Tail", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/57", "https://meowdb.com/msclassic/item-db/401")
+    item_drop(f, "Aquamarine Ore", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/57", "https://meowdb.com/msclassic/item-db/322")
+    item_drop(f, "Black Blue-Lined Shoes", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/57", "https://meowdb.com/msclassic/item-db/1416")
+    return true
+  }
+  if id == 58 {
+    item_drop(f, "Blue Matty", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/58", "https://meowdb.com/msclassic/item-db/839")
+    item_drop(f, "Pansy Earrings", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/58", "https://meowdb.com/msclassic/item-db/912")
+    return true
+  }
+  if id == 59 {
+    item_drop(f, "Earring LUK Scroll: Intermediate", "Community-reported", "Reported in Classic; patch and current odds not established.", "https://mscwmegaphone.com/monsters/rafflesia", "https://mscwmegaphone.com/items/earring-luk-scroll-intermediate")
+    return true
+  }
+  if id == 60 {
+    item_drop(f, "Overall Armor INT Scroll: Intermediate", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/60", "https://meowdb.com/msclassic/item-db/145")
+    item_drop(f, "Duskmander Tail", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/60", "https://meowdb.com/msclassic/item-db/404")
+    item_drop(f, "Dark Avenger", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/60", "https://meowdb.com/msclassic/item-db/1130")
+    item_drop(f, "Blade of Harmony", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/60", "https://meowdb.com/msclassic/item-db/5597")
+    return true
+  }
+  if id == 61 {
+    item_drop(f, "Giant Tree’s Bough", "Community-reported", "Reported in Classic; patch and current odds not established.", "https://mscwmegaphone.com/monsters/myewood", "https://meowdb.com/msclassic/item-db/405")
+    return true
+  }
+  if id == 62 {
+    item_drop(f, "Gloves Attack Scroll: Lesser", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/62", "https://meowdb.com/msclassic/item-db/118")
+    item_drop(f, "Decayed Charm", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/62", "https://meowdb.com/msclassic/item-db/406")
+    item_drop(f, "Blue Sonata", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/62", "https://meowdb.com/msclassic/item-db/885")
+    item_drop(f, "Blue Lumati", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/62", "https://meowdb.com/msclassic/item-db/1154")
+    return true
+  }
+  if id == 63 {
+    item_drop(f, "Giant Tree’s Rotten Bough", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/63", "https://meowdb.com/msclassic/item-db/407")
+    item_drop(f, "Cape DEX Scroll: Intermediate", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/63", "https://meowdb.com/msclassic/item-db/56")
+    item_drop(f, "Fragment of Magic", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/63", "https://meowdb.com/msclassic/item-db/410")
+    return true
+  }
+  if id == 67 {
+    item_drop(f, "Blue Sonata", "Community-reported", "Reported in Classic; patch and current odds not established.", "https://mscwmegaphone.com/monsters/skeleton-soldier", "https://meowdb.com/msclassic/item-db/885")
+    item_drop(f, "Blue Potion", "Community-reported", "Reported in Classic; patch and current odds not established.", "https://mscwmegaphone.com/monsters/skeleton-soldier", "https://meowdb.com/msclassic/item-db/273")
+    return true
+  }
+  if id == 700003 {
+    item_drop(f, "Rotten Mushmom Cap", "Community-reported", "Reported in Classic; patch and current odds not established.", "https://mscwmegaphone.com/monsters/rotten-mushmom", "https://meowdb.com/msclassic/item-db/412")
+    item_drop(f, "Overall Armor INT Scroll: Intermediate", "Community-reported", "Reported in Classic; patch and current odds not established.", "https://mscwmegaphone.com/monsters/rotten-mushmom", "https://meowdb.com/msclassic/item-db/145")
+    item_drop(f, "Scroll Crafting Catalyst", "Community-reported", "Reported in Classic; patch and current odds not established.", "https://mscwmegaphone.com/monsters/rotten-mushmom", "https://meowdb.com/msclassic/item-db/2723")
+    item_drop(f, "Blue Potion", "Community-reported", "Reported in Classic; patch and current odds not established.", "https://mscwmegaphone.com/monsters/rotten-mushmom", "https://meowdb.com/msclassic/item-db/273")
+    return true
+  }
+  if id == 700006 {
+    item_drop(f, "Elixir", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/700006", "https://meowdb.com/msclassic/item-db/274")
+    item_drop(f, "Scroll Crafting Catalyst", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/700006", "https://meowdb.com/msclassic/item-db/2723")
+    item_drop(f, "Blue Potion", "Community-confirmed", "Community confirmation; patch and current odds not established.", "https://meowdb.com/msclassic/monsters/700006", "https://meowdb.com/msclassic/item-db/273")
+    return true
+  }
+  if id == 700009 {
+    item_drop(f, "Earring Crit. Damage Scroll: Chaos", "Quest turn-in reward · not a mob drop", "This is a quest reward, not a drop chance. Riel quest 10710 reward for defeating the second-phase record; not a boss drop. No verified item-drop odds found for either King Clang record.", "https://metacw.com/db/quest/10710", "https://metacw.com/db/item/2040319")
+    return true
+  }
+  if id == 800035 {
+    item_drop(f, "Firefly Earrings", "Nexon patch-confirmed · PQ chance", "v3.0 source reported; not guaranteed and not necessarily ground loot. No published rate. Road Home PQ completion with Darkwood has a chance at these earrings; patch notes do not publish odds or specify a ground-drop roll.", "https://www.nexon.com/maplestory/news/update/49578/updated-12-9-december-update-hearth-and-hollow-patch-notes", "https://meowdb.com/msclassic/item-db/5583")
+    return true
+  }
+  return false
+}
+fn enemy_reference(f: *u8, id: i64) -> bool {
+  if id == 1 { src(f, "https://meowdb.com/msclassic/monsters/1", "Matched community drop reports"); return true }
+  if id == 2 { src(f, "https://meowdb.com/msclassic/monsters/2", "Matched community drop reports"); return true }
+  if id == 3 { src(f, "https://meowdb.com/msclassic/monsters/3", "Matched community drop reports"); return true }
+  if id == 4 { src(f, "https://meowdb.com/msclassic/monsters/4", "Matched community drop reports"); return true }
+  if id == 5 { src(f, "https://meowdb.com/msclassic/monsters/5", "Matched community drop reports"); return true }
+  if id == 6 { src(f, "https://meowdb.com/msclassic/monsters/6", "Matched community drop reports"); return true }
+  if id == 7 { src(f, "https://meowdb.com/msclassic/monsters/7", "Matched community drop reports"); return true }
+  if id == 8 { src(f, "https://meowdb.com/msclassic/monsters/8", "Matched community drop reports"); return true }
+  if id == 9 { src(f, "https://meowdb.com/msclassic/monsters/9", "Matched community drop reports"); return true }
+  if id == 10 { src(f, "https://meowdb.com/msclassic/monsters/10", "Matched community drop reports"); return true }
+  if id == 11 { src(f, "https://meowdb.com/msclassic/monsters/11", "Matched community drop reports"); return true }
+  if id == 12 { src(f, "https://meowdb.com/msclassic/monsters/12", "Matched community drop reports"); return true }
+  if id == 13 { src(f, "https://meowdb.com/msclassic/monsters/13", "Matched community drop reports"); return true }
+  if id == 14 { src(f, "https://meowdb.com/msclassic/monsters/14", "Matched community drop reports"); return true }
+  if id == 15 { src(f, "https://meowdb.com/msclassic/monsters/15", "Matched community drop reports"); return true }
+  if id == 16 { src(f, "https://meowdb.com/msclassic/monsters/16", "Matched community drop reports"); return true }
+  if id == 17 { src(f, "https://meowdb.com/msclassic/monsters/17", "Matched community drop reports"); return true }
+  if id == 18 { src(f, "https://meowdb.com/msclassic/monsters/18", "Matched community drop reports"); return true }
+  if id == 19 { src(f, "https://meowdb.com/msclassic/monsters/19", "Matched community drop reports"); return true }
+  if id == 20 { src(f, "https://meowdb.com/msclassic/monsters/20", "Matched community drop reports"); return true }
+  if id == 21 { src(f, "https://meowdb.com/msclassic/monsters/21", "Matched community drop reports"); return true }
+  if id == 22 { src(f, "https://meowdb.com/msclassic/monsters/22", "Matched community drop reports"); return true }
+  if id == 23 { src(f, "https://meowdb.com/msclassic/monsters/23", "Matched community drop reports"); return true }
+  if id == 24 { src(f, "https://meowdb.com/msclassic/monsters/24", "Matched community drop reports"); return true }
+  if id == 25 { src(f, "https://meowdb.com/msclassic/monsters/25", "Matched community drop reports"); return true }
+  if id == 26 { src(f, "https://meowdb.com/msclassic/monsters/26", "Matched community drop reports"); return true }
+  if id == 27 { src(f, "https://meowdb.com/msclassic/monsters/27", "Matched community drop reports"); return true }
+  if id == 28 { src(f, "https://meowdb.com/msclassic/monsters/28", "Matched community drop reports"); return true }
+  if id == 29 { src(f, "https://meowdb.com/msclassic/monsters/29", "Matched community drop reports"); return true }
+  if id == 30 { src(f, "https://meowdb.com/msclassic/monsters/30", "Matched community drop reports"); return true }
+  if id == 31 { src(f, "https://meowdb.com/msclassic/monsters/31", "Matched community drop reports"); return true }
+  if id == 32 { src(f, "https://meowdb.com/msclassic/monsters/32", "Matched community drop reports"); return true }
+  if id == 33 { src(f, "https://meowdb.com/msclassic/monsters/33", "Matched community drop reports"); return true }
+  if id == 34 { src(f, "https://meowdb.com/msclassic/monsters/34", "Matched community drop reports"); return true }
+  if id == 35 { src(f, "https://meowdb.com/msclassic/monsters/35", "Matched community drop reports"); return true }
+  if id == 36 { src(f, "https://meowdb.com/msclassic/monsters/36", "Matched community drop reports"); return true }
+  if id == 37 { src(f, "https://meowdb.com/msclassic/monsters/37", "Matched community drop reports"); return true }
+  if id == 38 { src(f, "https://meowdb.com/msclassic/monsters/38", "Matched community drop reports"); return true }
+  if id == 39 { src(f, "https://meowdb.com/msclassic/monsters/39", "Matched community drop reports"); return true }
+  if id == 40 { src(f, "https://meowdb.com/msclassic/monsters/40", "Matched community drop reports"); return true }
+  if id == 41 { src(f, "https://meowdb.com/msclassic/monsters/41", "Matched community drop reports"); return true }
+  if id == 42 { src(f, "https://meowdb.com/msclassic/monsters/42", "Matched community drop reports"); return true }
+  if id == 43 { src(f, "https://meowdb.com/msclassic/monsters/43", "Matched community drop reports"); return true }
+  if id == 44 { src(f, "https://meowdb.com/msclassic/monsters/44", "Matched community drop reports"); return true }
+  if id == 45 { src(f, "https://meowdb.com/msclassic/monsters/45", "Matched community drop reports"); return true }
+  if id == 46 { src(f, "https://meowdb.com/msclassic/monsters/46", "Matched community drop reports"); return true }
+  if id == 47 { src(f, "https://meowdb.com/msclassic/monsters/47", "Matched community drop reports"); return true }
+  if id == 48 { src(f, "https://meowdb.com/msclassic/monsters/48", "Matched community drop reports"); return true }
+  if id == 49 { src(f, "https://meowdb.com/msclassic/monsters/49", "Matched community drop reports"); return true }
+  if id == 50 { src(f, "https://meowdb.com/msclassic/monsters/50", "Matched community drop reports"); return true }
+  if id == 51 { src(f, "https://meowdb.com/msclassic/monsters/51", "Matched community drop reports"); return true }
+  if id == 52 { src(f, "https://meowdb.com/msclassic/monsters/52", "Matched community drop reports"); return true }
+  if id == 53 { src(f, "https://meowdb.com/msclassic/monsters/53", "Matched community drop reports"); return true }
+  if id == 54 { src(f, "https://meowdb.com/msclassic/monsters/54", "Matched community drop reports"); return true }
+  if id == 55 { src(f, "https://meowdb.com/msclassic/monsters/55", "Matched community drop reports"); return true }
+  if id == 56 { src(f, "https://meowdb.com/msclassic/monsters/56", "Matched community drop reports"); return true }
+  if id == 57 { src(f, "https://meowdb.com/msclassic/monsters/57", "Matched community drop reports"); return true }
+  if id == 59 { src(f, "https://meowdb.com/msclassic/monsters/59", "Matched community drop reports"); return true }
+  if id == 60 { src(f, "https://meowdb.com/msclassic/monsters/60", "Matched community drop reports"); return true }
+  if id == 61 { src(f, "https://meowdb.com/msclassic/monsters/61", "Matched community drop reports"); return true }
+  if id == 62 { src(f, "https://meowdb.com/msclassic/monsters/62", "Matched community drop reports"); return true }
+  if id == 63 { src(f, "https://meowdb.com/msclassic/monsters/63", "Matched community drop reports"); return true }
+  if id == 64 { src(f, "https://meowdb.com/msclassic/monsters/64", "Matched community drop reports"); return true }
+  if id == 65 { src(f, "https://meowdb.com/msclassic/monsters/65", "Matched community drop reports"); return true }
+  if id == 66 { src(f, "https://meowdb.com/msclassic/monsters/66", "Matched community drop reports"); return true }
+  if id == 67 { src(f, "https://meowdb.com/msclassic/monsters/67", "Matched community drop reports"); return true }
+  if id == 68 { src(f, "https://meowdb.com/msclassic/monsters/68", "Matched community drop reports"); return true }
+  if id == 69 { src(f, "https://meowdb.com/msclassic/monsters/69", "Matched community drop reports"); return true }
+  if id == 1032 { src(f, "https://meowdb.com/msclassic/monsters/1032", "Matched community drop reports"); return true }
+  if id == 700000 { src(f, "https://meowdb.com/msclassic/monsters/700000", "Matched community drop reports"); return true }
+  if id == 700001 { src(f, "https://meowdb.com/msclassic/monsters/700001", "Matched community drop reports"); return true }
+  if id == 700002 { src(f, "https://meowdb.com/msclassic/monsters/700002", "Matched community drop reports"); return true }
+  if id == 700003 { src(f, "https://meowdb.com/msclassic/monsters/700003", "Matched community drop reports"); return true }
+  if id == 700004 { src(f, "https://meowdb.com/msclassic/monsters/700004", "Matched community drop reports"); return true }
+  if id == 700005 { src(f, "https://meowdb.com/msclassic/monsters/700005", "Matched community drop reports"); return true }
+  if id == 700006 { src(f, "https://meowdb.com/msclassic/monsters/700006", "Matched community drop reports"); return true }
+  if id == 700007 { src(f, "https://meowdb.com/msclassic/monsters/700007", "Matched community drop reports"); return true }
+  if id == 700009 { src(f, "https://meowdb.com/msclassic/monsters/700009", "Matched community drop reports"); return true }
+  if id == 800000 { src(f, "https://meowdb.com/msclassic/monsters/800000", "Matched community drop reports"); return true }
+  if id == 800001 { src(f, "https://meowdb.com/msclassic/monsters/800001", "Matched community drop reports"); return true }
+  if id == 800002 { src(f, "https://meowdb.com/msclassic/monsters/800002", "Matched community drop reports"); return true }
+  if id == 800003 { src(f, "https://meowdb.com/msclassic/monsters/800003", "Matched community drop reports"); return true }
+  if id == 800010 { src(f, "https://meowdb.com/msclassic/monsters/800010", "Matched community drop reports"); return true }
+  if id == 800011 { src(f, "https://meowdb.com/msclassic/monsters/800011", "Matched community drop reports"); return true }
+  if id == 800012 { src(f, "https://meowdb.com/msclassic/monsters/800012", "Matched community drop reports"); return true }
+  if id == 800013 { src(f, "https://meowdb.com/msclassic/monsters/800013", "Matched community drop reports"); return true }
+  if id == 800014 { src(f, "https://meowdb.com/msclassic/monsters/800014", "Matched community drop reports"); return true }
+  if id == 800015 { src(f, "https://meowdb.com/msclassic/monsters/800015", "Matched community drop reports"); return true }
+  if id == 800016 { src(f, "https://meowdb.com/msclassic/monsters/800016", "Matched community drop reports"); return true }
+  if id == 800017 { src(f, "https://meowdb.com/msclassic/monsters/800017", "Matched community drop reports"); return true }
+  if id == 800035 { src(f, "https://meowdb.com/msclassic/monsters/800035", "Matched community drop reports"); return true }
+  if id == 900001 { src(f, "https://meowdb.com/msclassic/monsters/900001", "Matched community drop reports"); return true }
+  if id == 900003 { src(f, "https://www.nexon.com/maplestory/news/update/49578/updated-12-9-december-update-hearth-and-hollow-patch-notes", "Official event reward notes"); return true }
+  return false
+}
+fn drop_coverage(f: *u8) {
+  out(f, "<p class=\"notice\"><strong>Drop coverage:</strong> 28 / 135 records with local evidence, 58 documented item sources or rewards, 8 historical samples, and 93 exact external enemy links. The remainder are marked explicitly.</p>")
+}

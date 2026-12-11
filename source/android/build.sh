@@ -11,12 +11,12 @@ platform=${ANDROID_PLATFORM_JAR:-"$sdk/platforms/android-34/android.jar"}
 : "${ATLAS_SIGN_PASSWORD:?Set/export ATLAS_SIGN_PASSWORD in your shell; do not commit it}"
 export ATLAS_SIGN_PASSWORD
 if [[ -n "${ATLAS_KEY_PASSWORD:-}" ]]; then export ATLAS_KEY_PASSWORD; fi
-guide=${1:-"$here/../../Maple-Field-Atlas-R03.html"}
-out=${2:-"$PWD/Maple-Field-Atlas-Android-R03.apk"}
+guide=${1:-"$here/../../Maple-Field-Atlas-R04.html"}
+out=${2:-"$PWD/Maple-Field-Atlas-Android-R04.apk"}
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 mkdir -p "$work/classes" "$work/dex" "$work/assets"
-cp -- "$guide" "$work/assets/Maple-Field-Atlas-R03.html"
+cp -- "$guide" "$work/assets/Maple-Field-Atlas-R04.html"
 javac -source 8 -target 8 -classpath "$platform" -d "$work/classes" \
   "$here/java/org/vurze/maplefieldatlas/AtlasActivity.java"
 mapfile -d '' classes < <(find "$work/classes" -name '*.class' -print0)

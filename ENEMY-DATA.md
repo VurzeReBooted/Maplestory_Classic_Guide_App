@@ -19,3 +19,7 @@
 ## Integrity
 
 Verified input hashes, byte counts, and record counts against the pinned manifest: monsters.json 135 unique IDs, maps.json 396 unique IDs. The normalized index has 135 rows, 19 with the boss flag, and 108 with one or more client placements. Every one of its 825 mob-to-map associations resolves to an indexed map. Two event monsters with no client map placement have separate official event evidence. The resulting JSON SHA-256 is `5ea259ba5bb7667d34457971ca5342a82d4308f3df81ccaa403c93a7d76794cf`; TSV SHA-256 is `213ae4b8e491cb851a2c7b84c8fd56433aeb3e85a83a5605f9e4520cca19cf1c`. The publisher's source does not include server drop tables or rates.
+
+### R04 phase correction
+
+The pinned King Clang record #700010 lists #700009 in its `revives_into` relationship. #700010 is the map-placed first phase; #700009 is the second phase reached through the first even though it has no direct map placement. Both retain distinct IDs. Drop reports on #700009 are not copied to #700010.

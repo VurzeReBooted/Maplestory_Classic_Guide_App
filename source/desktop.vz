@@ -14,11 +14,31 @@ fn atlas_find_next(entry: *u8, ui: **u8) {
   let advance = ui[3] as fn(*u8)
   advance(ui[4])
 }
+// Open clicked source references in the user's browser, keeping the atlas open.
+extern fn strncmp(a: *u8, b: *u8, n: usize) -> i32
+fn atlas_source_link(view: *u8, decision: *u8, kind: i32, api: **u8) -> i32 {
+  if kind != 0 { return 0 }
+  let action_of = api[0] as fn(*u8) -> *u8
+  let action_type = api[1] as fn(*u8) -> i32
+  let request_of = api[2] as fn(*u8) -> *u8
+  let uri_of = api[3] as fn(*u8) -> *u8
+  let disregard = api[4] as fn(*u8)
+  let browse = api[5] as fn(*u8, *u8, **u8) -> i32
+  let action = action_of(decision)
+  if action == null || action_type(action) != 0 { return 0 }
+  let request = request_of(action)
+  if request == null { return 0 }
+  let uri = uri_of(request)
+  if uri == null || strncmp(uri, "https://", 8) != 0 { return 0 }
+  disregard(decision)
+  browse(uri, null, null)
+  return 1
+}
 fn open_window(page: *u8, only_check: bool) -> i32 {
   let gtk = dlopen("libgtk-3.so.0", 2)
   let web = dlopen("libwebkit2gtk-4.1.so.0", 2)
   if gtk == null || web == null {
-    puts("Desktop mode needs GTK 3 and WebKitGTK 4.1. Open Maple-Field-Atlas-R03.html directly, or emit it with --html.")
+    puts("Desktop mode needs GTK 3 and WebKitGTK 4.1. Open Maple-Field-Atlas-R04.html directly, or emit it with --html.")
     return 2
   }
   let init = dlsym(gtk, "gtk_init_check") as fn(*i32, ***u8) -> i32
@@ -41,7 +61,7 @@ fn open_window(page: *u8, only_check: bool) -> i32 {
     return 0
   }
   if init(null, null) == 0 {
-    puts("No graphical desktop session. Open Maple-Field-Atlas-R03.html directly or use --html.")
+    puts("No graphical desktop session. Open Maple-Field-Atlas-R04.html directly or use --html.")
     return 2
   }
   let w = win_new(0)
@@ -63,6 +83,16 @@ fn open_window(page: *u8, only_check: bool) -> i32 {
   pack(box, view, 1, 1, 0)
   add(w, box)
   connect(w, "destroy", close_window as *u8, gtk, null, 0)
+  var links: [*u8; 6] = [null; 6]
+  links[0] = dlsym(web, "webkit_navigation_policy_decision_get_navigation_action")
+  links[1] = dlsym(web, "webkit_navigation_action_get_navigation_type")
+  links[2] = dlsym(web, "webkit_navigation_action_get_request")
+  links[3] = dlsym(web, "webkit_uri_request_get_uri")
+  links[4] = dlsym(web, "webkit_policy_decision_ignore")
+  links[5] = dlsym(gtk, "g_app_info_launch_default_for_uri")
+  var support = true
+  for i in 0..6 { if links[i] == null { support = false } }
+  if support { connect(view, "decide-policy", atlas_source_link as *u8, &links[0] as *u8, null, 0) }
   load(view, page, null)
   show(w)
   loop()

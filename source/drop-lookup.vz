@@ -1,0 +1,33 @@
+// R04. The client entity ID is the key, not its display name.
+fn item_drop(f: *u8, item: *u8, label: *u8, context: *u8, url: *u8, detail: *u8) {
+  out(f,"<li><strong>")
+  esc(f,item)
+  out(f,"</strong><span class=\"drop-meta\">")
+  esc(f,label)
+  out(f,"</span><span class=\"drop-meta\">")
+  esc(f,context)
+  out(f,"</span>")
+  if url[0] != 0 { src(f,url,"Evidence") }
+  if detail[0] != 0 && strcmp(url,detail) != 0 { out(f," · "); src(f,detail,"Item details") }
+  out(f,"</li>")
+}
+fn observed_item(f: *u8, item: *u8, seen: i64, kills: i64, url: *u8) {
+  out(f,"<li><strong>")
+  esc(f,item)
+  out(f,"</strong><span class=\"drop-meta\">Oct 11 Founder’s Access sample · ")
+  fprintf(f,"%lld occurrences / %lld kills (%.2f%% observed)",seen,kills,seen as f64*100.0/kills as f64)
+  out(f," · Live chance unknown</span>")
+  src(f,url,"Original sample")
+  out(f,"</li>")
+}
+fn enemy_drops(f: *u8, id: i64) {
+  out(f,"<details class=\"drop-evidence\"><summary>Drops &amp; odds</summary><ul class=\"drop-list\">")
+  let seen = drop_records(f,id)
+  out(f,"</ul>")
+  if id == 700010 { out(f,"<p class=\"drop-state\">Placed phase 1. See King Clang #700009 (phase 2) in Quest / other records for reports.</p>") }
+  if id == 700009 { out(f,"<p class=\"drop-state\">Phase 2 follows #700010. Phase 2 reports are not copied to phase 1.</p>") }
+  if !seen { out(f,"<p class=\"drop-state\">No local drop evidence for this exact record. This does not mean it has no drops.</p>") }
+  out(f,"<p class=\"drop-state\"><strong>Official current odds:</strong> unknown in this atlas.</p><div class=\"drop-links\">")
+  if !enemy_reference(f,id) { src(f,"https://sixpath.wiki/drops","Browse the community drop index") }
+  out(f,"</div></details>")
+}

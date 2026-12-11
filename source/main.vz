@@ -1,8 +1,10 @@
+import "drop-tables.vz"
+import "drop-lookup.vz"
 import "dataset.vz"
 import "world-catalog.vz"
 import "compendium.vz"
 import "desktop.vz"
-// Maple Field Atlas R03 • local, offline guide app in Vurze.
+// Maple Field Atlas R04 • local, offline guide app in Vurze.
 extern fn open_memstream(buf: **u8, size: *usize) -> *u8
 extern fn fclose(f: *u8) -> i32
 extern fn fputs(s: *u8, f: *u8) -> i32
