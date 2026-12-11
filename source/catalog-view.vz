@@ -1,0 +1,52 @@
+// Offline client reference. Not a declaration of live availability.
+fn catalog_field(f: *u8, key: *u8, value: *u8) {
+  if value[0] == 0 { return }
+  out(f,"<p><strong>")
+  esc(f,key)
+  out(f,"</strong> ")
+  esc(f,value)
+  out(f,"</p>")
+}
+
+fn catalog_entry(f: *u8, id: i64, cat: i64, title: *u8, kind: *u8, req: *u8, stats: *u8, flags: *u8, use: *u8) {
+  fprintf(f,"<details class=\"catalog-entry cc%lld\" id=\"catalog-%lld\"><summary>",cat,id)
+  esc(f,title)
+  fprintf(f," <span class=\"catalog-id\">#%lld</span></summary>",id)
+  catalog_field(f,"Type:",kind)
+  catalog_field(f,"Requires:",req)
+  catalog_field(f,"Stats:",stats)
+  catalog_field(f,"Flags:",flags)
+  catalog_field(f,"Use:",use)
+  out(f,"<ul>")
+}
+
+fn catalog_row(f: *u8, value: *u8) { out(f,"<li>"); esc(f,value); out(f,"</li>") }
+fn catalog_unknown(f: *u8) { catalog_row(f,"No recipe or quest reward is documented in this client snapshot.") }
+fn catalog_end(f: *u8) { out(f,"</ul><p>For monster sources see Item guide and Bestiary. Live odds are not established by client data.</p></details>") }
+
+fn full_item_catalog(f: *u8) {
+  start_view(f,"full-catalog","Full client item catalog","All 2,451 item IDs in the pinned Dec 9 v3.0 client index. Client records include items that may not be obtainable. Use Find to search names or exact IDs.")
+  start_pick(f,"Catalog category")
+  radio(f,"catalog-category","cc0","All items",true)
+  radio(f,"catalog-category","cc1","Weapons",false)
+  radio(f,"catalog-category","cc2","Armor & accessories",false)
+  radio(f,"catalog-category","cc3","Consumables",false)
+  radio(f,"catalog-category","cc4","Scrolls",false)
+  radio(f,"catalog-category","cc5","Materials & misc",false)
+  radio(f,"catalog-category","cc6","Setup",false)
+  end_pick(f)
+  out(f,"<p class=\"notice\">Recipes and quest rewards are joined by item ID, not name. A recipe or reward in the client is not proof that it is active. No images or game descriptions are bundled.</p><div class=\"catalog-grid\">")
+  catalog_chunk_0(f)
+  catalog_chunk_1(f)
+  catalog_chunk_2(f)
+  catalog_chunk_3(f)
+  catalog_chunk_4(f)
+  catalog_chunk_5(f)
+  catalog_chunk_6(f)
+  catalog_chunk_7(f)
+  catalog_chunk_8(f)
+  catalog_chunk_9(f)
+  catalog_chunk_10(f)
+  catalog_chunk_11(f)
+  out(f,"</div></section>")
+}

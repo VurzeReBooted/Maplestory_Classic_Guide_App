@@ -2,6 +2,12 @@ package org.vurze.maplefieldatlas;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.KeyEvent;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.os.Bundle;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -13,12 +19,32 @@ import java.io.InputStream;
 
 /** Android shell only. Guide content and interaction are emitted by Vurze. */
 public final class AtlasActivity extends Activity {
-    private static final String ASSET = "Maple-Field-Atlas-R06.html";
+    private static final String ASSET = "Maple-Field-Atlas-R07.html";
     private static final String GUIDE_URL = "https://atlas.invalid/index.html";
 
     private static final class OfflineClient extends WebViewClient {
         @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
             return url == null || !url.startsWith(GUIDE_URL + "#");
+        }
+    }
+
+    private static final class PageFind implements TextWatcher, TextView.OnEditorActionListener {
+        private final WebView view;
+        PageFind(WebView view) { this.view = view; }
+        @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+        @Override public void afterTextChanged(Editable text) {}
+        @Override public void onTextChanged(CharSequence text, int start, int before, int count) {
+            if (text.length() == 0) view.clearMatches();
+            else view.findAllAsync(text.toString());
+        }
+        @Override public boolean onEditorAction(TextView field, int action, KeyEvent event) {
+            if (action == EditorInfo.IME_ACTION_NEXT ||
+                (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER &&
+                 event.getAction() == KeyEvent.ACTION_DOWN)) {
+                view.findNext(true);
+                return true;
+            }
+            return false;
         }
     }
 
@@ -48,7 +74,20 @@ public final class AtlasActivity extends Activity {
         s.setBlockNetworkLoads(true);
         s.setSupportMultipleWindows(false);
         view.setWebViewClient(new OfflineClient());
-        setContentView(view);
+        EditText find = new EditText(this);
+        find.setSingleLine(true);
+        find.setHint("Find in this tab");
+        find.setImeOptions(EditorInfo.IME_ACTION_NEXT);
+        PageFind search = new PageFind(view);
+        find.addTextChangedListener(search);
+        find.setOnEditorActionListener(search);
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setFocusableInTouchMode(true);
+        layout.addView(find, new LinearLayout.LayoutParams(-1, -2));
+        layout.addView(view, new LinearLayout.LayoutParams(-1, 0, 1));
+        setContentView(layout);
+        layout.requestFocus();
         view.loadDataWithBaseURL(GUIDE_URL, html, "text/html", "UTF-8", null);
     }
 }

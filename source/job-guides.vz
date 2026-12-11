@@ -38,6 +38,7 @@ fn job_navigation(f: *u8) {
   radio(f, "view", "v8", "Bestiary", false)
   radio(f, "view", "v9", "Drop chances", false)
   radio(f, "view", "vitem", "Item guide", false)
+  radio(f, "view", "vcatalog", "Full item catalog", false)
   radio(f, "view", "v5", "Quests & bosses", false)
   radio(f, "view", "v6", "World systems", false)
   out(f, "</div>")

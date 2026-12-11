@@ -1,3 +1,16 @@
+import "catalog-data-00.vz"
+import "catalog-data-01.vz"
+import "catalog-data-02.vz"
+import "catalog-data-03.vz"
+import "catalog-data-04.vz"
+import "catalog-data-05.vz"
+import "catalog-data-06.vz"
+import "catalog-data-07.vz"
+import "catalog-data-08.vz"
+import "catalog-data-09.vz"
+import "catalog-data-10.vz"
+import "catalog-data-11.vz"
+import "catalog-view.vz"
 import "drop-tables.vz"
 import "drop-lookup.vz"
 import "dataset.vz"
@@ -6,7 +19,7 @@ import "job-guides.vz"
 import "item-index.vz"
 import "compendium.vz"
 import "desktop.vz"
-// Maple Field Atlas R06 • local, offline guide app in Vurze.
+// Maple Field Atlas R07 • local, offline guide app in Vurze.
 extern fn open_memstream(buf: **u8, size: *usize) -> *u8
 extern fn fclose(f: *u8) -> i32
 extern fn fputs(s: *u8, f: *u8) -> i32
