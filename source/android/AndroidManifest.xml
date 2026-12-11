@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.vurze.maplefieldatlas"
+    android:versionCode="2" android:versionName="1.0-r02">
+    <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34" />
+    <application android:allowBackup="false"
+        android:icon="@drawable/atlas_icon"
+        android:label="Maple Field Atlas"
+        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:usesCleartextTraffic="false"
+        android:supportsRtl="true">
+        <activity android:name=".AtlasActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

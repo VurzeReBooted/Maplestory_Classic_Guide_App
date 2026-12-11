@@ -1,0 +1,56 @@
+fn close_window(window: *u8, data: *u8) {
+  let quit = dlsym(data, "gtk_main_quit") as fn()
+  quit()
+}
+fn open_window(page: *u8, only_check: bool) -> i32 {
+  let gtk = dlopen("libgtk-3.so.0", 2)
+  let web = dlopen("libwebkit2gtk-4.1.so.0", 2)
+  if gtk == null || web == null {
+    puts("Desktop mode needs GTK 3 and WebKitGTK 4.1. Open Maple-Field-Atlas-R02.html directly, or emit it with --html.")
+    return 2
+  }
+  let init = dlsym(gtk, "gtk_init_check") as fn(*i32, ***u8) -> i32
+  let win_new = dlsym(gtk, "gtk_window_new") as fn(i32) -> *u8
+  let caption = dlsym(gtk, "gtk_window_set_title") as fn(*u8, *u8)
+  let resize = dlsym(gtk, "gtk_window_set_default_size") as fn(*u8, i32, i32)
+  let add = dlsym(gtk, "gtk_container_add") as fn(*u8, *u8)
+  let show = dlsym(gtk, "gtk_widget_show_all") as fn(*u8)
+  let loop = dlsym(gtk, "gtk_main") as fn()
+  let connect = dlsym(gtk, "g_signal_connect_data") as fn(*u8, *u8, *u8, *u8, *u8, i32) -> u64
+  let view_new = dlsym(web, "webkit_web_view_new") as fn() -> *u8
+  let load = dlsym(web, "webkit_web_view_load_html") as fn(*u8, *u8, *u8)
+  if only_check {
+    puts("GTK 3 and WebKitGTK 4.1 loaded")
+    return 0
+  }
+  if init(null, null) == 0 {
+    puts("No graphical desktop session. Open Maple-Field-Atlas-R02.html directly or use --html.")
+    return 2
+  }
+  let w = win_new(0)
+  let view = view_new()
+  caption(w, "Maple Field Atlas | Classic World")
+  resize(w, 1070, 820)
+  add(w, view)
+  connect(w, "destroy", close_window as *u8, gtk, null, 0)
+  load(view, page, null)
+  show(w)
+  loop()
+  return 0
+}
+fn main(argc: i32, argv: **u8) -> i32 {
+  if argc > 1 {
+    if strcmp(argv[1], "--check-ui") == 0 { return open_window(null, true) }
+    if strcmp(argv[1], "--html") != 0 {
+      puts("Maple Field Atlas: run with no arguments, --html, or --check-ui.")
+      return 1
+    }
+  }
+  let page = build_page()
+  if page == null { return 2 }
+  if argc > 1 {
+    puts(page)
+    return 0
+  }
+  return open_window(page, false)
+}

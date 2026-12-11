@@ -1,0 +1,58 @@
+// Maple Field Atlas R02 • Windows x64 launcher. Vurze source; no network or CRT.
+extern fn GetModuleFileNameW(module: *u8, path: *u16, capacity: u32) -> u32
+extern fn GetFileAttributesW(path: *u16) -> u32
+extern fn ShellExecuteW(window: *u8, action: *u16, path: *u16, params: *u16, cwd: *u16, show: i32) -> isize
+extern fn MessageBoxW(window: *u8, text: *u16, title: *u16, flags: u32) -> i32
+extern fn ExitProcess(code: u32)
+var aw_path: [u16; 32768] = [0; 32768]
+var aw_message: [u16; 200] = [0; 200]
+var aw_title: [u16; 32] = [0; 32]
+var aw_open: [u16; 5] = [111, 112, 101, 110, 0]
+
+fn aw_ascii(out: *u16, text: *u8, capacity: i64) -> bool {
+  var i = 0
+  while i < capacity {
+    out[i] = text[i] as u16
+    if text[i] == 0 { return true }
+    i += 1
+  }
+  return false
+}
+
+fn aw_error(detail: *u8) {
+  aw_ascii(&aw_message[0], detail, 200)
+  aw_ascii(&aw_title[0], "Maple Field Atlas R02", 32)
+  MessageBoxW(null, &aw_message[0], &aw_title[0], 16)
+  ExitProcess(1)
+}
+
+export fn atlas_windows_start() {
+  let path = &aw_path[0]
+  let length = GetModuleFileNameW(null, path, 32768) as i64
+  if length <= 0 || length >= 32768 {
+    aw_error("Could not locate the Atlas folder. Extract the ZIP to a normal folder and try again.")
+    return
+  }
+
+  // Keep the UTF-16 directory verbatim, including non-ASCII characters.
+  var offset = length
+  while offset > 0 {
+    if path[offset - 1] == 92 || path[offset - 1] == 47 { break }
+    offset -= 1
+  }
+  if offset == 0 || !aw_ascii(&path[offset], "Maple-Field-Atlas-R02.html", 32768 - offset) {
+    aw_error("The Atlas folder path is too long or could not be read. Try a shorter path.")
+    return
+  }
+  let attributes = GetFileAttributesW(path)
+  if attributes == 4294967295 || (attributes & 16) != 0 {
+    aw_error("Keep Maple-Field-Atlas-R02.html next to this program. Extract the whole ZIP before starting.")
+    return
+  }
+
+  if ShellExecuteW(null, &aw_open[0], path, null, null, 1) <= 32 {
+    aw_error("Windows could not open the guide. Open Maple-Field-Atlas-R02.html in your browser instead.")
+    return
+  }
+  ExitProcess(0)
+}

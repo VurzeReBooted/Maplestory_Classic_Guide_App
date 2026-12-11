@@ -1,4 +1,6 @@
-// Maple Field Atlas R01 • Vurze source, no networking or game integration.
+import "compendium.vz"
+import "desktop.vz"
+// Maple Field Atlas R02 • local, offline guide app in Vurze.
 extern fn open_memstream(buf: **u8, size: *usize) -> *u8
 extern fn fclose(f: *u8) -> i32
 extern fn fputs(s: *u8, f: *u8) -> i32
@@ -8,21 +10,6 @@ extern fn strcmp(a: *u8, b: *u8) -> i32
 extern fn puts(s: *u8) -> i32
 extern fn dlopen(name: *u8, flags: i32) -> *u8
 extern fn dlsym(handle: *u8, name: *u8) -> *u8
-
-struct Route {
-  band: *u8
-  title: *u8
-  note: *u8
-  alternate: *u8
-}
-struct Guide {
-  title: *u8
-  eyebrow: *u8
-  tagline: *u8
-  badge: *u8
-  routes: *Route
-  count: i64
-}
 
 fn out(f: *u8, s: *u8) { fputs(s, f) }
 fn esc(f: *u8, s: *u8) {
@@ -37,185 +24,59 @@ fn esc(f: *u8, s: *u8) {
     j += 1
   }
 }
-fn fill_ice_lightning(a: *Route) {
-  a[0].band = "17–20"
-  a[0].title = "Kerning Subway · Line 1 <Area 1>"
-  a[0].note = "Bubblings are your first stop. Use the attack you already invested in and stick to one- or two-cast kills."
-  a[0].alternate = "If it’s crowded, try another channel; at around 20, test Transfer Area."
-  a[1].band = "20–24"
-  a[1].title = "Kerning Subway · Transfer Area"
-  a[1].note = "Train on Stirges if you clear them quickly. Otherwise stay at Bubblings."
-  a[1].alternate = "At 21, First Time Together (Kerning PQ) is a good alternative when groups are forming."
-  a[2].band = "24–30"
-  a[2].title = "Sleepywood · Ant Tunnel II or III"
-  a[2].note = "Fight Horny Mushrooms and Zombie Mushrooms. Use the map you can clear without waiting for respawns."
-  a[2].alternate = "Kerning PQ remains an option; at 30 go back to Grendel in Ellinia."
-  a[3].band = "30–40"
-  a[3].title = "Perion · The Burnt Land V"
-  a[3].note = "Move to ice-weak Fire Boars once Cold Beam is killing them efficiently."
-  a[3].alternate = "Bring MP pots. Keep using the earlier maps if an underleveled Cold Beam is too slow."
-  a[4].band = "40–50"
-  a[4].title = "Perion · East Rocky Mountain VII"
-  a[4].note = "Use Cold Beam on Fire Boars and Copper Drakes. Builds maxing lightning next start to gain more from dense maps."
-  a[4].alternate = "At 41, try The Road Home party quest in Forgotten Hollow when a group is available."
-  a[5].band = "50–60"
-  a[5].title = "Kerning Subway · Line 2 <Area 3>"
-  a[5].note = "Try Thunder Bolt on Wraith packs. If you aren’t hitting several targets at once, use Cold Beam on Copper Drakes instead."
-  a[5].alternate = "Don’t pay the AoE MP cost for one target unless you have to."
-  a[6].band = "60–70"
-  a[6].title = "Perion · Dangerous Valley II"
-  a[6].note = "Target ice-weak Red Drakes with Cold Beam. Copper Drakes also spawn here."
-  a[6].alternate = "Compare with Dark Stone Golems in Sleepy Dungeon V if Red Drakes take too many casts."
-  a[7].band = "70+"
-  a[7].title = "Sleepywood · Sanctuary Entrance III or IV"
-  a[7].note = "Test Cold Beam on Tauromacis and Taurospears. Both are ice-weak, but the map has fewer of them than the lower maps have targets."
-  a[7].alternate = "If the route feels slow, use your best dense map. Level 70 is a build milestone, not a live third-job advancement in v3.0."
+fn src(f: *u8, url: *u8, label: *u8) {
+  if url[0] == 0 { return }
+  out(f, "<a href=\"")
+  esc(f,url)
+  out(f,"\">")
+  esc(f,label)
+  out(f,"</a>")
 }
-fn guide_body(f: *u8, g: *Guide) {
-  out(f, "<section class='hero'><p class='eyebrow'>")
-  esc(f, g.eyebrow)
-  out(f, "</p><h1>")
-  esc(f, g.title)
-  out(f, "</h1><p>")
-  esc(f, g.tagline)
-  out(f, "</p><span class='tag'>")
-  esc(f, g.badge)
-  out(f, "</span></section><section class='card dashboard' id='train'><p class='eyebrow'>01 / Training</p><h2>Where should I train?</h2><fieldset class='track'><legend>Select your level range</legend><div class='pills'>")
-  for i in 0..g.count {
-    fprintf(f, "<label><input type='radio' name='band' id='b%lld'", i)
-    if i == 0 { out(f, " checked") }
-    out(f, "><span>")
-    esc(f, g.routes[i].band)
-    out(f, "</span></label>")
-  }
-  out(f, "</div></fieldset>")
-  for i in 0..g.count {
-    fprintf(f, "<article class='spot s%lld'><p class='kicker'>Lv ", i)
-    esc(f, g.routes[i].band)
-    out(f, " / Train here</p><h3>")
-    esc(f, g.routes[i].title)
-    out(f, "</h3><p>")
-    esc(f, g.routes[i].note)
-    out(f, "</p><p class='alt'>")
-    esc(f, g.routes[i].alternate)
-    out(f, "</p></article>")
-  }
-  out(f, "</section>")
+fn radio(f: *u8, name: *u8, id: *u8, label: *u8, checked: bool) {
+  out(f,"<label class=\"control\"><input type=\"radio\" name=\"")
+  esc(f,name)
+  out(f,"\" id=\"")
+  esc(f,id)
+  out(f,"\"")
+  if checked { out(f," checked") }
+  out(f,"><span>")
+  esc(f,label)
+  out(f,"</span></label>")
 }
-fn entry(f: *u8, tag: *u8, label: *u8) {
-  out(f, "<li><b>")
-  esc(f, tag)
-  out(f, "</b><span>")
-  esc(f, label)
-  out(f, "</span></li>")
-}
-fn ice_lightning_build(f: *u8) {
-  out(f, "<div class=\"grid\"><section class=\"card\" id=\"stats\"><p class=\"eyebrow\">02 / Ability points</p><h2>INT first</h2><p>At Lv 17, put all 5 AP into INT. Add only enough total LUK to equip a wand you actually plan to use. Gear LUK counts.</p><div class=\"stats\"><div><strong>INT</strong>Default every level</div><div><strong>LUK</strong>Meet gear requirements only</div><div><strong>STR / DEX</strong>No points</div><div><strong>HP / MP</strong>No points</div></div><ul class=\"list\">")
-  entry(f, "Lv 20", "Metal Wand · 10 total LUK")
-  entry(f, "Lv 25", "Ice Wand · 15 total LUK")
-  entry(f, "Lv 30", "Mithril Wand · 20 total LUK")
-  out(f, "</ul></section><section class=\"card\" id=\"skills\"><p class=\"eyebrow\">03 / Skill points</p><h2>Cold Beam first</h2><p>Before Lv 30, finish one attack: Magic Claw if you already invested there, or Energy Bolt for cheaper casts. Don’t max both.</p><ul class=\"list\">")
-  entry(f, "Lv 30", "Grendel → Magician instructor → 30 Dark Marbles → Ice/Lightning Wizard. Add 1 Teleport.")
-  entry(f, "31–40", "Max Cold Beam. It’s the cheap single-target attack and benefits from ice weakness.")
-  entry(f, "41–50", "Max Thunder Bolt. Use it when you regularly hit three or more targets.")
-  entry(f, "51–70", "MP Eater 3 → max Meditation → max MP Eater → max Teleport → 1 Slow.")
-  out(f, "</ul></section></div>")
-}
-fn full_route(f: *u8, g: *Guide) {
-  out(f, "<section id='route' class='card route'><p class='eyebrow'>04 / Map index</p><h2>The full route</h2>")
-  for i in 0..g.count {
-    out(f, "<article class='route-row'><span class='meta'>Lv ")
-    esc(f, g.routes[i].band)
-    out(f, "</span><div><h3>")
-    esc(f, g.routes[i].title)
-    out(f, "</h3><p>")
-    esc(f, g.routes[i].note)
-    out(f, "</p></div></article>")
+fn card(f: *u8, cls: *u8, tag: *u8, title: *u8, body: *u8, extra: *u8, link: *u8, refname: *u8) {
+  out(f,"<article class=\"block ")
+  esc(f,cls)
+  out(f,"\"><p class=\"kicker\">")
+  esc(f,tag)
+  out(f,"</p><h3>")
+  esc(f,title)
+  out(f,"</h3><p>")
+  esc(f,body)
+  out(f,"</p>")
+  if extra[0] != 0 {
+    out(f,"<p>")
+    esc(f,extra)
+    out(f,"</p>")
   }
+  if link[0] != 0 {
+    out(f,"<p class=\"proof\">")
+    src(f,link,refname)
+    out(f,"</p>")
+  }
+  out(f,"</article>")
 }
-fn build_page() -> *u8 {
-  var a: [Route; 8] = [Route("", "", "", ""); 8]
-  fill_ice_lightning(&a[0])
-  var g = Guide("", "", "", "", null, 0)
-  g.title = "Ice / Lightning Wizard"
-  g.eyebrow = "Guide 01 / Magician"
-  g.tagline = "Start with efficient single-target ice, then add lightning for dense maps. A practical route from your first Bubblings through the second-job build."
-  g.badge = "Starts at Lv 17 · Solo + party"
-  g.routes = &a[0]
-  g.count = 8
-  var page: *u8 = null
-  var size: usize = 0
-  let f = open_memstream(&page, &size)
-  if f == null { return null }
-  out(f, "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\"><title>Maple Field Atlas | Classic World</title><style>\n:root{color-scheme:dark;--bg:#101820;--panel:#182530;--border:#2d414d;--ink:#f4f2e8;--muted:#bac9ce;--leaf:#ffc28a;--ice:#a1e6e6;--dim:#96acb6}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 84% 3%,#243d46 0%,transparent 39%),var(--bg);color:var(--ink);font:16px/1.53 system-ui,sans-serif}a{color:var(--ice);text-underline-offset:.24em}a:hover{color:white}summary,a,label{cursor:pointer}a:focus-visible,summary:focus-visible{outline:2px solid var(--leaf);outline-offset:5px}.frame{max-width:1160px;margin:auto;padding:0 32px}.top{border-bottom:1px solid var(--border);padding:19px 0}.top .frame{display:flex;align-items:center;justify-content:space-between;gap:16px}.wordmark{font-weight:800;letter-spacing:-.03em;font-size:20px}.leaf{color:var(--leaf);margin-right:9px}.build,.eyebrow,.meta,.tag,.track legend,.kicker{font:700 11px/1.4 system-ui,sans-serif;letter-spacing:.15em;text-transform:uppercase}.build,.eyebrow,.kicker{color:var(--leaf)}.layout{display:grid;grid-template-columns:180px minmax(0,1fr);gap:30px;padding-top:29px;padding-bottom:54px}.rail{border-right:1px solid var(--border);padding-right:18px}.rail-title{margin-bottom:12px}.book{color:var(--ice);display:block;padding:9px 0;font-size:14px;font-weight:700}.future{display:block;color:var(--dim);font-size:13px;padding:5px 0}.rail nav{margin-top:26px}.rail nav a{display:block;padding:7px 0;color:var(--muted);font-size:13px;text-decoration:none}.rail nav a:hover{color:var(--ink)}h1,h2,h3,p{margin:0}h1{font:700 clamp(33px,6vw,64px)/1.03 Georgia,serif;letter-spacing:-.055em;margin:13px 0 9px}h2{font:700 28px/1.18 Georgia,serif;letter-spacing:-.02em;margin-bottom:12px}h3{font-size:17px;line-height:1.3}p{color:var(--muted)}.hero{position:relative;overflow:hidden;isolation:isolate;padding:35px 32px;border:1px solid #3b5963;border-radius:18px;background:linear-gradient(115deg,#20313d,#203842 72%,#30505a);margin-bottom:19px}.hero::before,.hero::after{content:\"\";position:absolute;z-index:-1;right:-55px;top:-112px;width:340px;height:340px;border:1px solid #a1e6e647;border-radius:50%;box-shadow:0 0 0 21px #a1e6e617,0 0 0 52px #a1e6e611,0 0 0 88px #a1e6e60a}.hero::after{top:auto;bottom:-206px;right:46px}.hero p{max-width:510px}.tag{display:inline-block;color:var(--ice);border:1px solid #a1e6e650;border-radius:99px;padding:5px 10px;margin-top:18px;letter-spacing:.09em}.card{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:22px;min-width:0}.track{border:0;padding:0;margin:0 0 15px;min-width:0}.track legend{color:var(--dim);padding:0;margin-bottom:10px}.pills{display:flex;flex-wrap:wrap;gap:6px}.pills label{position:relative;display:inline-flex}.pills input{position:absolute;opacity:0;width:1px;height:1px}.pills span{padding:7px 10px;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-weight:700;font-size:13px}.pills label:hover span{border-color:var(--ice)}.pills input:checked+span{background:var(--ice);border-color:var(--ice);color:#12262d}.pills input:focus-visible+span{outline:2px solid var(--leaf);outline-offset:2px}.spot{display:none;min-height:118px;border-left:3px solid var(--ice);padding:5px 0 3px 14px}.spot .kicker{color:var(--ice);margin-bottom:4px}.spot h3{margin-bottom:4px}.spot .alt{font-size:13px;margin-top:6px;color:var(--dim)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:15px}.grid p{font-size:14px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:13px 0}.stats div{background:#111d26;padding:9px 10px;border-radius:8px;color:var(--muted);font-size:13px}.stats strong{color:var(--ice);display:block}.list{list-style:none;margin:12px 0 0;padding:0}.list li{display:grid;grid-template-columns:68px minmax(0,1fr);gap:9px;padding:9px 0;border-top:1px solid var(--border);font-size:14px;color:var(--muted)}.list b{color:var(--leaf)}.route{margin-top:15px}.route-row{display:grid;grid-template-columns:74px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--border)}.route-row p{font-size:14px}.route-row .meta{color:var(--leaf);align-self:start;padding-top:4px}.foot{margin-top:17px;color:var(--dim);font-size:13px}.foot a{margin-right:12px}.note{margin-top:12px;font-size:13px;color:var(--dim)}details{margin-top:10px}details summary{color:var(--ice);font-size:13px;font-weight:700}button,input{font:inherit}@media(max-width:720px){.frame{padding-left:16px;padding-right:16px}.layout{display:block;padding-top:15px}.rail{border-right:0;border-bottom:1px solid var(--border);padding:0 0 12px;margin-bottom:15px}.rail nav{display:flex;gap:14px;margin:8px 0 0;flex-wrap:wrap}.future{display:inline-block;margin-right:10px}.hero{padding:23px 19px}.card{padding:17px}.grid{grid-template-columns:1fr}.build{font-size:9px}.wordmark{font-size:16px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}\n")
-  for i in 0..g.count {
-    fprintf(f, ".dashboard:has(#b%lld:checked) .s%lld{display:block}\n", i, i)
-  }
-  out(f, "</style></head><body><header class=\"top\"><div class=\"frame\"><span class=\"wordmark\"><span class=\"leaf\" aria-hidden=\"true\">✦</span>Maple Field Atlas</span><span class=\"build\">Classic World · v3.0 reference</span></div></header><div class=\"frame layout\"><aside class=\"rail\" aria-label=\"Guide library\"><p class=\"eyebrow rail-title\">Class guides</p>")
-  out(f, "<a class='book' href='#guide' aria-current='page'>")
-  esc(f, g.title)
-  out(f, "</a>")
-  out(f, "<details><summary>More class branches</summary><span class=\"future\">Warrior · pending</span><span class=\"future\">Bowman · pending</span><span class=\"future\">Thief · pending</span><span class=\"future\">Other Magicians · pending</span></details><nav aria-label=\"On this guide\"><a href=\"#train\">Where to train</a><a href=\"#stats\">Ability points</a><a href=\"#skills\">Skill build</a><a href=\"#route\">Full route</a></nav></aside><main id=\"guide\">")
-  guide_body(f, &g)
-  ice_lightning_build(f)
-  full_route(f, &g)
-  out(f, "<p class=\"note\">Try two maps for five minutes each: compare XP gained and potions used. These ranges are starting points, not level gates unless noted.</p></section><footer class=\"foot\"><p>Independent fan reference. No game login, connection, or installation required.</p><a href=\"https://www.nexon.com/maplestory/news/update/49578/updated-12-9-december-update-hearth-and-hollow-patch-notes\">Nexon v3.0 notes</a><a href=\"https://ms-classic.com/guides/magician-guide-level-1-30\">Magician reference</a><a href=\"https://ms-classic.com/guides/ice-lightning-wizard-guide\">I/L reference</a><a href=\"https://classicmaplewiki.com/guides/training-spots-by-level/\">Map roster</a></footer></main></div></body></html>")
-  if fclose(f) != 0 { return null }
-  return page
+fn start_view(f: *u8, id: *u8, title: *u8, desc: *u8) {
+  out(f,"<section class=\"view ")
+  esc(f,id)
+  out(f,"\"><h2 class=\"view-title\">")
+  esc(f,title)
+  out(f,"</h2><p class=\"section-intro\">")
+  esc(f,desc)
+  out(f,"</p>")
 }
-fn close_window(window: *u8, data: *u8) {
-  let quit = dlsym(data, "gtk_main_quit") as fn()
-  quit()
+fn start_pick(f: *u8, legend: *u8) {
+  out(f,"<fieldset class=\"controls\"><legend>")
+  esc(f,legend)
+  out(f,"</legend><div class=\"chooser\">")
 }
-fn open_window(page: *u8, only_check: bool) -> i32 {
-  let gtk = dlopen("libgtk-3.so.0", 2)
-  let web = dlopen("libwebkit2gtk-4.1.so.0", 2)
-  if gtk == null || web == null {
-    puts("Desktop mode needs GTK 3 and WebKitGTK 4.1. Open Maple-Field-Atlas-R01.html directly, or emit it with --html.")
-    return 2
-  }
-  let init = dlsym(gtk, "gtk_init_check") as fn(*i32, ***u8) -> i32
-  let win_new = dlsym(gtk, "gtk_window_new") as fn(i32) -> *u8
-  let caption = dlsym(gtk, "gtk_window_set_title") as fn(*u8, *u8)
-  let resize = dlsym(gtk, "gtk_window_set_default_size") as fn(*u8, i32, i32)
-  let add = dlsym(gtk, "gtk_container_add") as fn(*u8, *u8)
-  let show = dlsym(gtk, "gtk_widget_show_all") as fn(*u8)
-  let loop = dlsym(gtk, "gtk_main") as fn()
-  let connect = dlsym(gtk, "g_signal_connect_data") as fn(*u8, *u8, *u8, *u8, *u8, i32) -> u64
-  let view_new = dlsym(web, "webkit_web_view_new") as fn() -> *u8
-  let load = dlsym(web, "webkit_web_view_load_html") as fn(*u8, *u8, *u8)
-  if only_check {
-    puts("GTK 3 and WebKitGTK 4.1 loaded")
-    return 0
-  }
-  if init(null, null) == 0 {
-    puts("No graphical desktop session. Open Maple-Field-Atlas-R01.html directly or use --html.")
-    return 2
-  }
-  let w = win_new(0)
-  let view = view_new()
-  caption(w, "Maple Field Atlas | Classic World")
-  resize(w, 1070, 820)
-  add(w, view)
-  connect(w, "destroy", close_window as *u8, gtk, null, 0)
-  load(view, page, null)
-  show(w)
-  loop()
-  return 0
-}
-fn main(argc: i32, argv: **u8) -> i32 {
-  if argc > 1 {
-    if strcmp(argv[1], "--check-ui") == 0 { return open_window(null, true) }
-    if strcmp(argv[1], "--html") != 0 {
-      puts("Maple Field Atlas: run with no arguments, --html, or --check-ui.")
-      return 1
-    }
-  }
-  let page = build_page()
-  if page == null { return 2 }
-  if argc > 1 {
-    puts(page)
-    return 0
-  }
-  return open_window(page, false)
-}
+fn end_pick(f: *u8) { out(f,"</div></fieldset>") }

@@ -1,24 +1,19 @@
-# Maple Field Atlas
+# Maple Field Atlas · Mage Compendium R02
 
-An independent, offline reference app for Nexon's MapleStory Classic World. Written in Vurze on Linux. R01 starts with **Ice / Lightning Wizard**: eight training ranges from level 17, AP and gear LUK targets, second-job skill order, and solo and party options. Other classes are not yet available.
+An independent offline reference for Nexon's MapleStory Classic World v3.0 (December 2026). Includes all three live mage paths, 12 level ranges covering 1–100, three playstyle options per path, AP and wand requirements, selected enemy and documented item drops, quests, bosses, and a world systems index. This is the mage compendium, not a complete database of every class, mob, item or rate. Source links show the difference between official notes, data references and community drop observations. No game assets, compiler, language runtime source, SDK or signing files are included.
 
-## Open the guide
+## Open
 
-Open `Maple-Field-Atlas-R01.html` in a browser. This is the checked-in output of the Vurze program and works locally without a compiler, account, or game installation.
+Run `bash launch.sh` from this folder or open `Maple-Field-Atlas-R02.html` in a modern browser. Linux x86-64 native mode uses GTK 3 and WebKitGTK 4.1. The offline guide does not require a game client or network.
 
-## Build the desktop app
+## Rebuild
 
-With your own Vurze checkout and compiler available:
+`env VURZE_PATH="$HOME/vurze" bash build.sh`
 
-```bash
-env VURZE_PATH="$HOME/vurze" bash build.sh
-bash launch.sh
-```
+`source/main.vz` provides HTML building blocks, `source/compendium.vz` contains the guide and navigation, and `source/desktop.vz` opens the Linux window. Vurze emits HTML and CSS; there is no JavaScript.
 
-The native Linux window uses GTK 3 and WebKitGTK 4.1. If those libraries are absent, the launcher opens the offline guide in the default browser. The Vurze compiler, language checkout, and compiled binaries are **not** included in this repository.
+## Verification
 
-## Add a class
+Compiled with Vurze 3.74 and Clang 19. GTK/WebKit native smoke test verified all seven navigation sections, the Lv 17 default, all three mage paths, and the 420px layout on a virtual display. Not checked on the owner's desktop.
 
-Start with the `Guide` and `Route` structures in `source/main.vz`. A class's spotlight and full route should use the same map records; add its AP and SP advice separately. Give new guide views distinct IDs and radio groups. Check advice against the current Classic World patch and mark unavailable systems clearly.
-
-R01 was compiled with Vurze 3.74 and Clang 19. All eight training buttons were checked in a GTK / WebKit desktop window under Linux. Not affiliated with Nexon.
+Windows and Android platform shell source and build instructions: [Windows](source/windows/README.md) · [Android](source/android/README.md). No binaries are published here.
