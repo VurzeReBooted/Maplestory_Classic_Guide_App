@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.vurze.maplefieldatlas"
-    android:versionCode="4" android:versionName="1.0-r04">
+    android:versionCode="5" android:versionName="1.0-r05">
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34" />
     <application android:allowBackup="false"
         android:icon="@drawable/atlas_icon"

@@ -48,9 +48,6 @@ fn monster(f: *u8, id: i64, name: *u8, lv: i64, hp: i64, xp: i64, class: *u8, ma
   } else { out(f,"No map confirmed") }
   out(f,"</td><td>")
   enemy_drops(f,id)
-  out(f,"<div class=\"reference-row\">")
-  src(f,href,"Pinned enemy data")
-  out(f,"</div>")
   out(f,"</td></tr>")
 }
 fn bestiary_table(f: *u8, c: *u8, title: *u8) {
@@ -83,7 +80,7 @@ fn drop_index(f: *u8) {
   out(f,"<div class=\"hero\"><p class=\"eyebrow\">Read the version and denominator</p><h2>Odds are not the same as a drop sighting</h2><p>Measured percentages use reported drop occurrences divided by monster kills. They reflect the measured build, may be rounded, and won’t necessarily stay the same after a patch. No odds from older versions are shown as live.</p></div><div class=\"grid\">")
   card(f,"dropmatch official","Official source · rate not published","Firefly Earrings","Nexon names Darkwood in The Road Home PQ as a source.","Exact drop odds are not published in the v3.0 notes.","https://gcmaple.com/en/news/49578","Nexon v3.0 notes (text mirror)")
   card(f,"dropmatch official","Official source · rate not published","Zelya’s Magic Box","Claim the box by entering Zelya’s house after the appropriate quest. It has a reward pool.","The patch names reward categories, not their odds.","https://gcmaple.com/en/news/49578","Nexon v3.0 notes (text mirror)")
-  card(f,"dropmatch unknown","Unconfirmed odds","Monster drops without measured odds","Open Drops & odds directly on an enemy row. The atlas separates offline evidence from linked references and avoids borrowing data from same-name variants.","Use the patch and source labels. Old server odds, official sources, and captured samples are not interchangeable.","https://sixpath.wiki/drops","Browse external drop evidence")
+  card(f,"dropmatch unknown","Unconfirmed odds","Monster drops without measured odds","Open Drops & odds directly on an enemy row. The atlas shows locally documented evidence and avoids borrowing data from same-name variants.","Use the patch and source labels. Old server odds, official sources, and captured samples are not interchangeable.","","")
   sample_rows(f)
   out(f,"</div></section>")
 }

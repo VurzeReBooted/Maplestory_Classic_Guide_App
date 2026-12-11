@@ -4,7 +4,7 @@ import "dataset.vz"
 import "world-catalog.vz"
 import "compendium.vz"
 import "desktop.vz"
-// Maple Field Atlas R04 • local, offline guide app in Vurze.
+// Maple Field Atlas R05 • local, offline guide app in Vurze.
 extern fn open_memstream(buf: **u8, size: *usize) -> *u8
 extern fn fclose(f: *u8) -> i32
 extern fn fputs(s: *u8, f: *u8) -> i32
@@ -30,11 +30,9 @@ fn esc(f: *u8, s: *u8) {
 }
 fn src(f: *u8, url: *u8, label: *u8) {
   if url[0] == 0 { return }
-  out(f, "<a href=\"")
-  esc(f,url)
-  out(f,"\">")
+  out(f, "<span class=\"source-note\">")
   esc(f,label)
-  out(f,"</a>")
+  out(f,"</span>")
 }
 fn radio(f: *u8, name: *u8, id: *u8, label: *u8, checked: bool) {
   out(f,"<label class=\"control\"><input type=\"radio\" name=\"")
@@ -62,7 +60,7 @@ fn card(f: *u8, cls: *u8, tag: *u8, title: *u8, body: *u8, extra: *u8, link: *u8
     esc(f,extra)
     out(f,"</p>")
   }
-  if link[0] != 0 {
+  if link[0] != 0 && strcmp(refname, "Open reference") != 0 && strcmp(refname, "External item-drop index") != 0 {
     out(f,"<p class=\"proof\">")
     src(f,link,refname)
     out(f,"</p>")

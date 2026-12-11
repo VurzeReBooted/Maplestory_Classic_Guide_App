@@ -1,10 +1,7 @@
 package org.vurze.maplefieldatlas;
 
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
-import android.content.Intent;
 import android.graphics.Color;
-import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -16,7 +13,7 @@ import java.io.InputStream;
 
 /** Android shell only. Guide content and interaction are emitted by Vurze. */
 public final class AtlasActivity extends Activity {
-    private static final String ASSET = "Maple-Field-Atlas-R04.html";
+    private static final String ASSET = "Maple-Field-Atlas-R05.html";
     private static final String GUIDE_URL = "https://atlas.invalid/index.html";
 
     @Override public void onCreate(Bundle state) {
@@ -46,20 +43,7 @@ public final class AtlasActivity extends Activity {
         s.setSupportMultipleWindows(false);
         view.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w, String url) {
-                if (url.startsWith(GUIDE_URL + "#")) { return false; }
-                Uri u = Uri.parse(url);
-                String h = u.getHost();
-                boolean approved = "www.nexon.com".equals(h) || "ms-classic.com".equals(h)
-                     || "classicmaplewiki.com".equals(h) || "gcmaple.com".equals(h)
-                     || "maplelandhub.com".equals(h) || "meowdb.com".equals(h)
-                     || "sixpath.wiki".equals(h) || "classicmaple.wiki".equals(h)
-                     || "maplescanner.com".equals(h) || "github.com".equals(h)
-                     || "metacw.com".equals(h) || "mscwmegaphone.com".equals(h);
-                if ("https".equals(u.getScheme()) && approved) {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); }
-                    catch (ActivityNotFoundException noBrowser) { /* Offline guide stays open. */ }
-                }
-                return true;
+                return !url.startsWith(GUIDE_URL + "#");
             }
         });
         setContentView(view);
