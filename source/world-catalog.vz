@@ -1,5 +1,6 @@
 fn class_index(f: *u8) {
   start_view(f, "allclasses", "Complete live class tree", "Nexon Classic World · v3.0. Every currently playable job is here; future third jobs are listed separately.")
+  atlas_gallery(f)
   out(f,"<div class=\"number-row\"><span class=\"number\"><strong>15</strong>Live job entries</span><span class=\"number\"><strong>4</strong>First jobs</span><span class=\"number\"><strong>10</strong>Second-job paths</span></div>")
   start_pick(f, "Filter by class family")
   radio(f, "class-family", "cf0", "All live", true)

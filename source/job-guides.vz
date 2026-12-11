@@ -50,6 +50,7 @@ fn job_build(f: *u8, tag: *u8, title: *u8, plan: *u8, tradeoff: *u8) {
 
 fn path_start(f: *u8, id: *u8, title: *u8, intro: *u8) {
   start_view(f,id,title,intro)
+  atlas_chapter(f,id)
   if strcmp(id,"job-vmi") == 0 || strcmp(id,"job-vmf") == 0 || strcmp(id,"job-vmc") == 0 {
     out(f,"<p class=\"path-open\"><a href=\"#view-levels\">Leveling</a> · <a href=\"#view-builds\">Skills &amp; stats</a> · <a href=\"#view-enemies\">Encounters</a> · <a href=\"#view-items\">Gear</a></p>")
   }

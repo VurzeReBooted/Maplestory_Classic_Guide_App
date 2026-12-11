@@ -13,4 +13,4 @@ else
     exit 1
 fi
 "${compiler[@]}" build source/main.vz --clang --portable -o maple-field-atlas
-./maple-field-atlas --html > Maple-Field-Atlas-R11.html
+./maple-field-atlas --html > Maple-Field-Atlas-R12.html
