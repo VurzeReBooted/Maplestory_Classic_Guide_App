@@ -26,6 +26,7 @@ fn gallery_checks() {
   filter_jobs(null,null)
   click_cover(null,7 as i64 as *u8)
   if selected!=7 { atlas_error("Class card") }
+  if gtk_style_context_has_class(gtk_widget_get_style_context(rails[4]),"current")==0 || gtk_style_context_has_class(gtk_widget_get_style_context(result_buttons[6]),"current")==0 { atlas_error("Class selection highlight") }
   gtk_entry_set_text(global_find,"Green Mushroom")
   find_any(null,null)
   if shown==0 { atlas_error("Global search") }

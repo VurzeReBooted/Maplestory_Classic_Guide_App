@@ -17,7 +17,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/d797c25dd7b377b2ff98673e0610feb7b92d22c0" --jq .content | base64 -d > maple-field-atlas
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/8498b0e33d63f194f6cb28da497f8b6a40d57a15" --jq .content | base64 -d > maple-field-atlas
           cat data/atlas.xz.* | xz -dc > atlas.db
           sha256sum -c SHA256SUMS
           chmod 755 maple-field-atlas
@@ -44,7 +44,6 @@ jobs:
             Maple-Field-Atlas-R23-Linux-x86_64.tar.gz
             SHA256SUMS.txt
   publish:
-    if: false
     needs: native
     runs-on: ubuntu-24.04
     permissions:
@@ -58,5 +57,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          gh release create r23-native-linux --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Maple Field Atlas R23 · Native Linux preview" --notes "Linux x86-64 native GTK 3 app. Requires SQLite 3.38+ with JSON and glibc 2.34+. Extract and run ./maple-field-atlas. Use Character & gear to import R20 character backups. Keep your previous saves. Close R21 before starting. R23 backs up and upgrades R21 profiles. Includes 32 build presets, per-tier SP budgets, custom priorities and named runs. Reimport original R20 backups separately to recover settings lost on earlier imports. The runtime download contains no compiler or web frontend." Maple-Field-Atlas-R23-Linux-x86_64.tar.gz SHA256SUMS.txt
+          gh release create r23-native-linux --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Maple Field Atlas R23 · Native Linux preview" --notes "Native GTK 3 desktop guide for Linux x86-64. Includes the illustrated gallery, global search, character shortcuts, skill icons and saved R22 profiles. Requires SQLite 3.38+ with JSON and glibc 2.34+. Extract the entire archive including the data directory, then run ./maple-field-atlas. No browser or compiler required." Maple-Field-Atlas-R23-Linux-x86_64.tar.gz SHA256SUMS.txt
           gh release view r23-native-linux --repo "$GITHUB_REPOSITORY" --json url,assets
