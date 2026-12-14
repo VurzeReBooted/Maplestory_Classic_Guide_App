@@ -13,9 +13,11 @@ var targets:[*u8;16]=[null;16]
 var skill_ids:[i32;16]=[0;16]
 var skill_count:i32=0
 fn setup_plans() {
-  execute("create temp view ap_plan as select m.*,m.ap+5*max(0,m.goal-m.lv) as budget,coalesce(g.lv,0) as minlv,max(0,coalesce(g.str,0)-m.str) as ds,max(0,coalesce(g.dex,0)-m.dex) as dd,max(0,coalesce(g.intel,0)-m.intel) as di,max(0,coalesce(g.luk,0)-m.luk) as dl, (coalesce(g.req,'') not glob '*Warrior*' and coalesce(g.req,'') not glob '*Magician*' and coalesce(g.req,'') not glob '*Bowman*' and coalesce(g.req,'') not glob '*Thief*' and coalesce(g.req,'') not glob '*Beginner*' or instr(g.req,m.family)>0) as eligible from me m left join atlas.gear g on g.code=m.target")
-  execute("create temp view skill_plan as with recursive want(code,goal,depth) as (select s.code,r.goal,0 from atlas.skills s join me m on s.job=m.job join rank r on r.pid=m.id and s.code=r.code where r.goal>r.learned union all select n.prereq,n.rank,w.depth+1 from want w join atlas.needs n on n.code=w.code where w.depth<16), plan as (select s.name,s.code,max(w.depth) as depth,coalesce(r.learned,0) as base,max(w.goal) as goal,m.sp from want w join atlas.skills s on w.code=s.code join me m on m.job=s.job left join rank r on r.code=s.code and r.pid=m.id group by s.code), ordered as (select *,goal-base as cost,sum(goal-base) over(order by depth desc,code) as used from plan where goal>base) select *,min(cost,max(0,sp-used+cost)) as spend from ordered order by depth desc,code")
-  execute("create temp view pace as select *,max(remaining-questxp,0) as xp,round(60.0*gain/mins) as rate,round(60.0*cost/mins) as expenses from me")
+  execute("create temp view ap_plan as select m.*,m.ap+m.aprate*max(0,m.goal-m.lv) as budget,coalesce(g.lv,0) as minlv,max(0,coalesce(g.str,0)-m.str) as ds,max(0,coalesce(g.dex,0)-m.dex) as dd,max(0,coalesce(g.intel,0)-m.intel) as di,max(0,coalesce(g.luk,0)-m.luk) as dl, (coalesce(g.req,'') not glob '*Warrior*' and coalesce(g.req,'') not glob '*Magician*' and coalesce(g.req,'') not glob '*Bowman*' and coalesce(g.req,'') not glob '*Thief*' and coalesce(g.req,'') not glob '*Beginner*' or instr(g.req,m.family)>0) as eligible from me m left join atlas.gear g on g.code=m.target")
+  // Order each prerequisite before its dependent. Defer any additional ranks
+  // in that prerequisite until its own turn in the requested priority order.
+  execute("create temp view skill_plan as with recursive want(code,goal,priority,depth) as (select code,goal,row_number() over(order by priority,code),0 from skill_list where goal>learned union all select n.prereq,n.rank,w.priority,w.depth+1 from want w join atlas.needs n on n.code=w.code where w.depth<16), requests as (select code,max(goal) goal,priority,max(depth) depth from want group by code,priority), plan as (select s.name,s.code,r.priority,r.depth,max(s.learned,coalesce(max(r.goal) over(partition by s.code order by r.priority rows between unbounded preceding and 1 preceding),0)) as base,r.goal,m.sp from requests r join skill_list s using(code) cross join me m), ordered as (select *,goal-base as cost,sum(goal-base) over(order by priority,depth desc,code) as used from plan where goal>base) select *,min(cost,max(0,sp-used+cost)) as spend from ordered order by priority,depth desc,code")
+  execute("create temp view pace as select me.*,coalesce(nullif(perkill,0),monsters.xp) as effective,max(remaining-questxp,0) as xp,round(60.0*gain/mins) as rate,round(60.0*cost/mins) as expenses from me join monsters on monsters.code=me.mob")
 }
 fn summary(w:*u8,sql:*u8) {
   let st=query(sql)
@@ -27,20 +29,23 @@ fn sp_report() {
 }
 fn report() {
   summary(totals,"select printf('%s   •   Lv %d   •   %d quests completed',class,lv,(select count(*) from progress where pid=me.id and state=2)) from me")
-  summary(comparison,"with pair as (select m.*,coalesce(a.title,'Choose an item') as old,coalesce(b.title,'Choose an item') as new from ap_plan m left join atlas.records a on a.section='Items' and a.code=m.worn left join atlas.records b on b.section='Items' and b.code=m.target), diff as (select stat,sum(case when code=target then amount else 0 end)-sum(case when code=worn then amount else 0 end) as delta from atlas.bonuses,pair where code in (worn,target) and stat<>'Attack speed code' group by stat) select 'Current    '||old||'    '||coalesce((select stats from atlas.gear where code=worn),'')||char(10)||'Target      '||new||'    '||coalesce((select stats from atlas.gear where code=target),'')||char(10)||case when worn*target>0 then 'Change    '||coalesce((select group_concat(printf('%s %+d',stat,delta),'   ·   ') from diff),'No comparable bonuses') else 'Select gear under Items to compare base bonuses.' end||char(10)||char(10)||case when not eligible then 'Target is restricted to another class.' else printf('%d AP available through Lv %d. Target needs +%d STR, +%d DEX, +%d INT, +%d LUK.',budget,max(lv,goal),ds,dd,di,dl)||char(10)||case when minlv>max(lv,goal) then printf('Requires Lv %d. ',minlv) else '' end||case when budget<ds+dd+di+dl then printf('%d more AP needed.',ds+dd+di+dl-budget) else printf('After requirements, put the remaining %d into %s.',budget-ds-dd-di-dl,case family when 'Magician' then 'INT' when 'Thief' then 'LUK' when 'Bowman' then 'DEX' else 'STR' end) end end from pair")
-  summary(training,"select printf('%d EXP after quest rewards. ',xp)||case when perkill>0 then printf('%d kills. ',(xp+perkill-1)/perkill) else '' end||case when gain>0 and mins>0 then printf('%d EXP/hour   ·   %d minutes left   ·   %d mesos/hour',rate,(xp*mins+gain-1)/gain,expenses) else 'Enter a timed run to see your estimate.' end||char(10)||char(10)||coalesce((select group_concat(printf('%d EXP/hour     %d mesos/hour',rate,cost),char(10)) from (select * from runs where pid=(select id from me) order by id desc limit 12)),'Save a run to start your training history.') from pace")
+  summary(comparison,"with pair as (select m.*,coalesce(a.title,'Choose an item') as old,coalesce(b.title,'Choose an item') as new from ap_plan m left join atlas.records a on a.section='Items' and a.code=m.worn left join atlas.records b on b.section='Items' and b.code=m.target), diff as (select stat,sum(case when code=target then amount else 0 end)-sum(case when code=worn then amount else 0 end) as delta from atlas.bonuses,pair where code in (worn,target) and stat<>'Attack speed code' group by stat) select 'Current    '||old||'    '||coalesce((select stats from atlas.gear where code=worn),'')||char(10)||'Target      '||new||'    '||coalesce((select stats from atlas.gear where code=target),'')||char(10)||case when worn*target>0 then 'Change    '||coalesce((select group_concat(printf('%s %+d',stat,delta),'   ·   ') from diff),'No comparable bonuses') else 'Select gear under Items to compare base bonuses.' end||char(10)||char(10)||case when not eligible then 'Target is restricted to another class.' else printf('%d AP available through Lv %d. Target needs +%d STR, +%d DEX, +%d INT, +%d LUK.',budget,max(lv,goal),ds,dd,di,dl)||char(10)||case when minlv>max(lv,goal) then printf('Requires Lv %d. ',minlv) else '' end||case when budget<ds+dd+di+dl then printf('%d more AP needed.',ds+dd+di+dl-budget) else printf('After requirements, put the remaining %d into %s.',budget-ds-dd-di-dl,case spare when 2 then 'INT' when 3 then 'LUK' when 1 then 'DEX' else 'STR' end) end end from pair")
+  summary(training,"select printf('%d EXP after quest rewards. ',xp)||case when effective>0 then printf('%d kills. ',(xp+effective-1)/effective) else '' end||case when gain>0 and mins>0 then printf('%d EXP/hour   ·   %d minutes left   ·   %d mesos/hour',rate,cast(xp*mins/gain as int)+(xp*mins/gain>cast(xp*mins/gain as int)),expenses) else 'Enter a timed run to see your estimate.' end||char(10)||char(10)||coalesce((select group_concat(printf('%s    %d EXP/hour     %d mesos/hour',coalesce(nullif(title,''),'Training'),rate,cost),char(10)) from (select * from runs where pid=(select id from me) order by id desc limit 12)),'Save a run to start your training history.') from pace")
+  show_history()
   sp_report()
 }
 fn value(i:i32) -> i32 { return gtk_spin_button_get_value_as_int(fields[i]) }
 fn save_profile(w:*u8,arg:*u8) {
   if busy { return }
+  execute("begin immediate")
   write_sql(sqlite3_mprintf("update profiles set name=%Q,lv=%d,str=%d,dex=%d,intel=%d,luk=%d,ap=%d,goal=%d,sp=%d,remaining=%d,gain=%d,mins=%d,questxp=%d,perkill=%d,cost=%d,region=%Q where id=%d",gtk_entry_get_text(name_box),value(0),value(1),value(2),value(3),value(4),value(5),value(6),value(7),value(8),value(9),value(10),value(11),value(12),value(13),gtk_entry_get_text(pref),person))
+  save_options()
   report()
 }
 fn save_skill(w:*u8,arg:*u8) {
   if busy { return }
   let i=arg as i64 as i32
-  write_sql(sqlite3_mprintf("insert or replace into rank values(%d,%d,%d,%d)",person,skill_ids[i],gtk_spin_button_get_value_as_int(learned[i]),gtk_spin_button_get_value_as_int(targets[i])))
+  write_sql(sqlite3_mprintf("insert into rank(pid,code,learned,goal) values(%d,%d,%d,%d) on conflict(pid,code) do update set learned=excluded.learned,goal=excluded.goal",person,skill_ids[i],gtk_spin_button_get_value_as_int(learned[i]),gtk_spin_button_get_value_as_int(targets[i])))
   sp_report()
 }
 var skill_rows:*u8=null
@@ -48,7 +53,7 @@ fn render_skills() {
   if skill_rows!=null { gtk_widget_destroy(skill_rows) }
   skill_rows=box(1,6)
   pack(skills_panel,skill_rows,0)
-  let st=query("select s.code,s.name,s.cap,coalesce(r.learned,0),coalesce(r.goal,0) from atlas.skills s join me m on m.job=s.job left join rank r on r.pid=m.id and r.code=s.code order by s.code")
+  let st=query("select code,name,cap,learned,goal from skill_list order by priority,code")
   skill_count=0
   while sqlite3_step(st)==100 {
     let i=skill_count
@@ -56,6 +61,7 @@ fn render_skills() {
     skill_ids[i]=sqlite3_column_int(st,0)
     let line=box(0,10)
     pack(skill_rows,line,0)
+    action(line,"↑ First",prioritize as *u8,skill_ids[i])
     pack(line,label(col(st,1)),1)
     let cap=sqlite3_column_int(st,2) as f64
     learned[i]=gtk_spin_button_new_with_range(0.0,cap,1.0)
@@ -75,11 +81,14 @@ fn render_skills() {
 }
 fn load_person() {
   busy=true
+  gtk_entry_set_text(backup_box,"")
+  gtk_label_set_text(outcome,"")
+  fill_choices()
   gtk_combo_box_text_remove_all(profiles)
   let names=query("select printf('%d   %s',id,coalesce(nullif(name,''),'Adventurer')) from profiles order by id")
   while sqlite3_step(names)==100 { gtk_combo_box_text_append_text(profiles,col(names,0)) }
   sqlite3_finalize(names)
-  gtk_combo_box_set_active(profiles,person-1)
+  gtk_combo_box_set_active(profiles,number("select count(*) from profiles where id<(select id from me)"))
   let st=query("select lv,str,dex,intel,luk,ap,goal,sp,remaining,gain,mins,questxp,perkill,cost,name,region,(select count(*) from atlas.jobs where code<me.job) from me")
   if sqlite3_step(st)!=100 { atlas_error("Cannot open profile.") }
   var i:i32=0
@@ -99,7 +108,13 @@ fn load_person() {
 }
 fn switch_person(w:*u8,arg:*u8) {
   if busy { return }
-  if w==profiles { person=gtk_combo_box_get_active(w)+1 }
+  if w==profiles {
+    let pos=gtk_combo_box_get_active(w)
+    if pos<0 { return }
+    let sql=sqlite3_mprintf("select id from profiles order by id limit 1 offset %d",pos)
+    person=number(sql)
+    sqlite3_free(sql)
+  }
   else {
     execute("insert into profiles default values")
     person=sqlite3_last_insert_rowid(db) as i32
@@ -109,11 +124,15 @@ fn switch_person(w:*u8,arg:*u8) {
 }
 fn switch_job(w:*u8,arg:*u8) {
   if busy { return }
+  execute("begin immediate")
   write_sql(sqlite3_mprintf("update profiles set job=(select code from atlas.jobs order by code limit 1 offset %d),sp=0 where id=%d",gtk_combo_box_get_active(jobs),person))
+  execute("update profiles set build=0,spare=case job/100 when 2 then 2 when 3 then 1 when 4 then 3 else 0 end where id=(select id from me)")
+  choose_tier(number("select job from me"))
+  execute("commit")
   load_person()
 }
 fn log_run(w:*u8,arg:*u8) {
-  execute("insert into runs(pid,rate,cost) select id,rate,expenses from pace where gain>0 and mins>0")
+  execute("insert into runs(pid,rate,cost,title) select p.id,p.rate,p.expenses,coalesce(nullif(trim(p.runname),''),r.title) from pace p join atlas.records r on r.section='Bestiary' and r.code=p.mob where gain>0 and mins>0")
   report()
 }
 fn open_group(w:*u8,arg:*u8) {
@@ -156,12 +175,13 @@ fn planner_ui() {
   pack(top,profiles,1)
   signal(profiles,"changed",switch_person as *u8,0)
   action(top,"New character",switch_person as *u8,0)
+  action(top,"Remove character",forget_person as *u8,0)
   totals=label("")
   pack(panel,totals,0)
   let line=row(panel)
   name_box=gtk_entry_new()
   gtk_entry_set_placeholder_text(name_box,"Character name")
-  gtk_entry_set_max_length(name_box,32)
+  gtk_entry_set_max_length(name_box,40)
   pack(line,name_box,1)
   signal(name_box,"changed",save_profile as *u8,0)
   jobs=gtk_combo_box_text_new()
@@ -170,6 +190,7 @@ fn planner_ui() {
   while sqlite3_step(cats)==100 { gtk_combo_box_text_append_text(jobs,col(cats,0)) }
   sqlite3_finalize(cats)
   signal(jobs,"changed",switch_job as *u8,0)
+  option_controls(panel)
   let route=row(panel)
   pref=gtk_entry_new()
   gtk_entry_set_placeholder_text(pref,"Preferred region, e.g. Maple Island")
@@ -182,7 +203,7 @@ fn planner_ui() {
   spin(points,0,"Level",1,200)
   spin(points,6,"Plan to level",1,200)
   spin(points,5,"Unspent AP",0,9999)
-  pack(panel,label("Enter stats without the current item. The plan assumes five AP per future level."),0)
+  pack(panel,label("Enter stats without the current item. Select spare AP and the amount earned per level above."),0)
   let attrs=row(panel)
   spin(attrs,1,"STR",0,9999)
   spin(attrs,2,"DEX",0,9999)
@@ -194,27 +215,39 @@ fn planner_ui() {
   pack(panel,label("Check class, level and availability in game. Comparison treats unlisted bonuses as zero and excludes attack speed codes."),0)
   import_ui(panel)
   skills_panel=page_box("Skill points")
-  pack(skills_panel,label("Set your learned ranks and goals. Prerequisites come first, then skill ID order. Switching jobs resets unspent SP."),0)
+  pack(skills_panel,label("Set learned ranks and goals for each tier. Suggest replaces this tier’s goals and order using the selected build. Learned ranks stay intact."),0)
+  let options=row(skills_panel)
+  tier_choice=gtk_combo_box_text_new()
+  pack(options,tier_choice,1)
+  signal(tier_choice,"changed",changed_tier as *u8,0)
+  action(options,"Suggest priorities",change_goals as *u8,1)
+  action(options,"Clear goals",change_goals as *u8,0)
   spin(row(skills_panel),7,"Available SP",0,999)
   steps=label("")
   pack(skills_panel,steps,0)
   let xp=page_box("Training")
   pack(xp,label("Enter a timed sample including travel and restocking. Only subtract quest rewards outside that sample."),0)
+  training_options(xp)
   let a=row(xp)
   spin(a,8,"EXP remaining",0,2000000000)
   spin(a,11,"Quest EXP",0,2000000000)
-  spin(a,12,"EXP per kill",0,10000000)
+  spin(a,12,"EXP override (0 uses base)",0,10000000)
   let b=row(xp)
   spin(b,9,"EXP gained",0,2000000000)
-  spin(b,10,"Minutes",1,100000)
+  spin(b,10,"Minutes",0,1000000)
+  gtk_spin_button_set_digits(fields[10],2)
   spin(b,13,"Mesos spent",0,2000000000)
   action(row(xp),"Save run",log_run as *u8,0)
   training=label("")
   pack(xp,training,0)
+  let runs_bar=row(xp)
+  history=gtk_combo_box_text_new()
+  pack(runs_bar,history,1)
+  action(runs_bar,"Forget selected run",forget_run as *u8,0)
   signal(book,"switch-page",save_page as *u8,0)
 }
 fn verify_plans() {
-  execute("update profiles set job=420,lv=30,str=18,luk=60,ap=9,sp=4,target=1332009,worn=1332010,gain=2500,mins=5; insert into rank values(1,4201000,0,5)")
+  execute("update profiles set job=420,lv=30,str=18,luk=60,ap=9,sp=4,target=1332009,worn=1332010,gain=2500,mins=5; update profiles set tier=420; insert into rank(pid,code,learned,goal) values(1,4201000,0,5)")
   if number("select count(*) from ap_plan where ds=7 and budget=9 and eligible")!=1 { atlas_error("AP") }
   if number("select spend from skill_plan where code=4200000")!=4 { atlas_error("SP") }
   if number("select rate from pace")!=30000 { atlas_error("EXP") }
@@ -226,6 +259,7 @@ fn verify_plans() {
   if restore("not a backup") { atlas_error("Bad import") }
   if !restore("{\"version\":1,\"character\":{\"name\":\"Panda\",\"level\":17,\"job\":200,\"states\":{\"1000\":2},\"budgets\":{\"200\":3},\"targets\":{\"2001003\":10}}}") { atlas_error("Import") }
   if number("select count(*) from me where lv=17 and sp=3 and (select goal from rank where pid=me.id and code=2001003)=10 and (select state from progress where pid=me.id and code=1000)=2")!=1 { atlas_error("Import data") }
+  check_transfer()
   puts("PASS: 4854 records, gear, AP, SP, quest gates, profiles and training")
 }
 fn smoke_test() {
@@ -240,6 +274,7 @@ fn smoke_test() {
   gtk_spin_button_set_value(fields[0],30.0)
   gtk_entry_set_text(name_box,"Panda's Bandit")
   gtk_spin_button_set_value(targets[0],3.0)
+  check_widgets()
   switch_person(null,null)
   if number("select lv from me")!=1 { atlas_error("New character") }
   gtk_combo_box_set_active(profiles,0)

@@ -1,3 +1,5 @@
+import "checks.vz"
+import "options.vz"
 import "transfer.vz"
 import "native.vz"
 import "library.vz"
@@ -50,13 +52,15 @@ fn open_atlas(test:bool) {
     if g_mkdir_with_parents(dir,448)!=0 { atlas_error("Cannot create profile directory.") }
     path=g_build_filename(dir,"profiles.sqlite",null)
   }
+  let existing=!test && g_file_test(path,1)!=0
   if sqlite3_open_v2(path,&db,70,null)!=0 { atlas_error("Could not open character profiles.") }
   let exe=g_file_read_link("/proc/self/exe",null)
   if exe==null { atlas_error("Cannot locate the Atlas executable.") }
   let file=g_build_filename(g_path_get_dirname(exe),"atlas.db",null)
   write_sql(sqlite3_mprintf("ATTACH DATABASE 'file:%q?mode=ro' AS atlas",file))
-  if number("select count(*) from atlas.records")!=4854 { atlas_error("Use the matching R21 atlas.db beside this executable.") }
-  execute("pragma busy_timeout=3000; create table if not exists profiles(id integer primary key,name text default 'Adventurer',job int default 0,lv int default 1,str int default 4,dex int default 4,intel int default 4,luk int default 4,ap int default 0,goal int default 10,sp int default 0,worn int default 0,target int default 0,remaining int default 0,gain int default 0,mins int default 10,questxp int default 0,perkill int default 0,cost int default 0,region text default ''); insert or ignore into profiles(id) values(1); create table if not exists active(id int primary key,pid int); insert or ignore into active values(1,1); create table if not exists progress(pid int,code int,state int,primary key(pid,code)); create table if not exists rank(pid int,code int,learned int,goal int,primary key(pid,code)); create table if not exists runs(id integer primary key,pid int,rate int,cost int); create temp view me as select p.*,j.family,j.name as class from profiles p join atlas.jobs j on p.job=j.code where p.id=(select pid from active where id=1);")
+  if number("select count(*) from atlas.records")!=4854 { atlas_error("Use the matching R22 atlas.db beside this executable.") }
+  execute("pragma busy_timeout=3000; create table if not exists profiles(id integer primary key,name text default 'Adventurer',job int default 0,lv int default 1,str int default 4,dex int default 4,intel int default 4,luk int default 4,ap int default 0,goal int default 10,sp int default 0,worn int default 0,target int default 0,remaining int default 0,gain int default 0,mins int default 10,questxp int default 0,perkill int default 0,cost int default 0,region text default ''); insert into profiles(id) select 1 where not exists(select 1 from profiles); create table if not exists active(id int primary key,pid int); insert or ignore into active values(1,1); create table if not exists progress(pid int,code int,state int,primary key(pid,code)); create table if not exists rank(pid int,code int,learned int,goal int,primary key(pid,code)); create table if not exists runs(id integer primary key,pid int,rate int,cost int); create temp view me as select p.*,j.family,j.name as class from profiles p join atlas.jobs j on p.job=j.code where p.id=(select pid from active where id=1);")
+  migrate(path,existing)
   person=number("select id from me")
   setup_route()
   setup_plans()
@@ -99,7 +103,7 @@ fn main(argc:i32,argv:**u8) -> i32 {
   if check { verify_plans() return 0 }
   if gtk_init_check(null,null)==0 { puts("Open Maple Field Atlas from your Linux desktop.") return 1 }
   let win=gtk_window_new(0)
-  gtk_window_set_title(win,"Maple Field Atlas   •   Classic World   /   R21")
+  gtk_window_set_title(win,"Maple Field Atlas   •   Classic World   /   R22")
   gtk_window_set_default_size(win,1120,790)
   signal(win,"destroy",quit as *u8,0)
   theme()

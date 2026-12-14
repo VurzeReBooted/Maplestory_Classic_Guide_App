@@ -1,0 +1,56 @@
+// These checks run only against the temporary in-memory profile store.
+fn check_transfer() {
+  if number("select count(*) from builds")!=32 { atlas_error("Missing builds") }
+  if number("select count(*) from picks p left join atlas.skills s on p.code=s.code and p.job=s.job where s.code is null")!=0 { atlas_error("Bad recommendation") }
+  let all_builds=query("select job,slot from builds order by job,slot")
+  while sqlite3_step(all_builds)==100 {
+    let job=sqlite3_column_int(all_builds,0)
+    write_sql(sqlite3_mprintf("update profiles set job=%d,tier=%d,build=%d,sp=9 where id=%d",job,job,sqlite3_column_int(all_builds,1),person))
+    apply_goals(true)
+    if number("select count(*) from skill_plan")==0 || number("select sum(spend) from skill_plan")>9 { atlas_error("Preset budget") }
+  }
+  sqlite3_finalize(all_builds)
+  let sample="{\"version\":1,\"character\":{\"name\":\"Panda's Bandit\",\"level\":30,\"job\":420,\"tier\":400,\"states\":{\"1000\":2},\"budgets\":{\"400\":7,\"420\":4},\"build\":\"Sindit\",\"primary\":\"STR\",\"apRate\":3,\"goal\":32,\"special\":false,\"priority\":{\"400\":[4001003,4000001]},\"targets\":{\"4001003\":10,\"4000001\":20},\"ranks\":{\"4000001\":2},\"gain\":100,\"minutes\":2.5,\"mob\":13,\"runName\":\"Mushrooms\",\"runs\":[{\"name\":\"Subway\",\"rate\":2300,\"cost\":40}]}}"
+  if !restore(sample) { atlas_error("R20 import") }
+  var count:i32=0
+  while count<2 {
+    if number("select count(*) from ap_plan where job=420 and tier=400 and sp=7 and build=2 and spare=0 and budget=6 and special=0")!=1 { atlas_error("Preset import") }
+    if number("select count(*) from pace where rate=2400 and runname='Mushrooms' and mob=13")!=1 { atlas_error("Training import") }
+    if number("select count(*) from runs join me on pid=me.id where title='Subway' and rate=2300")!=1 { atlas_error("Training history") }
+    if number("select count(*) from skill_list where code=4000001 and learned=2 and priority=1")!=1 { atlas_error("Priority import") }
+    choose_tier(420)
+    if number("select sp from me")!=4 { atlas_error("Tier budget") }
+    choose_tier(400)
+    if count==0 {
+      let st=backup_query()
+      if sqlite3_step(st)!=100 { atlas_error("Export") }
+      let copy=sqlite3_mprintf("%s",col(st,0))
+      sqlite3_finalize(st)
+      if !restore(copy) { atlas_error("Reimport") }
+      sqlite3_free(copy)
+    }
+    count+=1
+  }
+  puts("PASS: 32 build presets, tier budgets, custom order, fractional runs and backup round trip")
+}
+fn check_widgets() {
+  gtk_combo_box_set_active(build_choice,2)
+  gtk_combo_box_set_active(stat_choice,1)
+  gtk_spin_button_set_value(fields[14],3.0)
+  gtk_spin_button_set_value(fields[7],4.0)
+  gtk_combo_box_set_active(tier_choice,1)
+  gtk_spin_button_set_value(fields[7],9.0)
+  change_goals(null,1 as i64 as *u8)
+  if number("select code from skill_list order by priority limit 1")!=4001003 { atlas_error("Sindit preset") }
+  prioritize(null,4000001 as i64 as *u8)
+  gtk_combo_box_set_active(tier_choice,0)
+  if value(7)!=4 { atlas_error("Tier restore") }
+  gtk_entry_set_text(run_name,"Panda route")
+  gtk_spin_button_set_value(fields[9],1250.0)
+  gtk_spin_button_set_value(fields[10],2.5)
+  log_run(null,null)
+  export_profile(null,null)
+  if number("select count(*) from runs where title='Panda route' and rate=30000")!=1 { atlas_error("Run save") }
+  if number("select count(*) from me where build=2 and spare=1 and aprate=3")!=1 { atlas_error("Widget save") }
+  puts("PASS: native preset, tier, priority, AP and training widgets")
+}

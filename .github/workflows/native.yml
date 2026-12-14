@@ -1,7 +1,7 @@
 name: Native Linux release
 on:
   push:
-    branches: [lane/native-linux-r21]
+    branches: [lane/native-planner-r22]
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/72b677fc5b1e114d74113284689484c59f9fca33" --jq .content | base64 -d > maple-field-atlas
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/98292605768cda078932cefb2d684890e781e94a" --jq .content | base64 -d > maple-field-atlas
           cat data/atlas.xz.* | xz -dc > atlas.db
           sha256sum -c SHA256SUMS
           chmod 755 maple-field-atlas
@@ -26,21 +26,17 @@ jobs:
         run: |
           ./maple-field-atlas --check
           NO_AT_BRIDGE=1 G_DEBUG=fatal-warnings xvfb-run -a ./maple-field-atlas --smoke
-          xvfb-run -a bash -ec 'export XDG_DATA_HOME=$(mktemp -d); ./maple-field-atlas & app=$!; sleep 3; kill -0 "$app"; if command -v import; then import -window root preview.jpg; fi; kill "$app"'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: native-preview
-          path: preview.jpg
+          NO_AT_BRIDGE=1 xvfb-run -a bash -ec 'export XDG_DATA_HOME=$(mktemp -d); ./maple-field-atlas & app=$!; sleep 3; kill -0 "$app"; kill "$app"'
       - name: Package runtime files
         run: |
-          tar -czf Maple-Field-Atlas-R21-Linux-x86_64.tar.gz maple-field-atlas atlas.db SHA256SUMS *.md data/*.tsv
-          sha256sum Maple-Field-Atlas-R21-Linux-x86_64.tar.gz > SHA256SUMS.txt
-          tar -tzf Maple-Field-Atlas-R21-Linux-x86_64.tar.gz
+          tar -czf Maple-Field-Atlas-R22-Linux-x86_64.tar.gz maple-field-atlas atlas.db SHA256SUMS *.md data/*.tsv
+          sha256sum Maple-Field-Atlas-R22-Linux-x86_64.tar.gz > SHA256SUMS.txt
+          tar -tzf Maple-Field-Atlas-R22-Linux-x86_64.tar.gz
       - uses: actions/upload-artifact@v4
         with:
           name: native-linux
           path: |
-            Maple-Field-Atlas-R21-Linux-x86_64.tar.gz
+            Maple-Field-Atlas-R22-Linux-x86_64.tar.gz
             SHA256SUMS.txt
   publish:
     needs: native
@@ -56,5 +52,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          gh release create r21-native-linux --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Maple Field Atlas R21 · Native Linux preview" --notes "Linux x86-64 native GTK 3 app. Requires SQLite and glibc 2.34+. Extract and run ./maple-field-atlas. Use Character & gear to import R20 character backups. Keep your previous saves. Build presets, custom priorities and named training logs are not migrated. The runtime download contains no compiler or web frontend." Maple-Field-Atlas-R21-Linux-x86_64.tar.gz SHA256SUMS.txt
-          gh release view r21-native-linux --repo "$GITHUB_REPOSITORY" --json url,assets
+          gh release create r22-native-linux --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Maple Field Atlas R22 · Native Linux preview" --notes "Linux x86-64 native GTK 3 app. Requires SQLite 3.38+ with JSON and glibc 2.34+. Extract and run ./maple-field-atlas. Use Character & gear to import R20 character backups. Keep your previous saves. Close R21 before starting. R22 backs up and upgrades R21 profiles. Includes 32 build presets, per-tier SP budgets, custom priorities and named runs. Reimport original R20 backups separately to recover settings lost on earlier imports. The runtime download contains no compiler or web frontend." Maple-Field-Atlas-R22-Linux-x86_64.tar.gz SHA256SUMS.txt
+          gh release view r22-native-linux --repo "$GITHUB_REPOSITORY" --json url,assets
