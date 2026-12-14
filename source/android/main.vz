@@ -12,7 +12,7 @@ fn draw() {
     let w=jint(canvas,"getWidth","()I",null)
     let h=jint(canvas,"getHeight","()I",null)
     if w>0 && h>0 {
-      height=h*width/w
+      height=h*width/w-52
       scale=(w as f32)/(width as f32)
       args[0]=bits(scale) args[1]=args[0]
       call(canvas,"scale","(FF)V",&args[0])
@@ -89,6 +89,7 @@ fn attach(a:*u8,q:*u8) { AInputQueue_attachLooper(q,ALooper_forThread(),-1,input
 fn detach(a:*u8,q:*u8) { AInputQueue_detachLooper(q) }
 fn destroy(a:*u8) {
   call(db,"close","()V",null)
+  release(styled) styled=null cached_id=-1
   release(db) release(clip) release(paint) release(face) release(bold) release(serif) release(bitmap)
   var i:i32=0
   while i<16 { release(photos[i]) photos[i]=null i+=1 }

@@ -105,10 +105,10 @@ jobs:
           grep -E 'atlas.db|canopy.jpg' SHA256SUMS | sha256sum -c -
           cp atlas.db data/canopy.jpg *.md assets/
           cp data/*.tsv assets/data/
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/45a583af50e2173395f62b48bd791fd83ebb118a" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
-          echo "5d47aab26c397db996b8df10fc0485e6c1adaff0aecff0c80f11bf15b3742023  lib/arm64-v8a/libatlas.so" | sha256sum -c -
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/45a583af50e2173395f62b48bd791fd83ebb118a" --jq .content | base64 -d > lib/x86_64/libatlas.so
-          echo "545e14984047af9b395a2f1ea083a44f844603417baa76bf4d35cb6e8bad9763  lib/x86_64/libatlas.so" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/7e07e6e015fa7c763d2dcef4e424bac84135b410" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
+          echo "c4ed5127efe06078c2f7fa19c2f01d1c6ff2f97723240278c46453efe4a6438e  lib/arm64-v8a/libatlas.so" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/54be32247db212e478b55bcbcaffce0371b5017e" --jq .content | base64 -d > lib/x86_64/libatlas.so
+          echo "80acee452d60e5b984d4d8e82ac18e92b7bdb9155d31d7892affc12f003f0956  lib/x86_64/libatlas.so" | sha256sum -c -
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
           aapt package -f -M packaging/AndroidManifest.xml -I "$ANDROID_HOME/platforms/android-35/android.jar" -S packaging/res -A assets -F unsigned.apk
           zip -q -r unsigned.apk lib

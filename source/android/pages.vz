@@ -1,3 +1,4 @@
+import "typography.vz"
 var page:i32=0
 var selected:i32=1
 var previous:i32=0
@@ -44,7 +45,7 @@ var word:[u8;40]=[0;40]
 var letters:i32=0
 var field:i32=0
 var entry:i32=0
-var editing:bool=false
+
 var grid:*u8="QWERTYUIOPASDFGHJKLZXCVBNM"
 fn heading(title:*u8,y:i32) {
   text(title,18,y+35,26,black,2)
@@ -52,7 +53,7 @@ fn heading(title:*u8,y:i32) {
 fn note(sql:*u8,y:i32) -> i32 {
   let c=query(sql)
   var h:i32=0
-  if step(c) { h=paragraph(col(c,0),21,y,348,15,black) }
+  if step(c) { h=paragraph(decorate(col(c,0)),21,y,348,15,black) }
   close_cursor(c)
   return y+h+18
 }
@@ -136,7 +137,7 @@ fn detail() {
       restore_canvas()
     }
     y+=200
-    y+=paragraph(col(c,0),20,y,350,24,pine)+12
+    y+=paragraph(decorate(col(c,0)),20,y,350,24,pine)+12
     if selected<=15 {
       pill(51,"Use class in planner",16,y,186,amber,black)
       y+=50
@@ -157,7 +158,7 @@ fn detail() {
       }
       unutf(section,s)
     }
-    y+=paragraph(col(c,1),20,y,350,16,black)
+    y+=paragraph(guide_body(c),20,y,350,16,black)
   }
   close_cursor(c)
   extent=y+102+scroll_y
@@ -269,8 +270,8 @@ fn render() {
   if page==3 { planner() }
   if page==4 { detail() }
   if page==5 { keypad() }
-  rect(0,height-66,width,68,0,pine)
-  target(99,0,height-66,width,66)
+  rect(0,height-66,width,130,0,pine)
+  target(99,0,height-66,width,130)
   var i:i32=0
   while i<4 {
     var title:*u8="Home"
