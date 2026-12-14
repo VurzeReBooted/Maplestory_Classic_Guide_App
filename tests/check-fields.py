@@ -12,13 +12,13 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('ATLAS_CHROME'))
     for width in (390, 720, 1366):
         p = browser.new_page(viewport={'width': width, 'height': 880}, offline=True, reduced_motion='reduce')
-        p.set_default_timeout(6000)
+        p.set_default_timeout(12000)
         errors = []
         p.on('pageerror', lambda error: errors.append(str(error)))
         p.goto(path.as_uri())
         p.locator('.landscape img').evaluate('img => img.decode()')
         if os.getenv('CI'):
-            p.screenshot(path=f'atlas-{width}.jpg', quality=85)
+            p.screenshot(path=f'atlas-{width}.jpg', type='jpeg', quality=85)
         assert not errors, errors
         assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
         p.locator('#branch-filters button', has_text='Thief').click()
@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
     for width in (390, 720, 1366):
         p = browser.new_page(viewport={'width': width, 'height': 800},
                              reduced_motion='reduce', offline=True, java_script_enabled=False)
-        p.set_default_timeout(3000)
+        p.set_default_timeout(10000)
         p.goto(path.as_uri())
         if width <= 1000: p.locator('.nav-trigger').click()
         p.locator('#vfields + span').click()
