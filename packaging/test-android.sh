@@ -14,12 +14,13 @@ tap 385 1680
 tap 875 480
 capture search
 tap 930 221
-tap 240 1010
+tap 240 875
 capture groups
 tap 220 387
 capture chairs
-tap 240 1190
+tap 240 1070
 capture chair-detail
+if cmp -s groups.png chairs.png || cmp -s chairs.png chair-detail.png; then echo "Group navigation stalled"; exit 1; fi
 tap 643 1680
 capture quests
 tap 925 1680

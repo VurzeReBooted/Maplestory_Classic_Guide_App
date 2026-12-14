@@ -91,14 +91,24 @@ jobs:
           name: windows
           path: Maple-Field-Atlas-${{ env.VERSION }}-Windows-x64.exe
   android:
-    if: contains(github.event.head_commit.message, '[android]') || startsWith(github.event.head_commit.message, '[release] ')
+    if: startsWith(github.event.head_commit.message, '[verify-apk] ') || contains(github.event.head_commit.message, '[android]') || startsWith(github.event.head_commit.message, '[release] ')
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Verify existing release without signing a new APK
+        if: startsWith(github.event.head_commit.message, '[verify-apk] ')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -p '*.apk' -p SHA256SUMS.txt
+          grep 'apk$' SHA256SUMS.txt | sha256sum -c -
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify Maple-*.apk
+          sudo chmod 666 /dev/kvm
       - name: Assemble and sign Android preview
+        if: "!startsWith(github.event.head_commit.message, '[verify-apk] ')"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
