@@ -61,7 +61,7 @@ fn fill_choices() {
   gtk_combo_box_set_active(build_choice,sqlite3_column_int(data,0))
   gtk_combo_box_set_active(stat_choice,sqlite3_column_int(data,1))
   gtk_spin_button_set_value(fields[14],sqlite3_column_int(data,2) as f64)
-  gtk_toggle_button_set_active(specials,sqlite3_column_int(data,3))
+  gtk_combo_box_set_active(specials,sqlite3_column_int(data,3))
   gtk_entry_set_text(run_name,col(data,4))
   gtk_spin_button_set_value(fields[10],sqlite3_column_double(data,6))
   let mob=sqlite3_column_int(data,5)
@@ -73,7 +73,7 @@ fn fill_choices() {
 fn save_options() {
   let mob=gtk_combo_box_get_active(mob_choice)
   if mob<0 || mob>=150 { atlas_error("Select a training monster.") }
-  write_sql(sqlite3_mprintf("update profiles set build=%d,spare=%d,aprate=%d,special=%d,runname=%Q,mob=%d,mins=%.2f where id=%d",gtk_combo_box_get_active(build_choice),gtk_combo_box_get_active(stat_choice),value(14),gtk_toggle_button_get_active(specials),gtk_entry_get_text(run_name),monsters[mob],gtk_spin_button_get_value(fields[10]),person))
+  write_sql(sqlite3_mprintf("update profiles set build=%d,spare=%d,aprate=%d,special=%d,runname=%Q,mob=%d,mins=%.2f where id=%d",gtk_combo_box_get_active(build_choice),gtk_combo_box_get_active(stat_choice),value(14),gtk_combo_box_get_active(specials),gtk_entry_get_text(run_name),monsters[mob],gtk_spin_button_get_value(fields[10]),person))
   execute("insert or replace into budgets select id,tier,sp from me; commit")
 }
 fn apply_goals(suggest:bool) {
@@ -109,9 +109,11 @@ fn option_controls(panel:*u8) {
   pack(line,stat_choice,0)
   signal(stat_choice,"changed",save_profile as *u8,0)
   spin(line,14,"AP per level",0,99)
-  specials=gtk_check_button_new_with_label("Suggest event, citizenship and crafting quests")
+  specials=gtk_combo_box_text_new()
+  gtk_combo_box_text_append_text(specials,"Standard quest suggestions")
+  gtk_combo_box_text_append_text(specials,"Include event, citizenship and crafting quests")
   pack(panel,specials,0)
-  signal(specials,"toggled",save_profile as *u8,0)
+  signal(specials,"changed",save_profile as *u8,0)
 }
 fn training_options(panel:*u8) {
   let line=row(panel)

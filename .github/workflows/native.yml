@@ -17,7 +17,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/98292605768cda078932cefb2d684890e781e94a" --jq .content | base64 -d > maple-field-atlas
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/55ea9ea036e633ace93c7f998a7358a14111411f" --jq .content | base64 -d > maple-field-atlas
           cat data/atlas.xz.* | xz -dc > atlas.db
           sha256sum -c SHA256SUMS
           chmod 755 maple-field-atlas

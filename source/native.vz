@@ -89,9 +89,6 @@ extern fn gtk_button_new() -> *u8
 extern fn gdk_screen_get_default() -> *u8
 extern fn gtk_style_context_add_provider_for_screen(screen:*u8,provider:*u8,priority:i32)
 extern fn gtk_widget_set_name(w:*u8,name:*u8)
-extern fn gtk_check_button_new_with_label(s:*u8) -> *u8
-extern fn gtk_toggle_button_get_active(w:*u8) -> i32
-extern fn gtk_toggle_button_set_active(w:*u8,x:i32)
 extern fn gtk_spin_button_set_digits(w:*u8,digits:i32)
 extern fn gtk_spin_button_get_value(w:*u8) -> f64
 extern fn sqlite3_column_double(st:*u8,n:i32) -> f64
