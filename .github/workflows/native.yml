@@ -25,7 +25,7 @@ jobs:
       - name: Exercise native controls
         run: |
           ./maple-field-atlas --check
-          G_DEBUG=fatal-warnings xvfb-run -a ./maple-field-atlas --smoke
+          NO_AT_BRIDGE=1 G_DEBUG=fatal-warnings xvfb-run -a ./maple-field-atlas --smoke
           xvfb-run -a bash -ec 'export XDG_DATA_HOME=$(mktemp -d); ./maple-field-atlas & app=$!; sleep 3; kill -0 "$app"; if command -v import; then import -window root preview.jpg; fi; kill "$app"'
       - uses: actions/upload-artifact@v4
         with:
