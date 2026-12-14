@@ -1,0 +1,35 @@
+// Run on an isolated in-memory profile store during native UI checks.
+var frame:i32=0
+fn capture(win:*u8) -> i32 {
+  let width=gtk_widget_get_allocated_width(win)
+  let height=gtk_widget_get_allocated_height(win)
+  let im=gdk_pixbuf_get_from_window(gtk_widget_get_window(win),0,0,width,height)
+  let path=sqlite3_mprintf("native-%d.jpg",frame)
+  if im==null || gdk_pixbuf_save(im,path,"jpeg",null,"quality","91",null)==0 { atlas_error("Capture failed.") }
+  g_object_unref(im)
+  sqlite3_free(path)
+  frame+=1
+  if frame==1 { navigate(null,1 as i64 as *u8) }
+  else if frame==2 { jump_record(7) }
+  else if frame==3 {
+    navigate(null,4 as i64 as *u8)
+    filter_jobs(null,2 as i64 as *u8)
+    gtk_window_resize(win,1040,760)
+  }
+  else { gtk_main_quit() return 0 }
+  return 1
+}
+fn gallery_checks() {
+  if gtk_notebook_get_current_page(book)!=4 { atlas_error("Home screen") }
+  filter_jobs(null,4 as i64 as *u8)
+  if gtk_widget_get_visible(advanced[1])!=0 || gtk_widget_get_visible(advanced[9])==0 { atlas_error("Thief filter") }
+  filter_jobs(null,null)
+  click_cover(null,7 as i64 as *u8)
+  if selected!=7 { atlas_error("Class card") }
+  gtk_entry_set_text(global_find,"Green Mushroom")
+  find_any(null,null)
+  if shown==0 { atlas_error("Global search") }
+  navigate(null,40 as i64 as *u8)
+  if selected!=1 { atlas_error("Resume job") }
+  puts("PASS: home, family filters, illustrated class navigation, search and profile shortcut")
+}

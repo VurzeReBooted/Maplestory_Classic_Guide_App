@@ -99,3 +99,44 @@ extern fn gtk_widget_grab_focus(w:*u8)
 extern fn gtk_widget_get_toplevel(w:*u8) -> *u8
 extern fn gtk_message_dialog_new(parent:*u8, flags:i32, kind:i32, buttons:i32, fmt:*u8, ...) -> *u8
 extern fn gtk_dialog_run(w:*u8) -> i32
+extern fn gtk_notebook_set_show_tabs(w:*u8,visible:i32)
+extern fn gtk_notebook_set_show_border(w:*u8,visible:i32)
+extern fn gtk_notebook_get_current_page(w:*u8) -> i32
+extern fn gtk_style_context_remove_class(ctx:*u8,name:*u8)
+extern fn gtk_box_set_homogeneous(w:*u8,uniform:i32)
+extern fn gtk_widget_set_halign(w:*u8,align:i32)
+extern fn gtk_widget_set_valign(w:*u8,align:i32)
+extern fn gtk_widget_set_tooltip_text(w:*u8,text:*u8)
+extern fn gtk_widget_get_allocated_width(w:*u8) -> i32
+extern fn gtk_widget_get_allocated_height(w:*u8) -> i32
+extern fn gtk_widget_get_window(w:*u8) -> *u8
+extern fn gtk_overlay_new() -> *u8
+extern fn gtk_overlay_add_overlay(w:*u8,item:*u8)
+extern fn gtk_drawing_area_new() -> *u8
+extern fn gdk_pixbuf_new_from_file(path:*u8,err:*u8) -> *u8
+extern fn gdk_cairo_set_source_pixbuf(cr:*u8,im:*u8,x:f64,y:f64)
+extern fn gdk_pixbuf_get_from_window(win:*u8,x:i32,y:i32,width:i32,height:i32) -> *u8
+extern fn gdk_pixbuf_save(im:*u8,path:*u8,kind:*u8,err:*u8,...) -> i32
+extern fn g_timeout_add(interval:i32,cb:*u8,data:*u8) -> i32
+extern fn g_object_ref(w:*u8) -> *u8
+extern fn cairo_save(cr:*u8)
+extern fn cairo_restore(cr:*u8)
+extern fn cairo_arc(cr:*u8,x:f64,y:f64,r:f64,a:f64,b:f64)
+extern fn cairo_line_to(cr:*u8,x:f64,y:f64)
+extern fn cairo_move_to(cr:*u8,x:f64,y:f64)
+extern fn cairo_set_line_width(cr:*u8,width:f64)
+extern fn cairo_set_line_join(cr:*u8,join:i32)
+extern fn cairo_stroke(cr:*u8)
+extern fn cairo_fill(cr:*u8)
+extern fn cairo_clip(cr:*u8)
+extern fn cairo_close_path(cr:*u8)
+extern fn cairo_scale(cr:*u8,x:f64,y:f64)
+extern fn cairo_translate(cr:*u8,x:f64,y:f64)
+extern fn cairo_set_source_rgb(cr:*u8,r:f64,g:f64,b:f64)
+extern fn cairo_set_source(cr:*u8,pattern:*u8)
+extern fn cairo_paint(cr:*u8)
+extern fn cairo_pattern_create_linear(x:f64,y:f64,u:f64,v:f64) -> *u8
+extern fn cairo_pattern_add_color_stop_rgba(p:*u8,at:f64,r:f64,g:f64,b:f64,a:f64)
+extern fn cairo_pattern_destroy(p:*u8)
+extern fn gtk_widget_get_visible(w:*u8) -> i32
+extern fn gtk_window_resize(w:*u8,width:i32,height:i32)

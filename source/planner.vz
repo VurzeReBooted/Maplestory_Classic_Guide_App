@@ -28,6 +28,7 @@ fn sp_report() {
   summary(steps,"select coalesce(group_concat(printf('%s   %d → %d     Spend %d now, %d later',name,base,goal,spend,cost-spend),char(10)),'Raise a goal above its learned rank to plan your next points.') from skill_plan")
 }
 fn report() {
+  update_dashboard()
   summary(totals,"select printf('%s   •   Lv %d   •   %d quests completed',class,lv,(select count(*) from progress where pid=me.id and state=2)) from me")
   summary(comparison,"with pair as (select m.*,coalesce(a.title,'Choose an item') as old,coalesce(b.title,'Choose an item') as new from ap_plan m left join atlas.records a on a.section='Items' and a.code=m.worn left join atlas.records b on b.section='Items' and b.code=m.target), diff as (select stat,sum(case when code=target then amount else 0 end)-sum(case when code=worn then amount else 0 end) as delta from atlas.bonuses,pair where code in (worn,target) and stat<>'Attack speed code' group by stat) select 'Current    '||old||'    '||coalesce((select stats from atlas.gear where code=worn),'')||char(10)||'Target      '||new||'    '||coalesce((select stats from atlas.gear where code=target),'')||char(10)||case when worn*target>0 then 'Change    '||coalesce((select group_concat(printf('%s %+d',stat,delta),'   ·   ') from diff),'No comparable bonuses') else 'Select gear under Items to compare base bonuses.' end||char(10)||char(10)||case when not eligible then 'Target is restricted to another class.' else printf('%d AP available through Lv %d. Target needs +%d STR, +%d DEX, +%d INT, +%d LUK.',budget,max(lv,goal),ds,dd,di,dl)||char(10)||case when minlv>max(lv,goal) then printf('Requires Lv %d. ',minlv) else '' end||case when budget<ds+dd+di+dl then printf('%d more AP needed.',ds+dd+di+dl-budget) else printf('After requirements, put the remaining %d into %s.',budget-ds-dd-di-dl,case spare when 2 then 'INT' when 3 then 'LUK' when 1 then 'DEX' else 'STR' end) end end from pair")
   summary(training,"select printf('%d EXP after quest rewards. ',xp)||case when effective>0 then printf('%d kills. ',(xp+effective-1)/effective) else '' end||case when gain>0 and mins>0 then printf('%d EXP/hour   ·   %d minutes left   ·   %d mesos/hour',rate,cast(xp*mins/gain as int)+(xp*mins/gain>cast(xp*mins/gain as int)),expenses) else 'Enter a timed run to see your estimate.' end||char(10)||char(10)||coalesce((select group_concat(printf('%s    %d EXP/hour     %d mesos/hour',coalesce(nullif(title,''),'Training'),rate,cost),char(10)) from (select * from runs where pid=(select id from me) order by id desc limit 12)),'Save a run to start your training history.') from pace")
@@ -146,6 +147,7 @@ fn open_group(w:*u8,arg:*u8) {
 }
 fn save_page(w:*u8,page:*u8,index:i32,data:*u8) {
   if busy { return }
+  highlight(index)
   if index==0 && gtk_combo_box_get_active(section)==2 { offset=0 refresh() }
   report()
 }
@@ -165,17 +167,26 @@ fn spin(line:*u8,i:i32,title:*u8,low:i32,high:i32) {
 fn page_box(title:*u8) -> *u8 {
   let panel=box(1,14)
   gtk_container_set_border_width(panel,22)
+  pack(panel,caption(title,"page-title"),0)
   tab(scroll(panel),title)
   return panel
 }
+fn sheet(parent:*u8,title:*u8) -> *u8 {
+  let card=box(1,12)
+  style(card,"sheet")
+  if title[0]!=0 { pack(card,caption(title,"section-title"),0) }
+  pack(parent,card,0)
+  return card
+}
 fn planner_ui() {
-  let panel=page_box("Character & gear")
+  let profile_page=page_box("Character & gear")
+  var panel=sheet(profile_page,"")
   let top=row(panel)
   profiles=gtk_combo_box_text_new()
   pack(top,profiles,1)
   signal(profiles,"changed",switch_person as *u8,0)
   action(top,"New character",switch_person as *u8,0)
-  action(top,"Remove character",forget_person as *u8,0)
+  style(action(top,"Remove character",forget_person as *u8,0),"remove")
   totals=label("")
   pack(panel,totals,0)
   let line=row(panel)
@@ -199,6 +210,7 @@ fn planner_ui() {
   pack(route,pref,1)
   action(route,"Suggested quests",open_group as *u8,2)
   action(route,"Active quests",open_group as *u8,3)
+  panel=sheet(profile_page,"Ability points & equipment")
   let points=row(panel)
   spin(points,0,"Level",1,200)
   spin(points,6,"Plan to level",1,200)
@@ -211,10 +223,11 @@ fn planner_ui() {
   spin(attrs,4,"LUK",0,9999)
   action(row(panel),"Browse equipment",open_group as *u8,12)
   comparison=label("")
+  style(comparison,"report")
   pack(panel,comparison,0)
   pack(panel,label("Check class, level and availability in game. Comparison treats unlisted bonuses as zero and excludes attack speed codes."),0)
-  import_ui(panel)
-  skills_panel=page_box("Skill points")
+  import_ui(sheet(profile_page,"Backups"))
+  skills_panel=sheet(page_box("Skill points"),"")
   pack(skills_panel,label("Set learned ranks and goals for each tier. Suggest replaces this tier’s goals and order using the selected build. Learned ranks stay intact."),0)
   let options=row(skills_panel)
   tier_choice=gtk_combo_box_text_new()
@@ -224,8 +237,9 @@ fn planner_ui() {
   action(options,"Clear goals",change_goals as *u8,0)
   spin(row(skills_panel),7,"Available SP",0,999)
   steps=label("")
+  style(steps,"report")
   pack(skills_panel,steps,0)
-  let xp=page_box("Training")
+  let xp=sheet(page_box("Training log"),"")
   pack(xp,label("Enter a timed sample including travel and restocking. Only subtract quest rewards outside that sample."),0)
   training_options(xp)
   let a=row(xp)
@@ -239,6 +253,7 @@ fn planner_ui() {
   spin(b,13,"Mesos spent",0,2000000000)
   action(row(xp),"Save run",log_run as *u8,0)
   training=label("")
+  style(training,"report")
   pack(xp,training,0)
   let runs_bar=row(xp)
   history=gtk_combo_box_text_new()

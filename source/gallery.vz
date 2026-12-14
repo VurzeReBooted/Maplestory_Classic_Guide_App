@@ -1,0 +1,260 @@
+import "illustrations.vz"
+var shortcuts:[*u8;3]=[null;3]
+var avatar:*u8=null
+var global_find:*u8=null
+var sidebar:*u8=null
+var rails:[*u8;32]=[null;32]
+var filters:[*u8;5]=[null;5]
+var advanced:[*u8;10]=[null;10]
+var second_row:*u8=null
+var gallery:*u8=null
+var compact:bool=false
+fn style(w:*u8,name:*u8) {
+  gtk_style_context_add_class(gtk_widget_get_style_context(w),name)
+}
+fn mark(w:*u8,on:bool) {
+  let ctx=gtk_widget_get_style_context(w)
+  if on { gtk_style_context_add_class(ctx,"current") }
+  else { gtk_style_context_remove_class(ctx,"current") }
+}
+fn caption(s:*u8,cls:*u8) -> *u8 {
+  let w=gtk_label_new(s)
+  gtk_label_set_xalign(w,0.0 as f32)
+  style(w,cls)
+  return w
+}
+fn clipped(s:*u8,cls:*u8) -> *u8 {
+  let w=caption(s,cls)
+  gtk_label_set_ellipsize(w,3)
+  gtk_label_set_max_width_chars(w,18)
+  return w
+}
+fn panel_link(parent:*u8,child:*u8,cls:*u8,cb:*u8,key:i32,stretch:i32) -> *u8 {
+  let b=gtk_button_new()
+  style(b,cls)
+  gtk_container_add(b,child)
+  signal(b,"clicked",cb,key)
+  pack(parent,b,stretch)
+  return b
+}
+fn update_dashboard() {
+  if avatar==null { return }
+  summary(avatar,"select coalesce(nullif(name,''),'Adventurer')||'   ·   Lv '||lv from me")
+  summary(shortcuts[0],"select class||'   ·   Lv '||lv from me")
+  summary(shortcuts[1],"select coalesce((select r.title from route q join atlas.records r on r.section='Quests' and r.code=q.code where q.gate='Suggested' and q.state<>2 order by q.score,r.id limit 1),'Browse the journal')")
+  summary(shortcuts[2],"select coalesce((select printf('%,d EXP / hour',rate) from runs where pid=(select id from me) order by id desc limit 1),'Time your first run')")
+}
+fn highlight(page:i32) {
+  var active=page
+  if page==0 {
+    let cat=gtk_combo_box_get_active(section)
+    active=cat+10
+    if cat>=2 && cat<=4 { active=26 }
+  }
+  var i:i32=0
+  while i<32 {
+    if rails[i]!=null { mark(rails[i],active==i) }
+    i+=1
+  }
+}
+fn jump_record(id:i32) {
+  open_group(null,null)
+  read_record(id)
+  highlight(0)
+}
+fn click_cover(w:*u8,arg:*u8) { jump_record(arg as i64 as i32) }
+fn navigate(w:*u8,arg:*u8) {
+  let key=arg as i64 as i32
+  if key==40 {
+    jump_record(number("select r.id from atlas.records r join me on r.code=me.job where r.section='Class guides'"))
+  } else if key==41 {
+    open_group(null,2 as i64 as *u8)
+    if shown==0 { open_group(null,16 as i64 as *u8) }
+  } else if key>=10 { open_group(null,(key-10) as i64 as *u8) }
+  else {
+    gtk_notebook_set_current_page(book,key)
+    if key==4 { gtk_adjustment_set_value(gtk_scrolled_window_get_vadjustment(gallery),0.0) }
+  }
+  highlight(gtk_notebook_get_current_page(book))
+}
+fn find_any(w:*u8,arg:*u8) {
+  busy=true
+  gtk_combo_box_set_active(section,1)
+  gtk_entry_set_text(search,gtk_entry_get_text(global_find))
+  busy=false
+  offset=0
+  refresh()
+  gtk_notebook_set_current_page(book,0)
+  highlight(0)
+}
+fn rail_item(col:*u8,title:*u8,icon:i32,key:i32) {
+  let line=box(0,12)
+  pack(line,sign(icon,20),0)
+  pack(line,caption(title,"rail-text"),1)
+  rails[key]=panel_link(col,line,"rail-item",navigate as *u8,key,0)
+}
+fn toggle_rail(w:*u8,arg:*u8) {
+  compact=!compact
+  if compact { gtk_widget_hide(sidebar) } else { gtk_widget_show_all(sidebar) }
+}
+fn shell(win:*u8) {
+  let root=box(0,0)
+  gtk_container_add(win,root)
+  let side=box(1,3)
+  style(side,"rail")
+  sidebar=scroll(side)
+  style(sidebar,"side-pane")
+  gtk_widget_set_size_request(sidebar,222,-1)
+  pack(root,sidebar,0)
+  let logo=box(0,9)
+  pack(logo,sign(0,34),0)
+  let word=box(1,2)
+  pack(word,caption("Maple Field Atlas","wordmark"),0)
+  pack(word,caption("C L A S S I C   W O R L D","small-brand"),0)
+  pack(logo,word,0)
+  panel_link(side,logo,"brand",navigate as *u8,4,0)
+  pack(side,caption("ADVENTURE","group"),0)
+  rail_item(side,"Class guides",1,4)
+  rail_item(side,"Character & gear",2,1)
+  rail_item(side,"Skill points",3,2)
+  rail_item(side,"Training log",4,3)
+  rail_item(side,"Quest journal",5,26)
+  pack(side,caption("EXPLORE","group"),0)
+  rail_item(side,"Bestiary",6,15)
+  rail_item(side,"Hunting grounds",7,20)
+  rail_item(side,"World maps",7,23)
+  rail_item(side,"NPC directory",2,24)
+  pack(side,caption("LOOT & REFERENCE","group"),0)
+  rail_item(side,"Item catalog",8,22)
+  rail_item(side,"Drop evidence",9,19)
+  rail_item(side,"All records",1,11)
+  pack(side,caption("R23    /    OFFLINE","foot"),0)
+  let main_col=box(1,0)
+  pack(root,main_col,1)
+  let bar=box(0,12)
+  style(bar,"toolbar")
+  pack(main_col,bar,0)
+  let toggle=action(bar,"☰",toggle_rail as *u8,0)
+  style(toggle,"quiet")
+  gtk_widget_set_tooltip_text(toggle,"Toggle navigation")
+  let input=box(0,7)
+  style(input,"search-box")
+  pack(input,sign(20,19),0)
+  global_find=gtk_entry_new()
+  gtk_entry_set_placeholder_text(global_find,"Search jobs, monsters, items, quests…")
+  signal(global_find,"activate",find_any as *u8,0)
+  pack(input,global_find,1)
+  style(action(input,"Search",find_any as *u8,0),"find")
+  pack(bar,input,1)
+  let identity=box(0,9)
+  avatar=clipped("Adventurer","identity")
+  pack(identity,sign(22,20),0)
+  pack(identity,avatar,1)
+  panel_link(bar,identity,"quiet",navigate as *u8,1,0)
+  gtk_notebook_set_show_tabs(book,0)
+  gtk_notebook_set_show_border(book,0)
+  pack(main_col,book,1)
+}
+fn hero(parent:*u8) {
+  let layer=gtk_overlay_new()
+  gtk_container_add(layer,artwork(0,224))
+  let copy=box(1,8)
+  gtk_widget_set_halign(copy,1)
+  gtk_widget_set_valign(copy,3)
+  style(copy,"hero-copy")
+  pack(copy,caption("MAPLESTORY   /   CLASSIC WORLD","edition"),0)
+  pack(copy,caption("Choose your path","headline"),0)
+  pack(copy,caption("Explore all 15 jobs, from your first skill to level 100.","intro"),0)
+  let cta=action(row(copy),"Plan a character     →",navigate as *u8,1)
+  style(cta,"gold")
+  gtk_overlay_add_overlay(layer,copy)
+  pack(parent,layer,0)
+}
+fn shortcut(line:*u8,idx:i32,title:*u8,icon:i32,key:i32) {
+  let card=box(0,10)
+  pack(card,sign(icon,23),0)
+  let copy=box(1,3)
+  pack(copy,caption(title,"eyebrow"),0)
+  shortcuts[idx]=clipped("","summary")
+  pack(copy,shortcuts[idx],1)
+  pack(card,copy,1)
+  pack(card,caption("›","arrow"),0)
+  panel_link(line,card,"shortcut",navigate as *u8,key,1)
+}
+fn cover(line:*u8,id:i32,title:*u8,subtitle:*u8,start:bool) -> *u8 {
+  let column=box(1,0)
+  var h:i32=108
+  if start { h=139 }
+  pack(column,artwork(id,h),0)
+  let desc=box(1,3)
+  style(desc,"cover-copy")
+  pack(desc,clipped(title,"cover-name"),0)
+  pack(desc,clipped(subtitle,"location"),0)
+  pack(column,desc,0)
+  let b=panel_link(line,column,"cover",click_cover as *u8,id,1)
+  gtk_widget_set_tooltip_text(b,title)
+  return b
+}
+fn filter_jobs(w:*u8,arg:*u8) {
+  let key=arg as i64 as i32
+  var n:i32=0
+  while n<5 { mark(filters[n],n==key) n+=1 }
+  if key==0 { gtk_widget_show_all(second_row) }
+  n=0
+  while n<10 {
+    var group:i32=1
+    if n>=3 { group=2 }
+    if n>=6 { group=3 }
+    if n>=8 { group=4 }
+    if key==0 || key==group { gtk_widget_show_all(advanced[n]) }
+    else { gtk_widget_hide(advanced[n]) }
+    n+=1
+  }
+}
+fn strip(parent:*u8) -> *u8 {
+  let line=box(0,14)
+  gtk_box_set_homogeneous(line,1)
+  pack(parent,line,0)
+  return line
+}
+fn gallery_ui() {
+  let content=box(1,16)
+  style(content,"gallery")
+  gallery=scroll(content)
+  tab(gallery,"Home")
+  hero(content)
+  let links=strip(content)
+  shortcut(links,0,"JOB GUIDE",21,40)
+  shortcut(links,1,"NEXT QUEST",25,41)
+  shortcut(links,2,"TRAINING LOG",24,3)
+  pack(content,caption("Starting paths","section-title"),0)
+  let starters=strip(content)
+  cover(starters,1,"Beginner","Maple Island",true)
+  cover(starters,2,"Warrior","Perion",true)
+  cover(starters,6,"Magician","Ellinia",true)
+  cover(starters,10,"Bowman","Henesys",true)
+  cover(starters,13,"Thief","Kerning City",true)
+  let filter=row(content)
+  pack(filter,caption("Second jobs","section-title"),0)
+  pack(filter,caption("LV 30","badge"),0)
+  filters[0]=action(filter,"All",filter_jobs as *u8,0)
+  filters[1]=action(filter,"Warrior",filter_jobs as *u8,1)
+  filters[2]=action(filter,"Magician",filter_jobs as *u8,2)
+  filters[3]=action(filter,"Bowman",filter_jobs as *u8,3)
+  filters[4]=action(filter,"Thief",filter_jobs as *u8,4)
+  var i:i32=0
+  while i<5 { style(filters[i],"chip") i+=1 }
+  let first=strip(content)
+  second_row=strip(content)
+  advanced[0]=cover(first,3,"Fighter","Warrior",false)
+  advanced[1]=cover(first,4,"Page","Warrior",false)
+  advanced[2]=cover(first,5,"Spearman","Warrior",false)
+  advanced[3]=cover(first,7,"Ice / Lightning","Magician",false)
+  advanced[4]=cover(first,8,"Fire / Poison","Magician",false)
+  advanced[5]=cover(second_row,9,"Cleric","Magician",false)
+  advanced[6]=cover(second_row,11,"Hunter","Bowman",false)
+  advanced[7]=cover(second_row,12,"Crossbowman","Bowman",false)
+  advanced[8]=cover(second_row,14,"Assassin","Thief",false)
+  advanced[9]=cover(second_row,15,"Bandit","Thief",false)
+  mark(filters[0],true)
+}
