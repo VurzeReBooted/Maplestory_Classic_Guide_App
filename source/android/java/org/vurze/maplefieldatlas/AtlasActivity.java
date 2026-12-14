@@ -16,7 +16,7 @@ import android.widget.TextView;
 
 /** Android shell only. Guide content and interaction are emitted by Vurze. */
 public final class AtlasActivity extends Activity {
-    private static final String GUIDE_URL = "file:///android_asset/Maple-Field-Atlas-R17.html";
+    private static final String GUIDE_URL = "file:///android_asset/Maple-Field-Atlas-R18.html";
 
     private static final class OfflineClient extends WebViewClient {
         @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
@@ -49,7 +49,8 @@ public final class AtlasActivity extends Activity {
         WebView view = new WebView(this);
         view.setBackgroundColor(Color.rgb(16, 24, 32));
         WebSettings s = view.getSettings();
-        s.setJavaScriptEnabled(false);
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setBlockNetworkLoads(true);

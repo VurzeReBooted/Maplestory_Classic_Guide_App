@@ -1,0 +1,60 @@
+<section class="view planner" id="view-planner">
+<h2 class="view-title">Character planner</h2>
+<p class="section-intro">Plan with your current stats. Changes stay on this device. Nothing connects to the game.</p>
+<noscript>Enable JavaScript for the planner. The reference guide still works without it.</noscript>
+<div class="profile-bar"><label>Active character<select id="profiles"></select></label>
+<button id="newChar">New character</button><button id="openGuide">Open job guide</button></div>
+<p id="saveState" role="status"></p>
+<details><summary>Backup and character management</summary>
+<p>Copy your backup before moving the HTML, changing browsers or updating. Restore adds a separate character.</p>
+<textarea id="transfer" rows="3" aria-label="Character backup" placeholder="Paste character backup here"></textarea>
+<button id="backup">Show backup</button><button id="restore">Restore a copy</button>
+<button id="remove">Remove character</button><p id="manageMsg" role="status"></p></details>
+<div class="formgrid">
+<label>Name<input id="pname" maxlength="40"></label><label>Job<select id="job"></select></label>
+<label>Level<input id="level" type="number" min="1" max="200"></label>
+<label>Build<select id="build"></select></label>
+</div>
+<p id="buildHint" role="status"></p><nav aria-label="Planner tools"><button data-tab="routePanel">Quest route</button><button data-tab="apPanel">AP &amp; gear</button><button data-tab="spPanel">Skill points</button><button data-tab="xpPanel">Leveling</button></nav>
+<section id="routePanel" class="toolbox">
+<h3>Your next quests</h3>
+<div class="formgrid"><label>Prefer a region<select id="region"></select></label>
+<label>Show<select id="qmode"><option value="ready">Suggested now</option><option value="blocked">Blocked or upcoming</option><option value="active">In progress</option><option value="done">Completed</option></select></label>
+<label>Quest name or ID<input type="search" id="qfind"></label></div>
+<label><input id="special" type="checkbox"> Include event, citizenship and crafting records in suggestions</label>
+<p id="qinfo"></p><div id="qrows"></div><button id="moreQ">Show more</button>
+</section>
+<section id="apPanel" class="toolbox" hidden>
+<h3>Equipment and ability points</h3>
+<p>Enter stats without the item being replaced. Include only bonuses you will keep. Select an upgrade to calculate the shortfall.</p>
+<div class="formgrid" id="stats"></div>
+<div class="formgrid">
+<label>Unspent AP<input id="ap" type="number" min="0" max="9999"></label>
+<label>Plan to level<input id="goal" type="number" min="1" max="200"></label>
+<label>AP per future level<input id="apRate" type="number" min="0" max="99"></label>
+<label>Spare points to<select id="primary"></select></label></div>
+<div class="formgrid" id="equipment"></div>
+<div id="apResult" aria-live="polite"></div><div id="compare"></div>
+<p>Catalog values only. Confirm class, character restrictions, scrolls, and availability in game. Attack speed is a code, not damage.</p>
+</section>
+<section id="spPanel" class="toolbox" hidden>
+<h3>Skill point order</h3>
+<p>Starter priorities are editable examples. Choose a job tier and enter your learned ranks. Set a goal for each skill you want. The planner adds prerequisites first, then spends the available budget in the order shown.</p>
+<div class="formgrid"><label>Job tier<select id="tier"></select></label>
+<label>Available SP for this tier<input id="sp" type="number" min="0" max="999"></label></div>
+<button id="suggest">Suggest priorities</button><button id="clearGoals">Clear goals</button>
+<div id="skillRows"></div><div id="spResult" aria-live="polite"></div></section>
+<section id="xpPanel" class="toolbox" hidden>
+<h3>Training calculator</h3>
+<p>Enter the EXP still needed for your goal. Use a timed run that includes looting, travel and restocking. Count quest EXP separately only if it was outside the sample.</p>
+<div class="formgrid">
+<label>EXP remaining<input id="remaining" type="number" min="0"></label>
+<label>EXP gained on run<input id="gain" type="number" min="0"></label>
+<label>Minutes played<input id="minutes" type="number" min="0" step="any"></label>
+<label>Quest EXP to subtract<input id="questXP" type="number" min="0"></label>
+<label>Monster<select id="mob"></select></label>
+<label>EXP per kill override<input id="perKill" type="number" min="0" placeholder="0 uses base EXP"></label>
+<label>Run name<input id="runName" maxlength="50"></label>
+<label>Mesos spent<input id="cost" type="number" min="0"></label></div>
+<div id="xpResult" aria-live="polite"></div><button id="logRun">Save run</button><div id="runs"></div>
+</section></section>

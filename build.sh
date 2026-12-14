@@ -14,4 +14,4 @@ else
 fi
 python3 tools/world.py
 "${compiler[@]}" build source/main.vz --clang --portable -o maple-field-atlas
-./maple-field-atlas --html > Maple-Field-Atlas-R17.html
+./maple-field-atlas --html > Maple-Field-Atlas-R18.html

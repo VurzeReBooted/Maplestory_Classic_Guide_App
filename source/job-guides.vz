@@ -1,6 +1,7 @@
 fn job_navigation(f: *u8) {
   out(f, "<p class=\"sidehead\">Choose a job</p><div class=\"job-nav\">")
   radio(f, "view", "v7", "All classes", true)
+  radio(f, "view", "vplan", "Character planner", false)
   out(f, "<div class=\"job-group nav-vbegin\">")
   radio(f, "view", "vbegin", "Beginner", false)
   out(f, "</div>")

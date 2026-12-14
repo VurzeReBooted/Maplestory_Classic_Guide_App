@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")"
-if [[ -x ./maple-field-atlas ]] && ./maple-field-atlas --html | grep -F 'R17 • Dec 9 patch' >/dev/null && ./maple-field-atlas --check-ui >/dev/null 2>&1; then
+if [[ -x ./maple-field-atlas ]] && ./maple-field-atlas --html | grep -F 'R18 • Dec 9 patch' >/dev/null && ./maple-field-atlas --check-ui >/dev/null 2>&1; then
     exec ./maple-field-atlas
 fi
-guide=Maple-Field-Atlas-R17.html
+guide=Maple-Field-Atlas-R18.html
 if [[ ! -f "$guide" ]]; then
     tmp=$(mktemp -- "${guide}.XXXXXX")
     trap 'rm -f -- "$tmp"' EXIT

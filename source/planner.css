@@ -1,0 +1,28 @@
+.workspace:has(#vplan:checked) .planner{display:block}
+.planner{max-width:1000px;overflow-wrap:anywhere}
+.planner [hidden]{display:none!important}
+.planner .profile-bar,.planner nav{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin:12px 0}
+.profile-bar label{flex:1;min-width:150px}
+.planner label{display:block;font-weight:600;font-size:14px}
+.planner input:not([type=checkbox]),.planner select,.planner textarea{display:block;width:100%;min-width:0;background:#fffdf6;border:1px solid #ac926b;border-radius:7px;color:#402d25;padding:9px;font:inherit;margin:4px 0}
+.planner input[type=checkbox]{accent-color:#316347}
+.planner button{font:600 14px system-ui;color:#fff6d9;background:#533425;border:1px solid #633d2c;border-radius:8px;cursor:pointer;padding:10px 13px;margin:3px 0}
+.planner button:hover,.planner button[aria-pressed=true]{background:#ffcf75;color:#412719}
+.planner :focus-visible{outline:3px solid #16765c;outline-offset:2px}
+.planner details{margin:8px 0;background:#fff8e8;border:1px solid var(--edge);border-radius:10px;padding:10px}
+.planner summary{cursor:pointer;font-weight:700}
+.planner .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px;margin:14px 0}
+.planner .toolbox{background:#fff8e8;border:1px solid #cbb189;border-radius:14px;padding:clamp(10px,2vw,22px)}
+.planner h3{font:700 24px Georgia,serif;color:#653720;margin:0 0 10px}
+.planner p{margin:6px 0 10px}.planner .result{padding:13px;border-radius:9px;background:#e1eed4;color:#214833;margin:10px 0}
+.planner .warn{background:#ffe4ba;color:#673312}
+.planner .row{padding:10px 0;border-top:1px solid #d6c5a4}
+.planner .row strong{display:block;font-size:16px}
+.planner .skill{display:grid;grid-template-columns:minmax(0,1fr) 72px 72px;align-items:center;gap:7px}
+.planner table{width:100%;table-layout:fixed;border-collapse:collapse}
+.planner td,.planner th{font-size:14px;padding:7px;vertical-align:top;text-align:left}
+.planner button+button{margin-left:5px}
+.planner nav button{margin:0;flex:auto}
+.planner #equipment{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.planner #remove{background:#813f2b;color:white}
+@media(max-width:530px){.planner .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.planner .skill{grid-template-columns:minmax(0,1fr) 54px 54px}.planner .skill input{padding:6px!important}.planner input,.planner select{font-size:16px!important}.planner td,.planner th{padding:4px;font-size:12px}}

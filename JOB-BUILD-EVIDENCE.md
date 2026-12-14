@@ -10,7 +10,7 @@ Player pages are entirely offline. These source references are for maintainers a
 - Thief: https://henesys.gg/guides/pro/low-dex-max-damage-sin-guide and https://sixpath.wiki/guides/thief-variants ; Bandit reset/no-reset https://msclassic.app/en/guides/classes/thief/bandit and https://ms-classic.com/guides/bandit-guide ; STR dagger https://mesolens.app/guides/classes/bandit-str/ .
 - Where multiple options are given, the choice depends on owned gear, training targets and reset costs. No data was imported from the MSCW Guidebook.
 
-## R17 route methodology
+## R18 route methodology
 
 The v3.0 snapshot in [World data](WORLD-DATA.md) provides skill prerequisites and caps, quest gates, contacts, NPC maps, objective types and client placements. The catalog entries provide weapon restrictions and attack figures. For each trial monster the guide selects the first placement with the largest recorded spawn count. This is a reproducible selection rule, not an EXP benchmark. The two choices per range, skill priorities, grouping suggestions and quest itineraries are editorial recommendations. Counts include shared early paths.
 

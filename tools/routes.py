@@ -110,7 +110,7 @@ def generate(root, tables, jobs, out, emit, describe):
         for key in dict.fromkeys(keys):
             out.append(f'  route_q{key}(f)')
     out.append('fn quest_journal(f: *u8) {')
-    out.append('  start_view(f,"journal","Quests by level","433 client records grouped by minimum level. Job, event, rotation and prerequisite restrictions still apply. Checkmarks are local to each list and reset on reload.")')
+    out.append('  start_view(f,"journal","Quests by level","433 client records grouped by minimum level. Job, event, rotation and prerequisite restrictions still apply. Checkmarks sync across lists for the active Planner character.")')
     groups=collections.defaultdict(list)
     for key,q in quests.items():
         lv=q.get('level_min',0)
@@ -150,7 +150,7 @@ def generate(root, tables, jobs, out, emit, describe):
                 equipment(sorted((k for k,v in weapons.items() if v[1]==kind),key=lambda k:weapons[k][0]))
                 emit('</details>')
             emit('</details>')
-        emit('<h3>Leveling and quest stops</h3><p>Open a level range, then a quest for objectives, contacts and rewards. Maps are trial routes from client placements. Compare EXP and potion costs before moving on. Checkmarks reset on reload and do not sync between lists.</p>')
+        emit('<h3>Leveling and quest stops</h3><p>Open a level range, then a quest for objectives, contacts and rewards. Maps are trial routes from client placements. Compare EXP and potion costs before moving on. Checkmarks follow the active Planner character.</p>')
         if not job:
             emit('<p>After level 9 these are mainland challenge options for permanent Beginners. Islanders can repeat the starter circuit and ignore mainland quests.</p>')
         pairs=[(2,5)]+early[family]+late.get(job,[])

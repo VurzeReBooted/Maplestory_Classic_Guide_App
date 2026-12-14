@@ -275,6 +275,8 @@ for job in jobs:
     emit('</ul>')
     output.append('    return\n  }')
 output.append('}')
+import planner
+planner.generate(root, tables, jobs, output, emit)
 from routes import generate
 generate(root, tables, jobs, output, emit, describe)
 (root / 'source/generated-world.vz').write_text('\n'.join(output)+'\n')
