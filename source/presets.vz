@@ -1,6 +1,8 @@
 // R20 build recommendations. IDs are checked against the packaged skill table.
 fn presets() {
-  execute("create temp table builds(job int,slot int,title text,primary key(job,slot)); create temp table picks(job int,slot int,position int,code int); create temp table monsters(code integer primary key,lv int,xp int)")
+  execute("create temp table builds(job int,slot int,title text,primary key(job,slot))")
+  execute("create temp table picks(job int,slot int,position int,code int)")
+  execute("create temp table monsters(code integer primary key,lv int,xp int)")
   execute("insert into builds values (0,0,'Island')")
   execute("insert into picks values (0,0,0,1000), (0,0,1,1001), (0,0,2,1002)")
   execute("insert into builds values (0,1,'Mainland')")

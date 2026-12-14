@@ -16,9 +16,7 @@ var selected:i32=0
 var offset:i32=0
 var shown:i32=0
 var first_id:i32=0
-fn setup_route() {
-  execute("create temp view route as select q.code,q.lv,q.region,coalesce(p.state,0) as state, case when m.special=0 and q.region in ('Event','Citizenship','Crafting') then 'Special quest' when m.job=0 and m.build=0 and q.region<>'Maple Island' then 'Mainland' when q.lv>m.lv then 'Reach level '||q.lv when exists(select 1 from atlas.gates g left join progress x on x.pid=m.id and x.code=g.prereq where g.code=q.code and coalesce(x.state,0)<>g.required) then 'Check prerequisite quests' when q.region in ('Warrior','Magician','Bowman','Thief') and q.region<>m.family then 'Different class' else 'Suggested' end as gate, abs(m.lv-q.lv) - (q.region=m.region)*500 - (p.state is 1)*1000 - (q.region=m.family and m.lv>=30)*100 + (q.region in ('Event','Crafting','Citizenship'))*5000 as score from atlas.quest q cross join me m left join progress p on p.pid=m.id and p.code=q.code")
-}
+
 fn display_art(st:*u8,n:i32) {
   gtk_image_clear(picture)
   let bytes=sqlite3_column_bytes(st,n)

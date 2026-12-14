@@ -1,4 +1,4 @@
-import "presets.vz"
+import "rules.vz"
 
 var build_choice:*u8=null
 var stat_choice:*u8=null
@@ -25,10 +25,7 @@ fn migrate(path:*u8,existing:bool) {
     execute("update profiles set tier=job,spare=case job/100 when 2 then 2 when 3 then 1 when 4 then 3 else 0 end,build=case when job=0 then 1 else 0 end")
     execute("pragma user_version=22; commit")
   }
-  presets()
-  execute("create temp view available as select j.code,j.name from atlas.jobs j join me m on j.code in (m.job,m.job/100*100,0) order by j.code desc")
-  execute("create temp view skill_list as select s.code,s.name,s.cap,coalesce(r.learned,0) learned,coalesce(r.goal,0) goal,coalesce(r.priority,1000) priority from atlas.skills s join me m on m.tier=s.job left join rank r on r.pid=m.id and r.code=s.code")
-  execute("create temp view recommended as select p.* from picks p join me m on p.job=m.tier and p.slot=case when m.job=m.tier then m.build when m.tier=400 and m.job=420 and m.build<2 then 1 else 0 end")
+  shared_rules()
 }
 fn choose_tier(code:i32) {
   write_sql(sqlite3_mprintf("update profiles set tier=%d,sp=coalesce((select points from budgets where pid=profiles.id and job=%d),0) where id=%d",code,code,person))

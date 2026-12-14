@@ -1,0 +1,24 @@
+// Shared offline rules for the GTK and Android clients.
+
+import "presets.vz"
+
+fn setup_plans() {
+  execute("create temp view ap_plan as select m.*,m.ap+m.aprate*max(0,m.goal-m.lv) as budget,coalesce(g.lv,0) as minlv,max(0,coalesce(g.str,0)-m.str) as ds,max(0,coalesce(g.dex,0)-m.dex) as dd,max(0,coalesce(g.intel,0)-m.intel) as di,max(0,coalesce(g.luk,0)-m.luk) as dl, (coalesce(g.req,'') not glob '*Warrior*' and coalesce(g.req,'') not glob '*Magician*' and coalesce(g.req,'') not glob '*Bowman*' and coalesce(g.req,'') not glob '*Thief*' and coalesce(g.req,'') not glob '*Beginner*' or instr(g.req,m.family)>0) as eligible from me m left join atlas.gear g on g.code=m.target")
+  // Order each prerequisite before its dependent. Defer any additional ranks
+  // in that prerequisite until its own turn in the requested priority order.
+  execute("create temp view skill_plan as with recursive want(code,goal,priority,depth) as (select code,goal,row_number() over(order by priority,code),0 from skill_list where goal>learned union all select n.prereq,n.rank,w.priority,w.depth+1 from want w join atlas.needs n on n.code=w.code where w.depth<16), requests as (select code,max(goal) goal,priority,max(depth) depth from want group by code,priority), plan as (select s.name,s.code,r.priority,r.depth,max(s.learned,coalesce(max(r.goal) over(partition by s.code order by r.priority rows between unbounded preceding and 1 preceding),0)) as base,r.goal,m.sp from requests r join skill_list s using(code) cross join me m), ordered as (select *,goal-base as cost,sum(goal-base) over(order by priority,depth desc,code) as used from plan where goal>base) select *,min(cost,max(0,sp-used+cost)) as spend from ordered order by priority,depth desc,code")
+  execute("create temp view pace as select me.*,coalesce(nullif(perkill,0),monsters.xp) as effective,max(remaining-questxp,0) as xp,round(60.0*gain/mins) as rate,round(60.0*cost/mins) as expenses from me join monsters on monsters.code=me.mob")
+}
+
+fn setup_route() {
+  execute("create temp view route as select q.code,q.lv,q.region,coalesce(p.state,0) as state, case when m.special=0 and q.region in ('Event','Citizenship','Crafting') then 'Special quest' when m.job=0 and m.build=0 and q.region<>'Maple Island' then 'Mainland' when q.lv>m.lv then 'Reach level '||q.lv when exists(select 1 from atlas.gates g left join progress x on x.pid=m.id and x.code=g.prereq where g.code=q.code and coalesce(x.state,0)<>g.required) then 'Check prerequisite quests' when q.region in ('Warrior','Magician','Bowman','Thief') and q.region<>m.family then 'Different class' else 'Suggested' end as gate, abs(m.lv-q.lv) - (q.region=m.region)*500 - (p.state is 1)*1000 - (q.region=m.family and m.lv>=30)*100 + (q.region in ('Event','Crafting','Citizenship'))*5000 as score from atlas.quest q cross join me m left join progress p on p.pid=m.id and p.code=q.code")
+}
+
+fn shared_rules() {
+  presets()
+  execute("create temp view available as select j.code,j.name from atlas.jobs j join me m on j.code in (m.job,m.job/100*100,0) order by j.code desc")
+  execute("create temp view skill_list as select s.code,s.name,s.cap,coalesce(r.learned,0) learned,coalesce(r.goal,0) goal,coalesce(r.priority,1000) priority from atlas.skills s join me m on m.tier=s.job left join rank r on r.pid=m.id and r.code=s.code")
+  execute("create temp view recommended as select p.* from picks p join me m on p.job=m.tier and p.slot=case when m.job=m.tier then m.build when m.tier=400 and m.job=420 and m.build<2 then 1 else 0 end")
+  setup_route()
+  setup_plans()
+}

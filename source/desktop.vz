@@ -66,8 +66,7 @@ fn open_atlas(test:bool) {
   execute("pragma busy_timeout=3000; create table if not exists profiles(id integer primary key,name text default 'Adventurer',job int default 0,lv int default 1,str int default 4,dex int default 4,intel int default 4,luk int default 4,ap int default 0,goal int default 10,sp int default 0,worn int default 0,target int default 0,remaining int default 0,gain int default 0,mins int default 10,questxp int default 0,perkill int default 0,cost int default 0,region text default ''); insert into profiles(id) select 1 where not exists(select 1 from profiles); create table if not exists active(id int primary key,pid int); insert or ignore into active values(1,1); create table if not exists progress(pid int,code int,state int,primary key(pid,code)); create table if not exists rank(pid int,code int,learned int,goal int,primary key(pid,code)); create table if not exists runs(id integer primary key,pid int,rate int,cost int); create temp view me as select p.*,j.family,j.name as class from profiles p join atlas.jobs j on p.job=j.code where p.id=(select pid from active where id=1);")
   migrate(path,existing)
   person=number("select id from me")
-  setup_route()
-  setup_plans()
+
 }
 fn signal(w:*u8,event:*u8,cb:*u8,arg:i32) {
   g_signal_connect_data(w,event,cb,arg as i64 as *u8,null,0)

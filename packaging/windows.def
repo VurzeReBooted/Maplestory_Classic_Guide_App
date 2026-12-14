@@ -3,7 +3,6 @@ IMPORTS
     ExitProcess="KERNEL32".ExitProcess
     GetCommandLineW="KERNEL32".GetCommandLineW
     GetModuleFileNameW="KERNEL32".GetModuleFileNameW
-    _fltused="msvcrt"._fltused
     cairo_arc="libcairo-2".cairo_arc
     cairo_clip="libcairo-2".cairo_clip
     cairo_close_path="libcairo-2".cairo_close_path

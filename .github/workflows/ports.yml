@@ -18,8 +18,8 @@ jobs:
         run: |
           set -eo pipefail
           mkdir -p Atlas/data
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/c8ba51b7f790b7bb20733e7a44412c3ac496b544" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
-          echo "860a9bb412d8c5ab29ac892a87ea2417f5c55a6f396556dcfa9b102aba29bd6b  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/6cfade47ac1853c6f78705f7600045c01f059d2a" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
+          echo "8755bb749bd3f556f30b2c23e84f6b22839812684c3d828bad46af90c2050abe  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
           cp data/canopy.jpg data/*.tsv Atlas/data/
           cp *.md Atlas/
       - uses: msys2/setup-msys2@v2
@@ -52,6 +52,9 @@ jobs:
           for lib in lib/gdk-pixbuf-2.0/2.10.0/loaders/*.dll; do if [[ -e $lib ]]; then deps "$lib"; fi; done
           ls -1 *.dll
           for f in libgtk-3-0.dll libgdk_pixbuf-2.0-0.dll libglib-2.0-0.dll; do objdump -p "$f" | grep -E 'gtk_init_check|gdk_pixbuf_new_from_file|g_file_test|g_mkdir_with_parents' || true; done
+          for f in lib*.dll; do objdump -p "$f" > "$f.exports"; done
+          while read -r sym dll; do if [[ -f $dll.dll.exports ]]; then grep -w "$sym" "$dll.dll.exports" >/dev/null || echo "Missing $sym from $dll"; fi; done < <(awk -F'"' 'NR>1 {gsub(/ |=/,"",$1); print $1,$2}' ../packaging/windows.def)
+          rm *.exports
           pacman -Q > runtime-packages.txt
       - name: Native desktop tests
         shell: pwsh
@@ -75,23 +78,3 @@ jobs:
         with:
           name: windows
           path: Maple-Field-Atlas-R24-Windows-x64.zip
-  android-toolchain:
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Android cross-linker and platform imports
-        run: |
-          sudo apt-get update -qq
-          apt-get download lld-19
-          dpkg-deb -x lld-19*.deb unpack
-          mkdir -p sdk
-          cp unpack/usr/lib/llvm-19/bin/lld sdk/
-          for arch in aarch64-linux-android x86_64-linux-android; do
-            mkdir sdk/$arch
-            cp "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/$arch/29/"{libandroid,libc,liblog,libm}.so sdk/$arch/
-          done
-          sha256sum sdk/lld
-      - uses: actions/upload-artifact@v4
-        with:
-          name: android-linker
-          path: sdk
-          retention-days: 1

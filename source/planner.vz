@@ -12,13 +12,7 @@ var learned:[*u8;16]=[null;16]
 var targets:[*u8;16]=[null;16]
 var skill_ids:[i32;16]=[0;16]
 var skill_count:i32=0
-fn setup_plans() {
-  execute("create temp view ap_plan as select m.*,m.ap+m.aprate*max(0,m.goal-m.lv) as budget,coalesce(g.lv,0) as minlv,max(0,coalesce(g.str,0)-m.str) as ds,max(0,coalesce(g.dex,0)-m.dex) as dd,max(0,coalesce(g.intel,0)-m.intel) as di,max(0,coalesce(g.luk,0)-m.luk) as dl, (coalesce(g.req,'') not glob '*Warrior*' and coalesce(g.req,'') not glob '*Magician*' and coalesce(g.req,'') not glob '*Bowman*' and coalesce(g.req,'') not glob '*Thief*' and coalesce(g.req,'') not glob '*Beginner*' or instr(g.req,m.family)>0) as eligible from me m left join atlas.gear g on g.code=m.target")
-  // Order each prerequisite before its dependent. Defer any additional ranks
-  // in that prerequisite until its own turn in the requested priority order.
-  execute("create temp view skill_plan as with recursive want(code,goal,priority,depth) as (select code,goal,row_number() over(order by priority,code),0 from skill_list where goal>learned union all select n.prereq,n.rank,w.priority,w.depth+1 from want w join atlas.needs n on n.code=w.code where w.depth<16), requests as (select code,max(goal) goal,priority,max(depth) depth from want group by code,priority), plan as (select s.name,s.code,r.priority,r.depth,max(s.learned,coalesce(max(r.goal) over(partition by s.code order by r.priority rows between unbounded preceding and 1 preceding),0)) as base,r.goal,m.sp from requests r join skill_list s using(code) cross join me m), ordered as (select *,goal-base as cost,sum(goal-base) over(order by priority,depth desc,code) as used from plan where goal>base) select *,min(cost,max(0,sp-used+cost)) as spend from ordered order by priority,depth desc,code")
-  execute("create temp view pace as select me.*,coalesce(nullif(perkill,0),monsters.xp) as effective,max(remaining-questxp,0) as xp,round(60.0*gain/mins) as rate,round(60.0*cost/mins) as expenses from me join monsters on monsters.code=me.mob")
-}
+
 fn summary(w:*u8,sql:*u8) {
   let st=query(sql)
   if sqlite3_step(st)==100 { gtk_label_set_text(w,col(st,0)) } else { gtk_label_set_text(w,"") }
