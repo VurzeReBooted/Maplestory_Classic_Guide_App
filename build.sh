@@ -12,5 +12,6 @@ else
     echo "No Vurze compiler in $root. Set VURZE_PATH to your own Vurze checkout." >&2
     exit 1
 fi
+python3 tools/world.py
 "${compiler[@]}" build source/main.vz --clang --portable -o maple-field-atlas
-./maple-field-atlas --html > Maple-Field-Atlas-R14.html
+./maple-field-atlas --html > Maple-Field-Atlas-R15.html

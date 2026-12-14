@@ -18,13 +18,14 @@ cp "$work/pack/bestiary/14.png" "$work/pack/items/1472017.png"
 cp "$work/pack/characters/magician.png" "$work/pack/items/13.png"
 ./maple-field-atlas --html > "$work/default"
 ./maple-field-atlas --html-art "$work/pack" > "$work/personal"
-! grep -qF 'src="data:image/' "$work/default"
+[[ $(grep -oF 'data-snapshot=' "$work/default" | wc -l) -eq 3288 ]]
+[[ $(grep -oF 'data-snapshot=' "$work/personal" | wc -l) -eq 3286 ]]
 [[ $(grep -oF 'class="atlas-art atlas-local-portrait"' "$work/personal" | wc -l) -eq 5 ]]
-[[ $(grep -oF 'class="bestiary-sprite"' "$work/personal" | wc -l) -eq 1 ]]
+[[ $(grep -oF 'class="bestiary-sprite"' "$work/personal" | wc -l) -eq 135 ]]
 grep -qF "data-mob-art=\"13\" loading=\"lazy\" alt=\"\" src=\"data:image/png;base64,$png\"" "$work/personal"
 ! grep -qE 'data-mob-art="(14|21|99999999)"' "$work/personal"
 ! grep -qF 'onload=' "$work/personal"
 ! grep -qF "$work" "$work/personal"
 [[ $(grep -oF data-item-art "$work/personal" | wc -l) -eq 1 ]]
 grep -qF 'id="catalog-1472016"><summary><img class="item-sprite" data-item-art="1472016"' "$work/personal"
-echo 'PASS: local class and exact-ID PNGs, fallbacks, byte limit, and asset-free default'
+echo 'PASS: local class and exact-ID PNGs, fallbacks, byte limit, and bundled fallback'
