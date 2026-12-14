@@ -1,0 +1,35 @@
+import "../rules.vz"
+var sqlbuf:[u8;4096]=[0;4096]
+fn init_db() {
+  var dir:[u8;1024]=[0;1024]
+  snprintf(&dir[0],1024,"%s/atlas-r24.db",activity[4])
+  copy_asset("atlas.db",&dir[0])
+  snprintf(&sqlbuf[0],4096,"ATTACH DATABASE '%s' AS atlas",&dir[0])
+  snprintf(&dir[0],1024,"%s/profiles.sqlite",activity[4])
+  var a:[i64;2]=[0;2]
+  a[0]=string_utf(&dir[0]) as i64
+  db=keep(factory(cls("android/database/sqlite/SQLiteDatabase"),"openOrCreateDatabase","(Ljava/lang/String;Landroid/database/sqlite/SQLiteDatabase$CursorFactory;)Landroid/database/sqlite/SQLiteDatabase;",&a[0]))
+  if db==null { error("Cannot open profiles") }
+  execute(&sqlbuf[0])
+  execute("create table if not exists profiles(id integer primary key,name text default 'Adventurer',job int default 0,lv int default 1,str int default 4,dex int default 4,intel int default 4,luk int default 4,ap int default 0,goal int default 10,sp int default 0,worn int default 0,target int default 0,remaining int default 0,gain int default 0,mins real default 10,questxp int default 0,perkill int default 0,cost int default 0,region text default '',tier int default 0,build int default 0,spare int default 0,aprate int default 5,special int default 0,mob int default 2,runname text default '')")
+  execute("insert or ignore into profiles(id) values(1)")
+  execute("create table if not exists active(id int primary key,pid int)")
+  execute("insert or ignore into active values(1,1)")
+  execute("create table if not exists progress(pid int,code int,state int,primary key(pid,code))")
+  execute("create table if not exists rank(pid int,code int,learned int,goal int,priority int default 1000,primary key(pid,code))")
+  execute("create table if not exists runs(id integer primary key,pid int,rate int,cost int,title text)")
+  execute("create table if not exists budgets(pid int,job int,points int,primary key(pid,job))")
+  execute("create temp view me as select p.*,j.family,j.name as class from profiles p join atlas.jobs j on p.job=j.code where p.id=(select pid from active where id=1)")
+  shared_rules()
+  if scalar("select count(*) from atlas.records")!=4854 { error("Guide incomplete") }
+  snprintf(&dir[0],1024,"%s/canopy.jpg",activity[4])
+  copy_asset("canopy.jpg",&dir[0])
+  a[0]=string_utf(&dir[0]) as i64
+  photos[0]=keep(factory(bitmap,"decodeFile","(Ljava/lang/String;)Landroid/graphics/Bitmap;",&a[0]))
+  let c=query("select id,art from atlas.records where section='Class guides'")
+  while step(c) {
+    let id=num(c,0)
+    if id>=1 && id<=15 { photos[id]=keep(read_image(c,1)) }
+  }
+  close_cursor(c)
+}

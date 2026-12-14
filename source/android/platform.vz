@@ -1,0 +1,173 @@
+// Android NDK NativeActivity and JNI 1.6. Both supported ABIs use 64-bit slots.
+extern fn ANativeWindow_toSurface(e:*u8,w:*u8) -> *u8
+extern fn ALooper_forThread() -> *u8
+extern fn AInputQueue_attachLooper(q:*u8,l:*u8,id:i32,cb:*u8,data:*u8)
+extern fn AInputQueue_detachLooper(q:*u8)
+extern fn AInputQueue_getEvent(q:*u8,event:**u8) -> i32
+extern fn AInputQueue_preDispatchEvent(q:*u8,event:*u8) -> i32
+extern fn AInputQueue_finishEvent(q:*u8,event:*u8,handled:i32)
+extern fn AInputEvent_getType(event:*u8) -> i32
+extern fn AKeyEvent_getAction(event:*u8) -> i32
+extern fn AKeyEvent_getKeyCode(event:*u8) -> i32
+extern fn AMotionEvent_getAction(event:*u8) -> i32
+extern fn AMotionEvent_getX(event:*u8,n:i64) -> f32
+extern fn AMotionEvent_getY(event:*u8,n:i64) -> f32
+extern fn AAssetManager_open(m:*u8,name:*u8,mode:i32) -> *u8
+extern fn AAsset_read(a:*u8,b:*u8,n:i64) -> i32
+extern fn AAsset_close(a:*u8)
+extern fn fopen(path:*u8,mode:*u8) -> *u8
+extern fn fwrite(b:*u8,size:i64,n:i64,f:*u8) -> i64
+extern fn fclose(f:*u8) -> i32
+extern fn rename(a:*u8,b:*u8) -> i32
+extern fn access(a:*u8,m:i32) -> i32
+extern fn snprintf(b:*u8,n:i64,fmt:*u8,...) -> i32
+extern fn strcmp(a:*u8,b:*u8) -> i32
+extern fn strlen(a:*u8) -> i64
+extern fn abort()
+extern fn __android_log_write(priority:i32,tag:*u8,msg:*u8) -> i32
+var env:*u8=null
+var jni:**u8=null
+var activity:**u8=null
+var db:*u8=null
+var canvas:*u8=null
+var paint:*u8=null
+var clip:*u8=null
+var face:*u8=null
+var bold:*u8=null
+var serif:*u8=null
+var surface:*u8=null
+var bitmap:*u8=null
+var bucket:[u8;65536]=[0;65536]
+fn error(msg:*u8) { __android_log_write(6,"MapleAtlas",msg) abort() }
+fn frame_push() {
+  let push=jni[19] as fn(*u8,i32)->i32
+  push(env,128)
+}
+fn frame_pop() {
+  let pop=jni[20] as fn(*u8,*u8)->*u8
+  pop(env,null)
+}
+fn keep(obj:*u8) -> *u8 {
+  let f=jni[21] as fn(*u8,*u8)->*u8
+  return f(env,obj)
+}
+fn release(obj:*u8) {
+  let f=jni[22] as fn(*u8,*u8)
+  if obj!=null { f(env,obj) }
+}
+fn drop(obj:*u8) {
+  let f=jni[23] as fn(*u8,*u8)
+  f(env,obj)
+}
+fn cls(name:*u8) -> *u8 {
+  let f=jni[6] as fn(*u8,*u8)->*u8
+  return f(env,name)
+}
+fn method(obj:*u8,name:*u8,sig:*u8) -> *u8 {
+  let get=jni[31] as fn(*u8,*u8)->*u8
+  let lookup=jni[33] as fn(*u8,*u8,*u8,*u8)->*u8
+  let c=get(env,obj)
+  let id=lookup(env,c,name,sig)
+  drop(c)
+  if id==null { error(name) }
+  return id
+}
+fn construct(name:*u8,sig:*u8,args:*i64) -> *u8 {
+  let c=cls(name)
+  let lookup=jni[33] as fn(*u8,*u8,*u8,*u8)->*u8
+  let create=jni[30] as fn(*u8,*u8,*u8,*i64)->*u8
+  let obj=create(env,c,lookup(env,c,"<init>",sig),args)
+  drop(c)
+  return obj
+}
+fn factory(c:*u8,name:*u8,sig:*u8,args:*i64) -> *u8 {
+  let lookup=jni[113] as fn(*u8,*u8,*u8,*u8)->*u8
+  let call=jni[116] as fn(*u8,*u8,*u8,*i64)->*u8
+  return call(env,c,lookup(env,c,name,sig),args)
+}
+fn object(o:*u8,n:*u8,s:*u8,a:*i64) -> *u8 {
+  let f=jni[36] as fn(*u8,*u8,*u8,*i64)->*u8
+  return f(env,o,method(o,n,s),a)
+}
+fn call(o:*u8,n:*u8,s:*u8,a:*i64) {
+  let f=jni[63] as fn(*u8,*u8,*u8,*i64)
+  f(env,o,method(o,n,s),a)
+}
+fn jint(o:*u8,n:*u8,s:*u8,a:*i64) -> i32 {
+  let f=jni[51] as fn(*u8,*u8,*u8,*i64)->i32
+  return f(env,o,method(o,n,s),a)
+}
+fn string_utf(s:*u8) -> *u8 {
+  let f=jni[167] as fn(*u8,*u8)->*u8
+  return f(env,s)
+}
+fn utf(s:*u8) -> *u8 {
+  let f=jni[169] as fn(*u8,*u8,*u8)->*u8
+  return f(env,s,null)
+}
+fn unutf(s:*u8,b:*u8) {
+  let f=jni[170] as fn(*u8,*u8,*u8)
+  f(env,s,b)
+}
+fn bits(v:f32) -> i64 {
+  var x=v
+  let p=&x as *u32
+  return p[0] as i64
+}
+fn copy_asset(name:*u8,path:*u8) {
+  if access(path,0)==0 { return }
+  var tmp:[u8;1024]=[0;1024]
+  snprintf(&tmp[0],1024,"%s.part",path)
+  let file=fopen(&tmp[0],"wb")
+  let a=AAssetManager_open(activity[8],name,2)
+  if a==null || file==null { error(name) }
+  var n=AAsset_read(a,&bucket[0],65536)
+  while n>0 {
+    if fwrite(&bucket[0],1,n as i64,file)!=n as i64 { error("write") }
+    n=AAsset_read(a,&bucket[0],65536)
+  }
+  AAsset_close(a)
+  if n<0 || fclose(file)!=0 || rename(&tmp[0],path)!=0 { error(path) }
+}
+fn execute(sql:*u8) {
+  let text=string_utf(sql)
+  var a=text as i64
+  call(db,"execSQL","(Ljava/lang/String;)V",&a)
+  drop(text)
+}
+fn query(sql:*u8) -> *u8 {
+  let text=string_utf(sql)
+  var args:[i64;2]=[0;2]
+  args[0]=text as i64
+  let r=object(db,"rawQuery","(Ljava/lang/String;[Ljava/lang/String;)Landroid/database/Cursor;",&args[0])
+  drop(text)
+  if r==null { error(sql) }
+  return r
+}
+fn step(c:*u8) -> bool {
+  let f=jni[39] as fn(*u8,*u8,*u8,*u8)->u8
+  return f(env,c,method(c,"moveToNext","()Z"),null)!=0
+}
+fn close_cursor(c:*u8) { call(c,"close","()V",null) drop(c) }
+fn num(c:*u8,n:i32) -> i32 {
+  var a=n as i64
+  return jint(c,"getInt","(I)I",&a)
+}
+fn col(c:*u8,n:i32) -> *u8 {
+  var a=n as i64
+  return object(c,"getString","(I)Ljava/lang/String;",&a)
+}
+fn scalar(sql:*u8) -> i32 {
+  let c=query(sql)
+  var v:i32=0
+  if step(c) { v=num(c,0) }
+  close_cursor(c)
+  return v
+}
+fn decode(b:*u8) -> *u8 {
+  let length=jni[171] as fn(*u8,*u8)->i32
+  var args:[i64;3]=[0;3]
+  args[0]=b as i64
+  args[2]=length(env,b) as i64
+  return factory(bitmap,"decodeByteArray","([BII)Landroid/graphics/Bitmap;",&args[0])
+}

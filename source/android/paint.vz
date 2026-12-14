@@ -1,0 +1,129 @@
+// Layout coordinates are independent of the display's pixel density.
+var width:i32=390
+var height:i32=800
+var scale:f32=1.0 as f32
+var scroll_y:i32=0
+var extent:i32=0
+var buttons:[i32;1500]=[0;1500]
+var hits:i32=0
+var photos:[*u8;16]=[null;16]
+var black:i32=-15255000
+var pine:i32=-15517388
+var muted:i32=-11114138
+var paper:i32=-526352
+var amber:i32=-12153
+var white:i32=-1
+var textbuf:[u8;4096]=[0;4096]
+fn f(v:i32) -> i64 { return bits(v as f32) }
+fn color(v:i32) {
+  var a=v as i64
+  call(paint,"setColor","(I)V",&a)
+}
+fn rect(x:i32,y:i32,w:i32,h:i32,r:i32,tint:i32) {
+  if y>height || y+h<0 { return }
+  color(tint)
+  var a:[i64;7]=[0;7]
+  a[0]=f(x) a[1]=f(y) a[2]=f(x+w) a[3]=f(y+h)
+  a[4]=f(r) a[5]=f(r) a[6]=paint as i64
+  call(canvas,"drawRoundRect","(FFFFFFLandroid/graphics/Paint;)V",&a[0])
+}
+fn font(size:i32,tint:i32,weight:i32) {
+  color(tint)
+  var a=f(size)
+  call(paint,"setTextSize","(F)V",&a)
+  a=face as i64
+  if weight==1 { a=bold as i64 }
+  if weight==2 { a=serif as i64 }
+  let old=object(paint,"setTypeface","(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;",&a)
+  drop(old)
+}
+fn jtext(s:*u8,x:i32,y:i32,size:i32,tint:i32,weight:i32) {
+  if s==null || y<0 || y-size>height { return }
+  font(size,tint,weight)
+  var a:[i64;4]=[0;4]
+  a[0]=s as i64 a[1]=f(x) a[2]=f(y) a[3]=paint as i64
+  call(canvas,"drawText","(Ljava/lang/String;FFLandroid/graphics/Paint;)V",&a[0])
+}
+fn text(s:*u8,x:i32,y:i32,size:i32,tint:i32,weight:i32) {
+  let t=string_utf(s)
+  jtext(t,x,y,size,tint,weight)
+  drop(t)
+}
+fn save_canvas() { jint(canvas,"save","()I",null) }
+fn restore_canvas() { call(canvas,"restore","()V",null) }
+fn crop(x:i32,y:i32,w:i32,h:i32,r:i32) {
+  save_canvas()
+  var a:[i64;7]=[0;7]
+  a[0]=f(x) a[1]=f(y) a[2]=f(x+w) a[3]=f(y+h) a[4]=f(r) a[5]=f(r)
+  let d=cls("android/graphics/Path$Direction")
+  let field=jni[144] as fn(*u8,*u8,*u8,*u8)->*u8
+  let get=jni[145] as fn(*u8,*u8,*u8)->*u8
+  let cw=get(env,d,field(env,d,"CW","Landroid/graphics/Path$Direction;"))
+  a[6]=cw as i64
+  call(clip,"reset","()V",null)
+  call(clip,"addRoundRect","(FFFFFFLandroid/graphics/Path$Direction;)V",&a[0])
+  let boolean=jni[39] as fn(*u8,*u8,*u8,*i64)->u8
+  a[0]=clip as i64
+  boolean(env,canvas,method(canvas,"clipPath","(Landroid/graphics/Path;)Z"),&a[0])
+  drop(cw) drop(d)
+}
+fn image(im:*u8,x:i32,y:i32,w:i32,h:i32,fit:bool) {
+  if im==null || y>height || y+h<0 { return }
+  let iw=jint(im,"getWidth","()I",null)
+  let ih=jint(im,"getHeight","()I",null)
+  var dw=w
+  var dh=ih*w/iw
+  if (fit && dh>h) || (!fit && dh<h) { dh=h dw=iw*h/ih }
+  let l=x+(w-dw)/2
+  let t=y+(h-dh)/2
+  var a:[i64;4]=[0;4]
+  a[0]=f(l) a[1]=f(t) a[2]=f(l+dw) a[3]=f(t+dh)
+  let dst=construct("android/graphics/RectF","(FFFF)V",&a[0])
+  color(white)
+  a[0]=im as i64 a[1]=0 a[2]=dst as i64 a[3]=paint as i64
+  call(canvas,"drawBitmap","(Landroid/graphics/Bitmap;Landroid/graphics/Rect;Landroid/graphics/RectF;Landroid/graphics/Paint;)V",&a[0])
+  drop(dst)
+}
+fn paragraph(s:*u8,x:i32,y:i32,w:i32,size:i32,tint:i32) -> i32 {
+  font(size,tint,0)
+  let c=cls("android/text/Layout$Alignment")
+  let field=jni[144] as fn(*u8,*u8,*u8,*u8)->*u8
+  let get=jni[145] as fn(*u8,*u8,*u8)->*u8
+  let align=get(env,c,field(env,c,"ALIGN_NORMAL","Landroid/text/Layout$Alignment;"))
+  var a:[i64;7]=[0;7]
+  a[0]=s as i64 a[1]=paint as i64 a[2]=w as i64 a[3]=align as i64
+  a[4]=bits(1.14 as f32) a[5]=f(2) a[6]=1
+  let layout=construct("android/text/StaticLayout","(Ljava/lang/CharSequence;Landroid/text/TextPaint;ILandroid/text/Layout$Alignment;FFZ)V",&a[0])
+  save_canvas()
+  a[0]=f(x) a[1]=f(y)
+  call(canvas,"translate","(FF)V",&a[0])
+  a[0]=canvas as i64
+  call(layout,"draw","(Landroid/graphics/Canvas;)V",&a[0])
+  restore_canvas()
+  let h=jint(layout,"getHeight","()I",null)
+  drop(layout) drop(align) drop(c)
+  return h
+}
+fn target(id:i32,x:i32,y:i32,w:i32,h:i32) {
+  if hits>=1495 || y+h<0 || y>=height { return }
+  buttons[hits]=id buttons[hits+1]=x buttons[hits+2]=y buttons[hits+3]=x+w buttons[hits+4]=y+h
+  hits+=5
+}
+fn pill(id:i32,s:*u8,x:i32,y:i32,w:i32,tint:i32,ink:i32) {
+  rect(x,y,w,36,10,tint)
+  text(s,x+11,y+23,13,ink,1)
+  target(id,x,y,w,36)
+}
+fn typeface(name:*u8,kind:i32) -> *u8 {
+  var a:[i64;2]=[0;2]
+  a[0]=string_utf(name) as i64 a[1]=kind as i64
+  return keep(factory(cls("android/graphics/Typeface"),"create","(Ljava/lang/String;I)Landroid/graphics/Typeface;",&a[0]))
+}
+fn read_image(c:*u8,n:i32) -> *u8 {
+  var i=n as i64
+  let blob=object(c,"getBlob","(I)[B",&i)
+  if blob==null { return null }
+  let b=decode(blob)
+  drop(blob)
+  return b
+}

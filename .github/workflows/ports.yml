@@ -6,6 +6,7 @@ permissions:
   contents: read
 jobs:
   windows:
+    if: contains(github.event.head_commit.message, '[windows]')
     runs-on: windows-2022
     timeout-minutes: 15
     steps:
@@ -78,3 +79,51 @@ jobs:
         with:
           name: windows
           path: Maple-Field-Atlas-R24-Windows-x64.zip
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Assemble and sign Android preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          mkdir -p assets/data lib/{arm64-v8a,x86_64}
+          cat data/atlas.xz.* | xz -dc >atlas.db
+          grep -E 'atlas.db|canopy.jpg' SHA256SUMS | sha256sum -c -
+          cp atlas.db data/canopy.jpg *.md assets/
+          cp data/*.tsv assets/data/
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/412b0058e732d5c4410465abd010a8c175b42cbf" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
+          echo "8d6f0a7e1cfe3183238c25a442ed325fd0297ff306d72e6f264f39a22f151d5d  lib/arm64-v8a/libatlas.so" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/1ccd019beaea38839aeea1ad17e8769e6c222ab1" --jq .content | base64 -d > lib/x86_64/libatlas.so
+          echo "1b700ff54315824000bbe3fbb6a6cf3d9764e39245a7e03a007b0c34abe1ae17  lib/x86_64/libatlas.so" | sha256sum -c -
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          aapt package -f -M packaging/AndroidManifest.xml -I "$ANDROID_HOME/platforms/android-35/android.jar" -A assets -F unsigned.apk
+          zip -q -r unsigned.apk lib
+          zipalign -f 4 unsigned.apk aligned.apk
+          export KEYPASS="$(openssl rand -hex 24)"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/preview.p12" -storepass:env KEYPASS -alias preview -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Maple Atlas R24 Preview"
+          apksigner sign --ks "$RUNNER_TEMP/preview.p12" --ks-pass env:KEYPASS --out Maple-Field-Atlas-R24-Preview.apk aligned.apk
+          rm "$RUNNER_TEMP/preview.p12"
+          apksigner verify --verbose --print-certs Maple-*.apk
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          profile: pixel_2
+          script: bash packaging/test-android.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-preview
+          path: |
+            *.png
+            device.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: Maple-*.apk

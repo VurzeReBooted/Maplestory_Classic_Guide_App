@@ -1,0 +1,49 @@
+var page:i32=0
+var selected:i32=1
+var previous:i32=0
+var position:i32=0
+fn home() {
+  let y=16-scroll_y
+  crop(14,y,362,174,20)
+  image(photos[0],14,y,362,174,false)
+  rect(14,y+85,362,90,0,-1055640524)
+  text("MAPLESTORY   /   CLASSIC",30,y+113,12,amber,1)
+  text("Maple Field Atlas",29,y+151,32,white,2)
+  restore_canvas()
+  rect(14,y+186,362,70,14,pine)
+  let m=query("select 'Lv. '||lv||'   '||class, 'Profile '||id||'    /    Goal   '||goal from me")
+  if step(m) {
+    jtext(col(m,0),30,y+215,18,white,1)
+    jtext(col(m,1),30,y+238,13,white,0)
+  }
+  close_cursor(m)
+  pill(3,"Plan  >",284,y+203,76,amber,black)
+  target(3,14,y+186,362,70)
+  text("Class field guides",18,y+296,24,black,2)
+  let c=query("select id,title from atlas.records where id between 1 and 15 order by id")
+  while step(c) {
+    let id=num(c,0)
+    let x=14+((id-1)%2)*186
+    let top=y+314+((id-1)/2)*174
+    if top+164>0 && top<height {
+      rect(x,top+3,176,164,15,-1973280)
+      rect(x,top,176,164,15,white)
+      crop(x+5,top+5,166,119,12)
+      image(photos[id],x+5,top+5,166,119,false)
+      restore_canvas()
+      jtext(col(c,1),x+12,top+149,15,pine,1)
+      target(1000+id,x,top,176,164)
+    }
+  }
+  close_cursor(c)
+  extent=1786
+}
+fn render() {
+  home()
+  rect(0,height-66,width,68,0,pine)
+  pill(0,"Home",12,height-53,77,amber,black)
+  pill(1,"Search",101,height-53,83,pine,white)
+  pill(2,"Quests",196,height-53,82,pine,white)
+  pill(3,"Planner",290,height-53,88,pine,white)
+}
+fn activate(id:i32) { page=id scroll_y=0 }
