@@ -46,7 +46,7 @@ IMPORTS
     gdk_pixbuf_loader_new="libgdk_pixbuf-2.0-0".gdk_pixbuf_loader_new
     gdk_pixbuf_loader_write="libgdk_pixbuf-2.0-0".gdk_pixbuf_loader_write
     gdk_pixbuf_new_from_file="libgdk_pixbuf-2.0-0".gdk_pixbuf_new_from_file
-    gdk_pixbuf_save="libgdk_pixbuf-2.0-0".gdk_pixbuf_save
+    gdk_pixbuf_save="libgdk_pixbuf-2.0-0".gdk_pixbuf_save_utf8
     gdk_pixbuf_scale_simple="libgdk_pixbuf-2.0-0".gdk_pixbuf_scale_simple
     gdk_screen_get_default="libgdk-3-0".gdk_screen_get_default
     gtk_adjustment_set_value="libgtk-3-0".gtk_adjustment_set_value

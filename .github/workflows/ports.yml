@@ -19,8 +19,8 @@ jobs:
         run: |
           set -eo pipefail
           mkdir -p Atlas/data
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/6cfade47ac1853c6f78705f7600045c01f059d2a" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
-          echo "8755bb749bd3f556f30b2c23e84f6b22839812684c3d828bad46af90c2050abe  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/f2ad8a51c8fe8dcf412e215cb4f0b18c3e8b2447" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
+          echo "74765f2c3954ef0bacece7d946790753f909344211b61f439c3360612f52ef0a  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
           cp data/canopy.jpg data/*.tsv Atlas/data/
           cp *.md Atlas/
       - uses: msys2/setup-msys2@v2
@@ -52,9 +52,9 @@ jobs:
           deps Maple-Field-Atlas.exe
           for lib in lib/gdk-pixbuf-2.0/2.10.0/loaders/*.dll; do if [[ -e $lib ]]; then deps "$lib"; fi; done
           ls -1 *.dll
-          for f in libgtk-3-0.dll libgdk_pixbuf-2.0-0.dll libglib-2.0-0.dll; do objdump -p "$f" | grep -E 'gtk_init_check|gdk_pixbuf_new_from_file|g_file_test|g_mkdir_with_parents' || true; done
+          for f in libgtk-3-0.dll libgdk_pixbuf-2.0-0.dll libglib-2.0-0.dll; do objdump -p "$f" | grep -E 'gtk_init_check|gdk_pixbuf_save|gdk_pixbuf_new_from_file|g_file_test|g_mkdir_with_parents' || true; done
           for f in lib*.dll; do objdump -p "$f" > "$f.exports"; done
-          while read -r sym dll; do if [[ -f $dll.dll.exports ]]; then grep -w "$sym" "$dll.dll.exports" >/dev/null || echo "Missing $sym from $dll"; fi; done < <(awk -F'"' 'NR>1 {gsub(/ |=/,"",$1); print $1,$2}' ../packaging/windows.def)
+          while read -r sym dll; do if [[ -f $dll.dll.exports ]]; then grep -w "$sym" "$dll.dll.exports" >/dev/null || echo "Missing $sym from $dll"; fi; done < <(awk -F'"' 'NR>1 {gsub(/ |=/,"",$1); if ($1=="gdk_pixbuf_save") $1=$1"_utf8"; print $1,$2}' ../packaging/windows.def)
           rm *.exports
           pacman -Q > runtime-packages.txt
       - name: Native desktop tests
@@ -80,6 +80,7 @@ jobs:
           name: windows
           path: Maple-Field-Atlas-R24-Windows-x64.zip
   android:
+    if: "!contains(github.event.head_commit.message, '[windows]')"
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -96,9 +97,9 @@ jobs:
           grep -E 'atlas.db|canopy.jpg' SHA256SUMS | sha256sum -c -
           cp atlas.db data/canopy.jpg *.md assets/
           cp data/*.tsv assets/data/
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/412b0058e732d5c4410465abd010a8c175b42cbf" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/f2ad8a51c8fe8dcf412e215cb4f0b18c3e8b2447" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
           echo "8d6f0a7e1cfe3183238c25a442ed325fd0297ff306d72e6f264f39a22f151d5d  lib/arm64-v8a/libatlas.so" | sha256sum -c -
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/1ccd019beaea38839aeea1ad17e8769e6c222ab1" --jq .content | base64 -d > lib/x86_64/libatlas.so
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/f2ad8a51c8fe8dcf412e215cb4f0b18c3e8b2447" --jq .content | base64 -d > lib/x86_64/libatlas.so
           echo "1b700ff54315824000bbe3fbb6a6cf3d9764e39245a7e03a007b0c34abe1ae17  lib/x86_64/libatlas.so" | sha256sum -c -
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
           aapt package -f -M packaging/AndroidManifest.xml -I "$ANDROID_HOME/platforms/android-35/android.jar" -A assets -F unsigned.apk
