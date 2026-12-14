@@ -234,11 +234,13 @@ def draw(job):
         output.append('  }')
     output.append('  }')
 
+import canopy
+canopy.generate(root,jobs,output,emit)
 output.append('fn atlas_gallery(f: *u8) {')
-emit('<fieldset class="atlas-gallery"><legend>Choose your path</legend>')
+emit('<fieldset class="atlas-gallery"><legend>Starting paths</legend>')
 for branch in (False,True):
     if branch:
-        emit('<h3>Second jobs · Level 30</h3>')
+        emit('<h3>Second jobs <small>Level 30</small></h3><div id="branch-filters" hidden></div>')
     emit('<div class="atlas-covers">')
     for job in jobs:
         key = job['key']
@@ -248,7 +250,8 @@ for branch in (False,True):
         emit(f'<label class="{cls}" for="{key}">')
         draw(job)
         hint = by_key[job['family']]['name'] if branch else job['detail']
-        emit(f'<strong>{esc(job["name"])}</strong><small>{esc(hint)}</small></label>')
+        glyph=canopy.icon('star' if branch else 'pin')
+        emit(f'<strong>{esc(job["name"])}</strong><small>{glyph}{esc(hint)}</small></label>')
     emit('</div>')
 emit('</fieldset>')
 output.append('}')

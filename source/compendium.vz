@@ -7,9 +7,9 @@ fn chrome(f: *u8) {
   directory_style(f)
   route_style(f)
   planner_style(f)
-  out(f, "</style></head><body><a class=\"atlas-skip\" href=\"#atlas-reference\">Skip to guide</a><header><div class=\"top\"><div class=\"logo\"><span class=\"mark\" aria-hidden=\"true\">✦</span><span><b>Maple Field Atlas</b><small>Classic World adventurer’s reference</small></span></div><span class=\"edition\">R18 • Dec 9 patch</span></div></header><div class=\"workspace\"><aside class=\"rail\" aria-label=\"Atlas navigation\">")
-  job_navigation(f)
-  out(f, "<details><summary>Scope and sources</summary><a href=\"#sources\">Sources and coverage</a></details></aside><main class=\"content\" id=\"atlas-reference\" tabindex=\"-1\">")
+  canopy_style(f)
+  out(f, "</style></head><body><a class=\"atlas-skip\" href=\"#atlas-reference\">Skip to guide</a>")
+  canopy_nav(f)
 }
 fn overview(f: *u8) {
   start_view(f, "overview", "The mage compendium", "Every live magician path, training through level 100, and a sourced reference for enemies, items, and quests.")
@@ -274,7 +274,6 @@ fn build_page() -> *u8 {
   let f = open_memstream(&page, &size)
   if f == null { return null }
   chrome(f)
-  out(f, "<div class=\"mast\"><div><p class=\"eyebrow\">MapleStory Classic World</p><h1>Classic World Atlas</h1><p>Class tree · monster directory · sourced drop evidence</p></div><span class=\"selected\">Independent offline guide</span></div>")
   planner_view(f)
   class_index(f)
   bestiary_index(f)
@@ -291,7 +290,7 @@ fn build_page() -> *u8 {
   items(f)
   quests(f)
   world(f)
-  out(f, "<footer class=\"support\" id=\"sources\"><p>R18 · December 2026 / v3.0. Training ranges are suggestions. Drop observations are not complete tables. MapleStory artwork © Nexon. Independent community guide. No live connection.</p>")
+  out(f, "<footer class=\"support\" id=\"sources\"><p>R19 · December 2026 / v3.0. Training ranges are suggestions. Drop observations are not complete tables. MapleStory artwork © Nexon. Independent community guide. No live connection.</p>")
   out(f, "<p>Source notes: Nexon Classic World launch and December v3.0 patch notes; OSMS Data Explorer snapshot (Dec 9; catalog relationships adapted, CC BY 4.0); selected community reports and historical Founder’s Access samples. Detailed provenance is kept in the project documentation.</p>")
   if atlas_art_root != null { out(f,"<p>Optional local images are supplied by the reader. MapleStory artwork © NEXON. This guide is unofficial.</p>") }
   out(f, "</footer></main></div>")

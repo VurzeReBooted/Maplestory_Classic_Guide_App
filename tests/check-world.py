@@ -8,10 +8,11 @@ import struct
 import zlib
 
 root = Path(__file__).resolve().parents[1]
-page = gzip.decompress((root/'Maple-Field-Atlas-R18.html.gz').read_bytes()).decode()
+page = gzip.decompress((root/'Maple-Field-Atlas-R19.html.gz').read_bytes()).decode()
 images = dict(re.findall(r'data-snapshot="([^"]+)" loading="lazy" alt="" src="data:image/png;base64,([^"]+)"', page))
 assert len(images) == 3288
-assert page.count('<img ') == 3288 + 30 + 93
+assert page.count('<img ') == 3288 + 30 + 93 + 1
+assert base64.b64encode(gzip.decompress((root/'data/canopy.webp.gz').read_bytes())).decode() in page
 for group, size in [('items',2451),('monsters',135),('quests',433),('npcs',319),('maps',396),('skills',99),('recipes',380)]:
     rows = json.load(gzip.open(root/'data'/f'{group}.json.gz'))
     prefix = {'items':'catalog','monsters':'enemy'}.get(group,group)

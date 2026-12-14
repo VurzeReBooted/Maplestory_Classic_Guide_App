@@ -310,7 +310,7 @@ $('logRun').onclick=()=>{
   p.runs=p.runs.slice(0,12);renderXP();save();
 };
 const fields=['pname','level','goal','primary','ap','apRate',...stats,'region','special','remaining','gain','minutes','questXP','mob','perKill','cost','runName'];
-function profiles(){options($('profiles'),all.map((x,i)=>[i,(x.name||'Unnamed')+' · Lv '+x.level+' '+jobById(x.job).name]),index);}
+function profiles(){$('active-name').textContent=(p.name||'Adventurer')+' · Lv '+p.level;options($('profiles'),all.map((x,i)=>[i,(x.name||'Unnamed')+' · Lv '+x.level+' '+jobById(x.job).name]),index);}
 for(const id of fields){
   const e=$(id),k=id==='pname'?'name':id;
   e.oninput=()=>{
@@ -365,5 +365,92 @@ $('remove').onclick=()=>{
   }
   all.splice(index,1);if(!all.length)all.push(fresh('Adventurer 1'));activate(0);
 };
+{
+// Index the rendered reference only on the first search. Keep names out of HTML strings.
+const search=$('atlas-search'), results=$('matches');
+search.parentElement.hidden=false;
+let searchRows, highlighted;
+function atlasIndex(){
+  const rows=db.jobs.map(j=>({title:j.name,view:j.key,kind:'Job'}));
+  for(const control of document.querySelectorAll('.rail input[name=view]')){
+    if(!control.closest('.job-index'))rows.push({title:control.parentElement.textContent.trim(),view:control.id,kind:'Section'});
+  }
+  const types={catalog:'Item',enemy:'Monster',quests:'Quest',maps:'Map',npcs:'NPC',skills:'Skill',recipes:'Recipe'};
+  for(const el of document.querySelectorAll('.catalog-entry[id],.mobband tr[id],.records article[id]')){
+    const [group,id]=el.id.split('-');
+    if(!types[group])continue;
+    const title=el.querySelector('h5,summary,strong').textContent.split('#')[0].trim();
+    rows.push({title,id,el,kind:types[group],view:group==='catalog'?'vcatalog':group==='enemy'?'v8':'vdirectory'});
+  }
+  for(const row of rows)row.key=row.title.toLowerCase();
+  return rows;
+}
+function chooseMatch(row){
+  results.hidden=true;search.value='';search.blur();
+  if(highlighted)highlighted.classList.remove('search-hit');
+  if(row.view==='v8')$('mb7').checked=true;
+  if(row.view==='vcatalog')$('cc0').checked=true;
+  jump(row.view);
+  if(row.el){
+    if(row.view==='vcatalog')row.el.open=true;
+    highlighted=row.el;row.el.classList.add('search-hit');
+    row.el.scrollIntoView({block:'center'});
+  }
+}
+search.oninput=()=>{
+  const q=search.value.trim().toLowerCase().replace(/^#/,'');
+  results.replaceChildren();results.hidden=!q;
+  if(!q)return;
+  if(!searchRows)searchRows=atlasIndex();
+  const buckets=[[],[],[]];
+  for(const row of searchRows){
+    const rank=row.key===q||row.id===q?0:row.key.startsWith(q)?1:row.key.includes(q)||row.id?.startsWith(q)?2:-1;
+    if(rank>=0&&buckets[rank].length<8)buckets[rank].push(row);
+  }
+  for(const row of buckets.flat().slice(0,8)){
+    const b=button(row.title,()=>chooseMatch(row));
+    b.append(node('small',row.kind+(row.id?' #'+row.id:'')));results.append(b);
+  }
+  if(!results.childElementCount)results.append(node('p','No matches. Try a shorter name or ID.'));
+};
+search.onfocus=search.oninput;
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){$('open-nav').checked=false;results.hidden=true;search.blur();}
+  if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest?.('input,select,textarea,[contenteditable]')){
+    e.preventDefault();search.focus();
+  }
+  if(!results.hidden&&e.target.closest?.('.finder')){
+    const choices=[...results.querySelectorAll('button')];
+    if(!choices.length)return;
+    if(e.key==='Enter'&&e.target===search){e.preventDefault();choices[0].click();}
+    if(['ArrowDown','ArrowUp'].includes(e.key)){
+      e.preventDefault();
+      const i=choices.indexOf(e.target);
+      choices[i<0?(e.key==='ArrowDown'?0:choices.length-1):(i+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length].focus();
+    }
+  }
+});
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.finder'))results.hidden=true;
+  if(e.target.closest('.rail a,.rail input[name=view],.brand'))$('open-nav').checked=false;
+});
+document.addEventListener('change',e=>{
+  if(e.target.name==='view'){$('open-nav').checked=false;$('atlas-reference').scrollIntoView();}
+});
+for(const label of document.querySelectorAll('label[for].atlas-cover,label.job-branch,.landscape label,.brand,.profile-shortcut,.nav-trigger,.atlas-chapter label')){
+  label.tabIndex=0;label.setAttribute('role','button');
+  label.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();label.click();}};
+}
+const filters=$('branch-filters'),cards=[...document.querySelectorAll('.job-branch')];
+const parents=new Set(db.jobs.filter(j=>j.family!==j.key).map(j=>j.family));
+for(const path of [null,...db.jobs.filter(j=>parents.has(j.key))]){
+  const b=button(path?.name||'All',()=>{
+    for(const other of filters.children)other.setAttribute('aria-pressed',String(other===b));
+    for(const card of cards)card.hidden=!!path&&db.jobs.find(j=>j.key===card.getAttribute('for')).family!==path.key;
+  });
+  b.setAttribute('aria-pressed',String(!path));filters.append(b);
+}
+filters.hidden=false;
+}
 tab('routePanel');activate(index);
 })();

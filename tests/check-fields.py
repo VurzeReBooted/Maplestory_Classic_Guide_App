@@ -1,5 +1,6 @@
 """Offline browser regression. Requires Playwright and Chromium."""
 import gzip
+import os
 import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -7,14 +8,40 @@ from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
     path = Path(folder) / 'guide.html'
-    path.write_bytes(gzip.decompress((root / 'Maple-Field-Atlas-R18.html.gz').read_bytes()))
-    browser = pw.chromium.launch()
+    path.write_bytes(gzip.decompress((root / 'Maple-Field-Atlas-R19.html.gz').read_bytes()))
+    browser = pw.chromium.launch(executable_path=os.getenv('ATLAS_CHROME'))
+    for width in (390, 720, 1366):
+        p = browser.new_page(viewport={'width': width, 'height': 880}, offline=True, reduced_motion='reduce')
+        p.set_default_timeout(6000)
+        errors = []
+        p.on('pageerror', lambda error: errors.append(str(error)))
+        p.goto(path.as_uri())
+        p.locator('.landscape img').evaluate('img => img.decode()')
+        if os.getenv('CI'):
+            p.screenshot(path=f'atlas-{width}.jpg', quality=85)
+        assert not errors, errors
+        assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+        p.locator('#branch-filters button', has_text='Thief').click()
+        assert p.locator('.job-branch:visible').count() == 2
+        p.locator('.job-branch[for="vba"]').click()
+        p.locator('#view-job-vba').wait_for()
+        p.keyboard.press('/')
+        p.keyboard.type('Green Mushroom')
+        p.keyboard.press('Enter')
+        p.locator('#enemy-13.search-hit').wait_for()
+        p.locator('.profile-shortcut').click()
+        p.locator('#pname').wait_for()
+        assert not errors, errors
+        p.close()
+        print('PASS interactive', width, flush=True)
     for width in (390, 720, 1366):
         p = browser.new_page(viewport={'width': width, 'height': 800},
                              reduced_motion='reduce', offline=True, java_script_enabled=False)
         p.set_default_timeout(3000)
         p.goto(path.as_uri())
+        if width <= 1000: p.locator('.nav-trigger').click()
         p.locator('#vfields + span').click()
+        if width <= 1000: p.locator('.shade').click(position={'x':width-10,'y':100})
         assert p.locator('.field').count() == 241
         targets = p.locator('.field a').evaluate_all('(links) => links.map(a => a.hash.slice(1))')
         assert len(targets) == 822 and len(set(targets)) == 108
@@ -31,7 +58,9 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
             assert row.locator('.drop-evidence[open]').count() == 1
             p.go_back()
         assert p.locator('.mobband:visible').count() == 0
+        if width <= 1000: p.locator('.nav-trigger').click()
         p.locator('#v8 + span').click()
+        if width <= 1000: p.locator('.shade').click(position={'x':width-10,'y':100})
         assert p.locator('.mobband tbody tr:visible').count() == 13
         p.close()
         print('PASS', width)
