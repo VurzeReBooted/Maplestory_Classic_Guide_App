@@ -1,3 +1,4 @@
+import "groups.vz"
 // Shared offline rules for the GTK and Android clients.
 
 import "presets.vz"
@@ -15,6 +16,7 @@ fn setup_route() {
 }
 
 fn shared_rules() {
+  setup_groups()
   presets()
   execute("create temp view available as select j.code,j.name from atlas.jobs j join me m on j.code in (m.job,m.job/100*100,0) order by j.code desc")
   execute("create temp view skill_list as select s.code,s.name,s.cap,coalesce(r.learned,0) learned,coalesce(r.goal,0) goal,coalesce(r.priority,1000) priority from atlas.skills s join me m on m.tier=s.job left join rank r on r.pid=m.id and r.code=s.code")

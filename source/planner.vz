@@ -137,6 +137,7 @@ fn log_run(w:*u8,arg:*u8) {
 fn open_group(w:*u8,arg:*u8) {
   busy=true
   gtk_entry_set_text(search,"")
+  previous_section=-1
   gtk_combo_box_set_active(section,arg as i64 as i32)
   busy=false
   offset=0
@@ -262,6 +263,10 @@ fn planner_ui() {
   signal(book,"switch-page",save_page as *u8,0)
 }
 fn verify_plans() {
+  if number("select count(distinct id) from grouped")!=4854 { atlas_error("Missing group") }
+  if number("select count(*) from grouped join facets using(gid) where label='Chairs' and section='Items'")!=66 { atlas_error("Chair catalog") }
+  if number("select count(*) from (select section from grouped group by section having count(distinct gid)>1)")!=15 { atlas_error("Section groups") }
+  puts("PASS: group coverage across 15 sections and 66 chair items")
   execute("update profiles set job=420,lv=30,str=18,luk=60,ap=9,sp=4,target=1332009,worn=1332010,gain=2500,mins=5; update profiles set tier=420; insert into rank(pid,code,learned,goal) values(1,4201000,0,5)")
   if number("select count(*) from ap_plan where ds=7 and budget=9 and eligible")!=1 { atlas_error("AP") }
   if number("select spend from skill_plan where code=4200000")!=4 { atlas_error("SP") }
@@ -279,6 +284,7 @@ fn verify_plans() {
 }
 fn smoke_test() {
   if shown!=15 { atlas_error("Class guide list") }
+  previous_section=-1
   gtk_combo_box_set_active(section,1)
   gtk_entry_set_text(search,"1332009")
   reset_list(null,null)

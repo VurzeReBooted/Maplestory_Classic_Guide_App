@@ -57,6 +57,38 @@ fn note(sql:*u8,y:i32) -> i32 {
   close_cursor(c)
   return y+h+18
 }
+var facet:i32=0
+fn picker() {
+  var y=14-scroll_y
+  if page==6 {
+    heading("Browse groups",y)
+    snprintf(&sqlbuf[0],4096,"select gid,label,count(*) from grouped join facets using(gid) where %d=0 or section=(select distinct section from atlas.records order by section limit 1 offset %d) group by gid order by gid",filter,filter-1)
+  } else {
+    heading("Choose section",y)
+    snprintf(&sqlbuf[0],4096,"select row_number() over(order by section),section,count(*) from atlas.records group by section order by section")
+  }
+  y+=56
+  var base:i32=6000
+  if page==7 { base=7000 }
+  pill(base,"Show all",16,y,168,amber,black)
+  pill(9,"Cancel",191,y,182,white,pine)
+  y+=50
+  let c=query(&sqlbuf[0])
+  while step(c) {
+    if y+50>0 && y<height {
+      let id=num(c,0)
+      var bg=white
+      if (page==6 && facet==id) || (page==7 && filter==id) { bg=amber }
+      rect(16,y,358,48,12,bg)
+      jtext(col(c,1),28,y+30,15,pine,1)
+      jtext(col(c,2),321,y+30,14,muted,1)
+      target(base+id,16,y,358,48)
+    }
+    y+=55
+  }
+  close_cursor(c)
+  extent=y+scroll_y+76
+}
 fn listing() {
   var y=12-scroll_y
   if page==1 {
@@ -87,8 +119,19 @@ fn listing() {
     text("Change  >",280,y+26,14,amber,1)
     target(43,16,y,358,40)
     y+=52
+    rect(16,y,358,42,10,amber)
+    if facet==0 { text("Browse groups",30,y+27,16,black,1) }
+    else {
+      snprintf(&sqlbuf[0],4096,"select label from facets where gid=%d",facet)
+      let group_row=query(&sqlbuf[0])
+      if step(group_row) { jtext(col(group_row,0),30,y+27,15,black,1) }
+      close_cursor(group_row)
+    }
+    text(">",346,y+27,17,black,1)
+    target(49,16,y,358,42)
+    y+=54
     // Search characters come exclusively from the fixed letter grid and space.
-    snprintf(&sqlbuf[0],4096,"select id,substr(title,1,38),section from atlas.records where (%d=0 or section=(select distinct section from atlas.records order by section limit 1 offset %d)) and instr(upper(title),'%s')>0 order by title,id limit 21 offset %d",filter,filter-1,&word[0],offset)
+    snprintf(&sqlbuf[0],4096,"select id,substr(title,1,38),section from atlas.records where (%d=0 or section=(select distinct section from atlas.records order by section limit 1 offset %d)) and (%d=0 or id in (select id from grouped where gid=%d)) and instr(upper(title),'%s')>0 order by title,id limit 21 offset %d",filter,filter-1,facet,facet,&word[0],offset)
   } else {
     heading("Quest route",y)
     y=note("select class||'   /   Lv. '||lv||'   /   '||(select count(*) from route where state=2)||' complete' from me",y+46)
@@ -270,6 +313,7 @@ fn render() {
   if page==3 { planner() }
   if page==4 { detail() }
   if page==5 { keypad() }
+  if page==6 || page==7 { picker() }
   rect(0,height-66,width,130,0,pine)
   target(99,0,height-66,width,130)
   var i:i32=0
@@ -289,12 +333,23 @@ fn update(sql:*u8,v:i32) {
 }
 fn activate(id:i32) {
   if id==99 { return }
+  if id==43 || id==49 {
+    page=6
+    if id==43 { page=7 }
+    scroll_y=0 return
+  }
+  if id>=6000 && id<8000 {
+    if id>=7000 { filter=id-7000 facet=0 }
+    else { facet=id-6000 }
+    offset=0 scroll_y=0 page=1 return
+  }
   if id<4 {
     if id!=page { offset=0 }
     page=id scroll_y=0
     return
   }
   if id==9 {
+    if page==6 || page==7 { page=1 scroll_y=0 return }
     if page==4 || page==5 { page=previous scroll_y=position }
     else { page=0 scroll_y=0 }
     return
@@ -327,8 +382,7 @@ fn activate(id:i32) {
     else if id==48 { offset+=20 }
     else {
       offset=0
-      if id==42 { letters=0 filter=0 }
-      if id==43 { filter=(filter+1)%16 }
+      if id==42 { letters=0 filter=0 facet=0 }
       if id==41 && letters>0 { letters-=1 }
       if id==40 && letters<25 { word[letters]=32 letters+=1 }
       if id>=100 && letters<25 { word[letters]=grid[id-100] letters+=1 }
@@ -354,7 +408,7 @@ fn activate(id:i32) {
   }
   if id==62 { execute("update profiles set build=(build+1)%(select count(*) from builds where job=profiles.job) where id=(select pid from active)") }
   if id==63 { execute("update profiles set spare=(spare+1)%4 where id=(select pid from active)") }
-  if id==64 { page=1 offset=0 letters=0 word[0]=0 filter=9 scroll_y=0 }
+  if id==64 { page=1 offset=0 letters=0 word[0]=0 filter=9 facet=0 scroll_y=0 }
   if id==65 {
     execute("insert or replace into budgets select id,tier,sp from me")
     execute("update profiles set tier=coalesce((select max(code) from available where code<profiles.tier),job) where id=(select pid from active)")

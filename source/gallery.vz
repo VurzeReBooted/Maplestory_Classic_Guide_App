@@ -81,6 +81,7 @@ fn navigate(w:*u8,arg:*u8) {
 }
 fn find_any(w:*u8,arg:*u8) {
   busy=true
+  previous_section=-1
   gtk_combo_box_set_active(section,1)
   gtk_entry_set_text(search,gtk_entry_get_text(global_find))
   busy=false
@@ -131,7 +132,7 @@ fn shell(win:*u8) {
   rail_item(side,"Item catalog",8,22)
   rail_item(side,"Drop evidence",9,19)
   rail_item(side,"All records",1,11)
-  pack(side,caption("R24    /    OFFLINE","foot"),0)
+  pack(side,caption("R25    /    OFFLINE","foot"),0)
   let main_col=box(1,0)
   pack(root,main_col,1)
   let bar=box(0,12)

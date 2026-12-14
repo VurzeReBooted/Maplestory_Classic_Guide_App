@@ -5,8 +5,8 @@ on:
 permissions:
   contents: read
 env:
-  VERSION: R24
-  TAG: r24-native-ports
+  VERSION: R25
+  TAG: r25-groups
 jobs:
   windows:
     if: contains(github.event.head_commit.message, '[windows]') || startsWith(github.event.head_commit.message, '[release] ')
@@ -22,8 +22,8 @@ jobs:
         run: |
           set -eo pipefail
           mkdir -p Atlas/data
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/45a583af50e2173395f62b48bd791fd83ebb118a" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
-          echo "e8814c0eb00b18825371e2f7461d30d8209916036a0b1d69532f25982225ca30  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/60668867485d3c4076e50d5b552730af76b0d0dd" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
+          echo "770164821859d9a83598684edc949b50d5ae37bde1ec31a2daee2b3bd1ddd73a  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
           cp data/canopy.jpg data/*.tsv Atlas/data/
           cp *.md Atlas/
       - uses: msys2/setup-msys2@v2
@@ -108,16 +108,16 @@ jobs:
           grep -E 'atlas.db|canopy.jpg' SHA256SUMS | sha256sum -c -
           cp atlas.db data/canopy.jpg *.md assets/
           cp data/*.tsv assets/data/
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/7e07e6e015fa7c763d2dcef4e424bac84135b410" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
-          echo "c4ed5127efe06078c2f7fa19c2f01d1c6ff2f97723240278c46453efe4a6438e  lib/arm64-v8a/libatlas.so" | sha256sum -c -
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/54be32247db212e478b55bcbcaffce0371b5017e" --jq .content | base64 -d > lib/x86_64/libatlas.so
-          echo "80acee452d60e5b984d4d8e82ac18e92b7bdb9155d31d7892affc12f003f0956  lib/x86_64/libatlas.so" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/24a420cfb40f8290051730dbfdd944c5a417e259" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
+          echo "f17ae5608d7d59ca562640d6d7a0e500dc4d2652ec17a5801e922d854e9921e2  lib/arm64-v8a/libatlas.so" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/149554331a8519f7b512c02fd11c3a52e78c62b0" --jq .content | base64 -d > lib/x86_64/libatlas.so
+          echo "64c64e0d1958c295cdf59e106a4cbb5ad38359cca1ab14fdbe24784357b01674  lib/x86_64/libatlas.so" | sha256sum -c -
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
           aapt package -f -M packaging/AndroidManifest.xml -I "$ANDROID_HOME/platforms/android-35/android.jar" -S packaging/res -A assets -F unsigned.apk
           zip -q -r unsigned.apk lib
           zipalign -f 4 unsigned.apk aligned.apk
           export KEYPASS="$(openssl rand -hex 24)"
-          keytool -genkeypair -keystore "$RUNNER_TEMP/preview.p12" -storepass:env KEYPASS -alias preview -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Maple Atlas R24 Preview"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/preview.p12" -storepass:env KEYPASS -alias preview -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Maple Atlas R25 Preview"
           apksigner sign --ks "$RUNNER_TEMP/preview.p12" --ks-pass env:KEYPASS --out Maple-Field-Atlas-${{ env.VERSION }}-Preview.apk aligned.apk
           rm "$RUNNER_TEMP/preview.p12"
           apksigner verify --verbose --print-certs Maple-*.apk
@@ -155,7 +155,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/2fe709509e5c48b233b9cdd975eb87bcbc1e59ed" --jq .content | base64 -d > maple-field-atlas
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/dee13503aef59d9cbc1c64e5594bdb4a0fed2cb1" --jq .content | base64 -d > maple-field-atlas
           chmod +x maple-field-atlas
           cat data/atlas.xz.* | xz -dc >atlas.db
           package="Maple-Field-Atlas-$VERSION-Linux-x86_64.run"
@@ -186,33 +186,14 @@ jobs:
           packages=("Maple-Field-Atlas-$VERSION-Linux-x86_64.run" "Maple-Field-Atlas-$VERSION-Windows-x64.exe" "Maple-Field-Atlas-$VERSION-Preview.apk")
           for f in "${packages[@]}"; do test -s "$f"; done
           sha256sum "${packages[@]}" > SHA256SUMS.txt
-          gh release create "$TAG" "${packages[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Maple Field Atlas $VERSION · Linux, Windows and Android" --generate-notes
-  complete-r24:
-    needs: linux
-    if: github.event.head_commit.message == '[linux] Complete R24 and require all three platforms for releases'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: linux
-      - name: Keep the original signed APK and Windows installer
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -eo pipefail
-          tag=r24-native-ports
-          package=Maple-Field-Atlas-R24-Linux-x86_64.run
-          gh release download "$tag" -p '*.exe' -p '*.apk'
-          echo '83003e6d685cfdce72195c4b54e9d270d400a108e79a7c61745484d02eec5a96  Maple-Field-Atlas-R24-Windows-x64.exe' > SHA256SUMS.txt
-          echo '925e8a28038634aee09c9cb886041a40954752de5ac05ad8bb39b39c51824c48  Maple-Field-Atlas-R24-Preview.apk' >> SHA256SUMS.txt
-          sha256sum -c SHA256SUMS.txt
-          sha256sum "$package" >> SHA256SUMS.txt
-          gh release view "$tag" --json body --jq .body | sed 's/Two native/Three native/;/Linux users can keep using R23/d' > notes.md
-          echo '**Linux x86-64** — From Downloads run `bash Maple-Field-Atlas-R24-Linux-x86_64.run` as your regular user. This installs a launcher entry and keeps existing profiles. On Arch or EndeavourOS install prerequisites with `sudo pacman -S --needed gtk3 sqlite xz`.' >> notes.md
-          gh release upload "$tag" "$package"
-          gh release upload "$tag" SHA256SUMS.txt --clobber
-          gh release edit "$tag" --title "Maple Field Atlas R24 · Linux, Windows and Android preview" --notes-file notes.md
-          gh release view "$tag" --json assets --jq '.assets[] | [.name,.digest] | @tsv'
+          cat > notes.md <<'NOTES'
+          Browse 176 groups across all 15 sections and 4,854 offline entries. On desktop choose Item catalog → Browse groups → Chairs. On Android choose Search → Browse groups → Chairs. Filter further by searching inside a group.
+
+          **Linux x86-64** — Run `bash Maple-Field-Atlas-R25-Linux-x86_64.run` as your regular user. Arch dependencies include gtk3, sqlite and xz.
+
+          **Windows x64** — Run the unsigned EXE installer.
+
+          **Android 10+** — Signed preview for ARM64 and x86-64. Tested on an x86-64 emulator. It installs separately as org.vurze.atlas.preview25 and does not migrate R24 profiles. Keep R24 installed to retain them. The build-specific key is temporary.
+          NOTES
+          gh release create "$TAG" "${packages[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Maple Field Atlas $VERSION · Linux, Windows and Android" --notes-file notes.md
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | [.name,.digest] | @tsv'

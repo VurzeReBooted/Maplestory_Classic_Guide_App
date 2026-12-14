@@ -94,15 +94,40 @@ fn assign(w:*u8,arg:*u8) {
   }
 }
 var left_column:*u8=null
+var group_box:*u8=null
+var previous_section:i32=-1
+var group_keys:[i32;512]=[0;512]
+fn fill_groups(cat:*u8) {
+  busy=true
+  previous_section=gtk_combo_box_get_active(section)
+  gtk_combo_box_text_remove_all(group_box)
+  gtk_combo_box_text_append_text(group_box,"Browse groups  ·  All")
+  let st=query("select gid,label||'  ('||count(*)||')' from grouped join facets using(gid) where section=?1 or ?1='All records' or (?1 in ('Suggested quests','Active quests','Completed quests') and section='Quests') group by gid order by gid")
+  sqlite3_bind_text(st,1,cat,-1,null)
+  var n:i32=1
+  while sqlite3_step(st)==100 {
+    if n>=512 { atlas_error("Group menu capacity exceeded.") }
+    group_keys[n]=sqlite3_column_int(st,0)
+    gtk_combo_box_text_append_text(group_box,col(st,1))
+    n+=1
+  }
+  sqlite3_finalize(st)
+  gtk_combo_box_set_active(group_box,0)
+  busy=false
+}
 fn refresh() {
   if busy { return }
   if gtk_notebook_get_current_page(book)==0 { highlight(0) }
   let cat=gtk_combo_box_text_get_active_text(section)
   if cat==null { return }
-  let st=query("select r.id,r.title,case when r.section='Quests' then 'Lv '||coalesce(nullif(q.lv,0),'?')||'   '||case q.state when 2 then 'Done' when 1 then 'Active' else q.gate end else r.section||'   #'||r.code end from atlas.records r left join route q on r.section='Quests' and r.code=q.code where (r.section=?1 or ?1='All records' or (?1='Suggested quests' and q.gate='Suggested' and q.state<>2) or (?1='Active quests' and q.state=1) or (?1='Completed quests' and q.state=2)) and (?2='' or instr(lower(r.title),lower(?2)) or cast(r.code as text)=ltrim(?2,'#') or instr(lower(r.body),lower(?2))) order by case when ?2<>'' and (cast(r.code as text)=ltrim(?2,'#') or lower(r.title)=lower(?2)) then 0 when instr(lower(r.title),lower(?2)) then 1 else 2 end,case when ?1='Suggested quests' then q.score else r.id end,r.id limit 41 offset ?3")
+  if previous_section!=gtk_combo_box_get_active(section) { fill_groups(cat) }
+  let group_index=gtk_combo_box_get_active(group_box)
+  if group_index<0 { g_free(cat) return }
+  let st=query("select r.id,r.title,case when r.section='Quests' then 'Lv '||coalesce(nullif(q.lv,0),'?')||'   '||case q.state when 2 then 'Done' when 1 then 'Active' else q.gate end else r.section||'   #'||r.code end from atlas.records r left join route q on r.section='Quests' and r.code=q.code where (r.section=?1 or ?1='All records' or (?1='Suggested quests' and q.gate='Suggested' and q.state<>2) or (?1='Active quests' and q.state=1) or (?1='Completed quests' and q.state=2)) and (?4=0 or r.id in (select id from grouped where gid=?4)) and (?2='' or instr(lower(r.title),lower(?2)) or cast(r.code as text)=ltrim(?2,'#') or instr(lower(r.body),lower(?2))) order by case when ?2<>'' and (cast(r.code as text)=ltrim(?2,'#') or lower(r.title)=lower(?2)) then 0 when instr(lower(r.title),lower(?2)) then 1 else 2 end,case when ?1='Suggested quests' then q.score else r.id end,r.id limit 41 offset ?3")
   sqlite3_bind_text(st,1,cat,-1,null)
   sqlite3_bind_text(st,2,gtk_entry_get_text(search),-1,null)
   sqlite3_bind_int(st,3,offset)
+  sqlite3_bind_int(st,4,group_keys[group_index])
   if list!=null { gtk_widget_destroy(list) }
   let rows=box(1,6)
   gtk_widget_set_name(rows,"results")
@@ -161,6 +186,9 @@ fn library_ui() {
   sqlite3_finalize(cats)
   gtk_combo_box_set_active(section,0)
   pack(left_column,section,0)
+  group_box=gtk_combo_box_text_new()
+  pack(left_column,group_box,0)
+  signal(group_box,"changed",reset_list as *u8,0)
   search=gtk_entry_new()
   gtk_entry_set_placeholder_text(search,"Name, ID or text   ·   Enter")
   pack(left_column,search,0)
