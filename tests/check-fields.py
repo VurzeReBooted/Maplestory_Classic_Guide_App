@@ -42,13 +42,13 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
         if width <= 1000: p.locator('.nav-trigger').click()
         p.locator('#vfields + span').click()
         if width <= 1000: p.locator('.shade').click(position={'x':width-10,'y':100})
-        assert p.locator('.field').count() == 241
-        targets = p.locator('.field a').evaluate_all('(links) => links.map(a => a.hash.slice(1))')
+        assert p.locator('article.field').count() == 241
+        targets = p.locator('article.field a').evaluate_all('(links) => links.map(a => a.hash.slice(1))')
         assert len(targets) == 822 and len(set(targets)) == 108
         assert set(targets) == set(p.locator('.mobband tr[id]:has(td:nth-child(5) details)').evaluate_all(
             '(rows) => rows.map(r => r.id)'))
         p.locator('.letters a[href="#field-h"]').click()
-        field = p.locator('.field').filter(has=p.get_by_text('Henesys Hunting Ground I', exact=True))
+        field = p.locator('article.field').filter(has=p.get_by_text('Henesys Hunting Ground I', exact=True))
         for key in (13, 3):
             field.locator(f'a[href="#enemy-{key}"]').click()
             row = p.locator(f'#enemy-{key}')
