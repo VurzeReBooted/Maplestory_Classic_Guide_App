@@ -17,3 +17,4 @@
 /toolchain/
 /source/generated-world.vz
 __pycache__/
+/atlas.db

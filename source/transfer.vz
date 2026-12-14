@@ -1,0 +1,33 @@
+// Import the previous guide's explicit version 1 character backup as a copy.
+var backup_box:*u8=null
+var outcome:*u8=null
+fn restore(raw:*u8) -> bool {
+  execute("create temp table if not exists incoming(doc text); delete from incoming")
+  let st=query("insert into incoming select json_extract(?1,'$.character') where case when json_valid(?1) then json_extract(?1,'$.version')=1 and json_type(?1,'$.character.name')='text' and json_type(?1,'$.character.states')='object' and json_extract(?1,'$.character.job') in (select code from atlas.jobs) else 0 end")
+  sqlite3_bind_text(st,1,raw,-1,null)
+  let status=sqlite3_step(st)
+  sqlite3_finalize(st)
+  if status!=101 || number("select count(*) from incoming")!=1 { return false }
+  execute("begin immediate")
+  execute("insert into profiles(name,job,region,sp,lv,goal,str,dex,intel,luk,ap,mins,gain,remaining,cost,questxp,perkill,target,worn) select substr(json_extract(doc,'$.name'),1,32),json_extract(doc,'$.job'),substr(coalesce(json_extract(doc,'$.region'),''),1,64),min(999,max(0,cast(coalesce(json_extract(doc,'$.budgets.'||json_extract(doc,'$.job')),0) as integer))),min(200,max(1,cast(coalesce(json_extract(doc,'$.level'),1) as integer))),min(200,max(1,cast(coalesce(json_extract(doc,'$.goal'),1) as integer))),min(9999,max(0,cast(coalesce(json_extract(doc,'$.STR'),0) as integer))),min(9999,max(0,cast(coalesce(json_extract(doc,'$.DEX'),0) as integer))),min(9999,max(0,cast(coalesce(json_extract(doc,'$.INT'),0) as integer))),min(9999,max(0,cast(coalesce(json_extract(doc,'$.LUK'),0) as integer))),min(9999,max(0,cast(coalesce(json_extract(doc,'$.ap'),0) as integer))),min(100000,max(1,cast(coalesce(json_extract(doc,'$.minutes'),1) as integer))),min(2000000000,max(0,cast(coalesce(json_extract(doc,'$.gain'),0) as integer))),min(2000000000,max(0,cast(coalesce(json_extract(doc,'$.remaining'),0) as integer))),min(2000000000,max(0,cast(coalesce(json_extract(doc,'$.cost'),0) as integer))),min(2000000000,max(0,cast(coalesce(json_extract(doc,'$.questXP'),0) as integer))),min(10000000,max(0,cast(coalesce(json_extract(doc,'$.perKill'),0) as integer))),coalesce((select code from atlas.gear where code=json_extract(doc,'$.right')),0),coalesce((select code from atlas.gear where code=json_extract(doc,'$.left')),0) from incoming")
+  execute("update active set pid=last_insert_rowid(); insert or ignore into progress select m.id,q.code,j.value from incoming,me m,json_each(doc,'$.states') j join atlas.quest q on q.code=j.key where j.value in (1,2); insert into rank select m.id,s.code,min(s.cap,max(0,cast(coalesce(json_extract(doc,'$.ranks.'||s.code),0) as int))),min(s.cap,max(0,cast(coalesce(json_extract(doc,'$.targets.'||s.code),0) as int))) from incoming,me m,atlas.skills s; insert into runs(pid,rate,cost) select m.id,cast(json_extract(j.value,'$.rate') as integer),cast(json_extract(j.value,'$.cost') as integer) from incoming,me m,json_each(doc,'$.runs') j where j.type='object' order by j.key desc limit 12; delete from incoming; commit")
+  person=number("select id from me")
+  return true
+}
+fn import_profile(w:*u8,arg:*u8) {
+  if restore(gtk_entry_get_text(backup_box)) {
+    gtk_entry_set_text(backup_box,"")
+    load_person()
+    gtk_label_set_text(outcome,"Imported a separate character. Your previous profiles are still available.")
+  } else { gtk_label_set_text(outcome,"Paste a complete version 1 character backup. No profile was replaced.") }
+}
+fn import_ui(panel:*u8) {
+  pack(panel,label("Moving from R20? Paste the text from Show backup. Import creates a new character."),0)
+  let line=row(panel)
+  backup_box=gtk_entry_new()
+  gtk_entry_set_placeholder_text(backup_box,"Character backup")
+  pack(line,backup_box,1)
+  action(line,"Import copy",import_profile as *u8,0)
+  outcome=label("")
+  pack(panel,outcome,0)
+}

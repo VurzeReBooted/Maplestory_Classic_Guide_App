@@ -1,111 +1,127 @@
-import "routes.vz"
-import "generated-world.vz"
-import "catalog-evidence.vz"
-import "catalog-data-00.vz"
-import "catalog-data-01.vz"
-import "catalog-data-02.vz"
-import "catalog-data-03.vz"
-import "catalog-data-04.vz"
-import "catalog-data-05.vz"
-import "catalog-data-06.vz"
-import "catalog-data-07.vz"
-import "catalog-data-08.vz"
-import "catalog-data-09.vz"
-import "catalog-data-10.vz"
-import "catalog-data-11.vz"
-import "catalog-view.vz"
-import "drop-tables.vz"
-import "founder-samples.vz"
-import "rare-drops.vz"
-import "drop-estimates.vz"
-import "drop-lookup.vz"
-import "field-data.vz"
-import "fields.vz"
-import "dataset.vz"
-import "world-catalog.vz"
-import "job-guides.vz"
-import "item-index.vz"
-import "local-art.vz"
-import "atlas-art.vz"
-import "compendium.vz"
-import "desktop.vz"
-// Maple Field Atlas R20 • local, offline guide app in Vurze.
-extern fn open_memstream(buf: **u8, size: *usize) -> *u8
-extern fn fclose(f: *u8) -> i32
-extern fn fputs(s: *u8, f: *u8) -> i32
-extern fn fputc(c: i32, f: *u8) -> i32
-extern fn fprintf(f: *u8, format: *u8, ...) -> i32
-extern fn strcmp(a: *u8, b: *u8) -> i32
-extern fn puts(s: *u8) -> i32
-extern fn dlopen(name: *u8, flags: i32) -> *u8
-extern fn dlsym(handle: *u8, name: *u8) -> *u8
+import "transfer.vz"
+import "native.vz"
+import "library.vz"
+import "planner.vz"
 
-fn out(f: *u8, s: *u8) { fputs(s, f) }
-fn esc(f: *u8, s: *u8) {
-  var j = 0
-  while s[j] != 0 {
-    let c = s[j]
-    if c == 38 { out(f, "&amp;") }
-    else if c == 60 { out(f, "&lt;") }
-    else if c == 62 { out(f, "&gt;") }
-    else if c == 34 { out(f, "&quot;") }
-    else { fputc(c as i32, f) }
-    j += 1
+// SQLite owns the temporary formatting buffers returned by sqlite3_mprintf.
+var db: *u8 = null
+var book: *u8 = null
+var busy: bool = false
+var person: i32 = 1
+var fields: [*u8; 24] = [null; 24]
+fn atlas_error(msg:*u8) {
+  puts(msg)
+  if db != null { puts(sqlite3_errmsg(db)) }
+  exit(2)
+}
+fn execute(sql:*u8) {
+  if sqlite3_exec(db,sql,null,null,null)!=0 { atlas_error("Unable to update the local Atlas database.") }
+}
+fn write_sql(sql:*u8) {
+  execute(sql)
+  sqlite3_free(sql)
+}
+fn query(sql:*u8) -> *u8 {
+  var st:*u8 = null
+  if sqlite3_prepare_v2(db,sql,-1,&st,null)!=0 { atlas_error("Cannot prepare Atlas query.") }
+  return st
+}
+fn formatted(sql:*u8) -> *u8 {
+  let st=query(sql)
+  sqlite3_free(sql)
+  return st
+}
+fn col(st:*u8,n:i32) -> *u8 {
+  let v=sqlite3_column_text(st,n)
+  if v==null { return "" }
+  return v
+}
+fn number(sql:*u8) -> i32 {
+  let st=query(sql)
+  if sqlite3_step(st)!=100 { atlas_error("Missing record.") }
+  let v=sqlite3_column_int(st,0)
+  sqlite3_finalize(st)
+  return v
+}
+fn open_atlas(test:bool) {
+  var path:*u8 = ":memory:"
+  if !test {
+    let dir=g_build_filename(g_get_user_data_dir(),"maple-field-atlas",null)
+    if g_mkdir_with_parents(dir,448)!=0 { atlas_error("Cannot create profile directory.") }
+    path=g_build_filename(dir,"profiles.sqlite",null)
   }
+  if sqlite3_open_v2(path,&db,70,null)!=0 { atlas_error("Could not open character profiles.") }
+  let exe=g_file_read_link("/proc/self/exe",null)
+  if exe==null { atlas_error("Cannot locate the Atlas executable.") }
+  let file=g_build_filename(g_path_get_dirname(exe),"atlas.db",null)
+  write_sql(sqlite3_mprintf("ATTACH DATABASE 'file:%q?mode=ro' AS atlas",file))
+  if number("select count(*) from atlas.records")!=4854 { atlas_error("Use the matching R21 atlas.db beside this executable.") }
+  execute("pragma busy_timeout=3000; create table if not exists profiles(id integer primary key,name text default 'Adventurer',job int default 0,lv int default 1,str int default 4,dex int default 4,intel int default 4,luk int default 4,ap int default 0,goal int default 10,sp int default 0,worn int default 0,target int default 0,remaining int default 0,gain int default 0,mins int default 10,questxp int default 0,perkill int default 0,cost int default 0,region text default ''); insert or ignore into profiles(id) values(1); create table if not exists active(id int primary key,pid int); insert or ignore into active values(1,1); create table if not exists progress(pid int,code int,state int,primary key(pid,code)); create table if not exists rank(pid int,code int,learned int,goal int,primary key(pid,code)); create table if not exists runs(id integer primary key,pid int,rate int,cost int); create temp view me as select p.*,j.family,j.name as class from profiles p join atlas.jobs j on p.job=j.code where p.id=(select pid from active where id=1);")
+  person=number("select id from me")
+  setup_route()
+  setup_plans()
 }
-fn src(f: *u8, url: *u8, label: *u8) {
-  if url[0] == 0 { return }
-  out(f, "<span class=\"source-note\">")
-  esc(f,label)
-  out(f,"</span>")
+fn signal(w:*u8,event:*u8,cb:*u8,arg:i32) {
+  g_signal_connect_data(w,event,cb,arg as i64 as *u8,null,0)
 }
-fn radio(f: *u8, name: *u8, id: *u8, label: *u8, checked: bool) {
-  out(f,"<label class=\"control\"><input type=\"radio\" name=\"")
-  esc(f,name)
-  out(f,"\" id=\"")
-  esc(f,id)
-  out(f,"\"")
-  if checked { out(f," checked") }
-  out(f,"><span>")
-  esc(f,label)
-  out(f,"</span></label>")
+fn box(vertical:i32,gap:i32) -> *u8 { return gtk_box_new(vertical,gap) }
+fn pack(parent:*u8,w:*u8,grow:i32) {
+  gtk_box_pack_start(parent,w,grow,1,0)
 }
-fn card(f: *u8, cls: *u8, tag: *u8, title: *u8, body: *u8, extra: *u8, link: *u8, refname: *u8) {
-  out(f,"<article class=\"block ")
-  esc(f,cls)
-  out(f,"\"><p class=\"kicker\">")
-  esc(f,tag)
-  out(f,"</p><h3>")
-  esc(f,title)
-  out(f,"</h3><p>")
-  esc(f,body)
-  out(f,"</p>")
-  if extra[0] != 0 {
-    out(f,"<p>")
-    esc(f,extra)
-    out(f,"</p>")
+fn label(s:*u8) -> *u8 {
+  let w=gtk_label_new(s)
+  gtk_label_set_xalign(w,0.0 as f32)
+  gtk_label_set_max_width_chars(w,54)
+  gtk_label_set_line_wrap(w,1)
+  return w
+}
+fn set_fmt(w:*u8,s:*u8) { gtk_label_set_text(w,s) sqlite3_free(s) }
+fn action(parent:*u8,name:*u8,cb:*u8,arg:i32) -> *u8 {
+  let w=gtk_button_new_with_label(name)
+  signal(w,"clicked",cb,arg)
+  pack(parent,w,0)
+  return w
+}
+fn scroll(child:*u8) -> *u8 {
+  let w=gtk_scrolled_window_new(null,null)
+  gtk_scrolled_window_set_policy(w,2,1)
+  gtk_container_add(w,child)
+  return w
+}
+fn tab(content:*u8,title:*u8) {
+  gtk_notebook_append_page(book,content,gtk_label_new(title))
+}
+fn quit(w:*u8,arg:*u8) { gtk_main_quit() }
+fn main(argc:i32,argv:**u8) -> i32 {
+  let check=argc==2 && strcmp(argv[1],"--check")==0
+  let smoke=argc==2 && strcmp(argv[1],"--smoke")==0
+  open_atlas(check || smoke)
+  if check { verify_plans() return 0 }
+  if gtk_init_check(null,null)==0 { puts("Open Maple Field Atlas from your Linux desktop.") return 1 }
+  let win=gtk_window_new(0)
+  gtk_window_set_title(win,"Maple Field Atlas   •   Classic World   /   R21")
+  gtk_window_set_default_size(win,1120,790)
+  signal(win,"destroy",quit as *u8,0)
+  theme()
+  book=gtk_notebook_new()
+  gtk_container_add(win,book)
+  busy=true
+  library_ui()
+  planner_ui()
+  busy=false
+  gtk_widget_show_all(win)
+  load_person()
+  if smoke { smoke_test() } else { gtk_main() }
+  sqlite3_close(db)
+  return 0
+}
+
+// GTK theme properties, applied to native widgets in this process only.
+fn theme() {
+  let provider=gtk_css_provider_new()
+  let style="notebook > header { background:#103d34; padding:6px 14px; } notebook > header tab { padding:10px 16px; color:#f1f8ed; } notebook > header tab:checked { background:#ffcf86; color:#15352a; border-radius:9px; box-shadow:none; } notebook > stack, viewport { background:#f6f6ee; color:#193b33; } #atlas-title { font-size:19px; font-weight:bold; color:#124237; padding:8px; } #record { background:#fffef9; color:#203831; font-size:15px; padding:16px; border-radius:12px; } #record selection { background:#246757; color:white; } button { background:#205747; color:white; border:0; border-radius:7px; padding:7px 11px; text-shadow:none; box-shadow:none; } button:hover { background:#2e705f; } button:disabled { background:#697d75; } #results button { background:#fffef9; color:#18382f; border:1px solid #dce4da; padding:10px; } #results button:hover, #results button:focus { background:#ffdfad; } #results { padding:2px; }"
+  if gtk_css_provider_load_from_data(provider,style,-1,null)!=0 {
+    gtk_style_context_add_provider_for_screen(gdk_screen_get_default(),provider,601)
   }
-  if link[0] != 0 && strcmp(refname, "Open reference") != 0 && strcmp(refname, "External item-drop index") != 0 {
-    out(f,"<p class=\"proof\">")
-    src(f,link,refname)
-    out(f,"</p>")
-  }
-  out(f,"</article>")
+  g_object_unref(provider)
 }
-fn start_view(f: *u8, id: *u8, title: *u8, desc: *u8) {
-  out(f,"<section id=\"view-")
-  esc(f,id)
-  out(f,"\" class=\"view ")
-  esc(f,id)
-  out(f,"\"><h2 class=\"view-title\">")
-  esc(f,title)
-  out(f,"</h2><p class=\"section-intro\">")
-  esc(f,desc)
-  out(f,"</p>")
-}
-fn start_pick(f: *u8, legend: *u8) {
-  out(f,"<fieldset class=\"controls\"><legend>")
-  esc(f,legend)
-  out(f,"</legend><div class=\"chooser\">")
-}
-fn end_pick(f: *u8) { out(f,"</div></fieldset>") }

@@ -1,0 +1,91 @@
+extern fn sqlite3_open_v2(a0: *u8, a1: **u8, a2: i32, a3: *u8) -> i32
+extern fn sqlite3_prepare_v2(a0: *u8, a1: *u8, a2: i32, a3: **u8, a4: *u8) -> i32
+extern fn sqlite3_step(a0: *u8) -> i32
+extern fn sqlite3_errmsg(a0: *u8) -> *u8
+extern fn sqlite3_finalize(a0: *u8) -> i32
+extern fn sqlite3_bind_text(a0: *u8, a1: i32, a2: *u8, a3: i32, a4: *u8) -> i32
+extern fn sqlite3_column_int(a0: *u8, a1: i32) -> i32
+extern fn sqlite3_column_text(a0: *u8, a1: i32) -> *u8
+extern fn sqlite3_column_blob(a0: *u8, a1: i32) -> *u8
+extern fn sqlite3_column_bytes(a0: *u8, a1: i32) -> i32
+extern fn sqlite3_exec(a0: *u8, a1: *u8, a2: *u8, a3: *u8, a4: *u8) -> i32
+extern fn sqlite3_close(a0: *u8) -> i32
+extern fn sqlite3_free(a0: *u8)
+extern fn sqlite3_mprintf(a0: *u8, ...) -> *u8
+extern fn sqlite3_last_insert_rowid(a0: *u8) -> i64
+extern fn gtk_init_check(a0: *u8, a1: *u8) -> i32
+extern fn gtk_window_new(a0: i32) -> *u8
+extern fn gtk_window_set_title(a0: *u8, a1: *u8)
+extern fn gtk_window_set_default_size(a0: *u8, a1: i32, a2: i32)
+extern fn gtk_main()
+extern fn gtk_main_quit()
+extern fn gtk_box_new(a0: i32, a1: i32) -> *u8
+extern fn gtk_box_pack_start(a0: *u8, a1: *u8, a2: i32, a3: i32, a4: i32)
+extern fn gtk_container_add(a0: *u8, a1: *u8)
+extern fn gtk_container_set_border_width(a0: *u8, a1: i32)
+extern fn gtk_button_new_with_label(a0: *u8) -> *u8
+extern fn gtk_button_set_label(a0: *u8, a1: *u8)
+extern fn gtk_widget_set_sensitive(a0: *u8, a1: i32)
+extern fn gtk_widget_set_size_request(a0: *u8, a1: i32, a2: i32)
+extern fn gtk_widget_show_all(a0: *u8)
+extern fn gtk_widget_hide(a0: *u8)
+extern fn gtk_widget_destroy(a0: *u8)
+extern fn gtk_label_new(a0: *u8) -> *u8
+extern fn gtk_label_set_text(a0: *u8, a1: *u8)
+extern fn gtk_label_set_xalign(a0: *u8, a1: f32)
+extern fn gtk_label_set_line_wrap(a0: *u8, a1: i32)
+extern fn gtk_label_set_selectable(a0: *u8, a1: i32)
+extern fn gtk_label_set_max_width_chars(a0: *u8, a1: i32)
+extern fn gtk_label_set_ellipsize(a0: *u8, a1: i32)
+extern fn gtk_entry_new() -> *u8
+extern fn gtk_entry_get_text(a0: *u8) -> *u8
+extern fn gtk_entry_set_text(a0: *u8, a1: *u8)
+extern fn gtk_entry_set_placeholder_text(a0: *u8, a1: *u8)
+extern fn gtk_entry_set_max_length(a0: *u8, a1: i32)
+extern fn gtk_combo_box_text_new() -> *u8
+extern fn gtk_combo_box_text_append_text(a0: *u8, a1: *u8)
+extern fn gtk_combo_box_text_remove_all(a0: *u8)
+extern fn gtk_combo_box_set_active(a0: *u8, a1: i32)
+extern fn gtk_combo_box_get_active(a0: *u8) -> i32
+extern fn gtk_combo_box_text_get_active_text(a0: *u8) -> *u8
+extern fn gtk_spin_button_new_with_range(a0: f64, a1: f64, a2: f64) -> *u8
+extern fn gtk_spin_button_get_value_as_int(a0: *u8) -> i32
+extern fn gtk_spin_button_set_value(a0: *u8, a1: f64)
+extern fn gtk_scrolled_window_new(a0: *u8, a1: *u8) -> *u8
+extern fn gtk_scrolled_window_set_policy(a0: *u8, a1: i32, a2: i32)
+extern fn gtk_scrolled_window_get_vadjustment(a0: *u8) -> *u8
+extern fn gtk_adjustment_set_value(a0: *u8, a1: f64)
+extern fn gtk_notebook_new() -> *u8
+extern fn gtk_notebook_append_page(a0: *u8, a1: *u8, a2: *u8) -> i32
+extern fn gtk_notebook_set_current_page(a0: *u8, a1: i32)
+extern fn gtk_image_new() -> *u8
+extern fn gtk_image_set_from_pixbuf(a0: *u8, a1: *u8)
+extern fn gtk_image_clear(a0: *u8)
+extern fn gtk_widget_get_style_context(a0: *u8) -> *u8
+extern fn gtk_style_context_add_class(a0: *u8, a1: *u8)
+extern fn gtk_style_context_add_provider(a0: *u8, a1: *u8, a2: i32)
+extern fn gtk_css_provider_new() -> *u8
+extern fn gtk_css_provider_load_from_data(a0: *u8, a1: *u8, a2: i64, a3: *u8) -> i32
+extern fn gdk_pixbuf_loader_new() -> *u8
+extern fn gdk_pixbuf_loader_write(a0: *u8, a1: *u8, a2: i64, a3: *u8) -> i32
+extern fn gdk_pixbuf_loader_close(a0: *u8, a1: *u8) -> i32
+extern fn gdk_pixbuf_loader_get_pixbuf(a0: *u8) -> *u8
+extern fn gdk_pixbuf_get_width(a0: *u8) -> i32
+extern fn gdk_pixbuf_get_height(a0: *u8) -> i32
+extern fn gdk_pixbuf_scale_simple(a0: *u8, a1: i32, a2: i32, a3: i32) -> *u8
+extern fn g_signal_connect_data(a0: *u8, a1: *u8, a2: *u8, a3: *u8, a4: *u8, a5: i32) -> i64
+extern fn g_object_unref(a0: *u8)
+extern fn g_free(a0: *u8)
+extern fn g_get_user_data_dir() -> *u8
+extern fn g_mkdir_with_parents(a0: *u8, a1: i32) -> i32
+extern fn g_file_read_link(a0: *u8, a1: *u8) -> *u8
+extern fn g_path_get_dirname(a0: *u8) -> *u8
+extern fn g_build_filename(a0: *u8, a1: *u8, a2: *u8) -> *u8
+extern fn strcmp(a0: *u8, a1: *u8) -> i32
+extern fn puts(a0: *u8) -> i32
+extern fn exit(a0: i32)
+extern fn sqlite3_bind_int(a:*u8,b:i32,c:i32) -> i32
+extern fn gtk_button_new() -> *u8
+extern fn gdk_screen_get_default() -> *u8
+extern fn gtk_style_context_add_provider_for_screen(screen:*u8,provider:*u8,priority:i32)
+extern fn gtk_widget_set_name(w:*u8,name:*u8)

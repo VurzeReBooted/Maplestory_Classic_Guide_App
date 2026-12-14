@@ -1,6 +1,6 @@
 # Historical observation data
 
-The 118 aggregate rows in `source/founder-samples.vz` are adapted from the **Classic Maple Wiki** community export and its credited **MapleClassic Wiki** contributors. This sample component is licensed **CC BY-NC-SA 4.0**. Keep this notice with the derived rows; a commercial distribution needs separate authorization or removal of this component. The sample license does not relicense the independent app logic or Vurze.
+The 118 aggregate rows in the Drop evidence collection are adapted from the **Classic Maple Wiki** community export and its credited **MapleClassic Wiki** contributors. This sample component is licensed **CC BY-NC-SA 4.0**. Keep this notice with the derived rows; a commercial distribution needs separate authorization or removal of this component. The sample license does not relicense the independent app logic or Vurze.
 
 - Derived source: https://classicmaple.wiki/data/monsters.json
 - Credits: https://classicmaple.wiki/credits/

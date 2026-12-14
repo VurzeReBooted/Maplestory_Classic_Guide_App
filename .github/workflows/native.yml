@@ -1,0 +1,60 @@
+name: Native Linux release
+on:
+  push:
+    branches: [lane/native-linux-r21]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Retrieve prebuilt app and verify digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/72b677fc5b1e114d74113284689484c59f9fca33" --jq .content | base64 -d > maple-field-atlas
+          cat data/atlas.xz.* | xz -dc > atlas.db
+          sha256sum -c SHA256SUMS
+          chmod 755 maple-field-atlas
+          if ldd maple-field-atlas | grep -Eiq 'webkit|chromium'; then exit 1; fi
+      - name: Exercise native controls
+        run: |
+          ./maple-field-atlas --check
+          G_DEBUG=fatal-warnings xvfb-run -a ./maple-field-atlas --smoke
+          xvfb-run -a bash -ec 'export XDG_DATA_HOME=$(mktemp -d); ./maple-field-atlas & app=$!; sleep 3; kill -0 "$app"; if command -v import; then import -window root preview.jpg; fi; kill "$app"'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-preview
+          path: preview.jpg
+      - name: Package runtime files
+        run: |
+          tar -czf Maple-Field-Atlas-R21-Linux-x86_64.tar.gz maple-field-atlas atlas.db SHA256SUMS *.md data/*.tsv
+          sha256sum Maple-Field-Atlas-R21-Linux-x86_64.tar.gz > SHA256SUMS.txt
+          tar -tzf Maple-Field-Atlas-R21-Linux-x86_64.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-linux
+          path: |
+            Maple-Field-Atlas-R21-Linux-x86_64.tar.gz
+            SHA256SUMS.txt
+  publish:
+    needs: native
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-linux
+      - name: Publish Linux preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          gh release create r21-native-linux --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Maple Field Atlas R21 · Native Linux preview" --notes "Linux x86-64 native GTK 3 app. Requires SQLite and glibc 2.34+. Extract and run ./maple-field-atlas. Use Character & gear to import R20 character backups. Keep your previous saves. Build presets, custom priorities and named training logs are not migrated. The runtime download contains no compiler or web frontend." Maple-Field-Atlas-R21-Linux-x86_64.tar.gz SHA256SUMS.txt
+          gh release view r21-native-linux --repo "$GITHUB_REPOSITORY" --json url,assets
