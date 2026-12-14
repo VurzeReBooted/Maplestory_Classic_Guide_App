@@ -19,6 +19,7 @@ fn catalog_entry(f: *u8, id: i64, cat: i64, title: *u8, kind: *u8, req: *u8, sta
   catalog_field(f,"Flags:",flags)
   catalog_field(f,"Use:",use)
   catalog_evidence(f,id)
+  community_sources(f,id)
   estimate_item(f,id)
   if rare_has_item(id) {
     out(f,"<p><strong>Reported drops in Global Classic</strong></p><ul class=\"catalog-rare\">")

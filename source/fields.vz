@@ -9,6 +9,7 @@ fn field_style(f: *u8) {
 }
 
 fn directory_style(f: *u8) {
+  out(f,".workspace:has(#dt6:checked) .dropmatch.reports{display:block}")
   out(f,".workspace:has(#vdirectory:checked) .directory{display:block}.directory [id]{scroll-margin-top:110px}.directory h3{font:700 28px Georgia,serif;margin:28px 0 10px}.directory h4{font-size:18px;margin:20px 0 8px}.directory h4 a{font-size:14px;margin-left:12px}")
   out(f,".directory .jump{display:flex;gap:6px;flex-wrap:wrap;padding:8px 0}.directory nav.jump{position:sticky;top:0;background:var(--paper);z-index:2}.jump a{padding:6px 10px;border-radius:8px;background:var(--pine);color:var(--sheet);text-decoration:none}.jump a:hover,.jump a:focus{background:var(--focus)}")
   out(f,".records{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;align-items:start}.records article{background:var(--sheet);border:1px solid var(--edge);border-radius:12px;padding:14px;overflow-wrap:anywhere;display:flow-root}.records article:target{outline:3px solid var(--focus)}.records h5{font:700 19px Georgia,serif;margin:0 0 10px}.records small{font:500 13px system-ui;color:var(--quiet)}.records p{margin:5px 0}.records b{color:var(--fir);margin-right:5px}.portrait{float:left;max-width:96px;max-height:110px;margin:4px 14px 8px 0;image-rendering:pixelated}.minimap{display:block;max-width:100%;margin:10px auto;background:var(--pine);border-radius:8px;padding:6px}")

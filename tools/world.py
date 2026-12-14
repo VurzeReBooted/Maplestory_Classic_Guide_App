@@ -1,5 +1,7 @@
 """Generate Vurze constants and reference pages. All inputs are local."""
+import ast
 import collections
+import csv
 import gzip
 import html
 import json
@@ -156,5 +158,61 @@ emit('<h3 id="list-chains">Quest chains</h3><div class="records">')
 for c in sorted(chains,key=lambda x:x['name']):
     emit(f'<article><h5>{esc(c["name"])}</h5>{many("quests",c["quest_ids"])}</article>')
 emit('</div></section>')
+output.append('}')
+
+# Resolve reported names conservatively. Duplicate client names are displayed
+# only on the enemy and the report index, never on a guessed item card.
+stats = {}
+for raw in (root/'source/dataset.vz').read_text().splitlines():
+    if raw.strip().startswith('monster(f,'):
+        key, name, level, hp, xp, *_ = ast.literal_eval('(' + raw.split('monster(f,')[1])
+        stats[key] = (level, hp, xp)
+names = collections.defaultdict(set)
+for key, row in tables['items'].items():
+    names[row['name']].add(key)
+sources = collections.defaultdict(list)
+loot = collections.defaultdict(list)
+with (root/'data/community.tsv').open() as stream:
+    for entry in csv.DictReader(stream,delimiter='\t'):
+        mob = int(entry['enemy_id'])
+        assert stats[mob] == tuple(int(entry[k]) for k in ('level','hp','exp'))
+        value = entry['candidate_item_ids']
+        if value.startswith('name:'):
+            assert not names[value[5:]]
+            title = esc(value[5:]) + ' (no catalog match)'
+        else:
+            candidates = list(map(int,value.split(',')))
+            key = candidates[0]
+            name = tables['items'][key]['name']
+            assert names[name] == set(candidates)
+            if len(candidates)==1:
+                sources[key].append(mob)
+                title = ref('items',key)
+            else:
+                title = esc(name) + ' (multiple IDs)'
+        assert title not in loot[mob]
+        loot[mob].append(title)
+
+output.append('fn community_loot(f: *u8, id: i64) -> bool {')
+for mob, entries in loot.items():
+    output.append(f'  if id == {mob} {{')
+    emit('<li class="community-loot"><b>NiaMeowDB player reports · odds unknown</b><br>' +
+         ' · '.join(entries) + '</li>')
+    output.append('    return true\n  }')
+output.append('  return false\n}')
+output.append('fn community_sources(f: *u8, id: i64) {')
+for key, mobs in sources.items():
+    output.append(f'  if id == {key} {{')
+    emit('<p class="community-sources"><b>NiaMeowDB reports · unique item name · odds unknown</b><br>' +
+         ' · '.join(f'#{m} {esc(tables["monsters"][m]["name"])}' for m in mobs) + '</p>')
+    output.append('    return\n  }')
+output.append('}')
+output.append('fn community_index(f: *u8) {')
+emit('<article class="block dropmatch reports"><h3>Community drop reports</h3>'
+     '<p>641 reported pairs across 92 monster records. These can overlap earlier evidence. '
+     'Item IDs are shown only for unique name matches. Reports do not establish current odds.</p></article>')
+for mob in sorted(loot,key=lambda m:stats[m][0]):
+    emit(f'<article class="block dropmatch reports"><h3>Lv {stats[mob][0]} · {ref("monsters",mob)}</h3><p>' +
+         ' · '.join(loot[mob]) + '</p></article>')
 output.append('}')
 (root / 'source/generated-world.vz').write_text('\n'.join(output)+'\n')
