@@ -70,7 +70,7 @@ jobs:
           }
           Move-Item native-*.jpg ../
           cd ..
-          7z a -tzip Maple-Field-Atlas-R24-Windows-x64.zip ./Atlas
+          Compress-Archive -Path Atlas -DestinationPath Maple-Field-Atlas-R24-Windows-x64.zip
       - uses: actions/upload-artifact@v4
         with:
           name: windows-preview

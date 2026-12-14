@@ -1,4 +1,23 @@
-# Maple Field Atlas R23
+# Maple Field Atlas R24 · Windows and Android preview
+
+Both ports use the illustrated offline guide, all 4,854 entries, and shared Vurze planning rules. Install from [GitHub Releases](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases). The app needs no Vurze installation. The compiler and signing keys are private.
+
+## Windows x64
+
+Extract the entire ZIP to a writable folder. Open Atlas and run Maple-Field-Atlas.exe. Keep the DLLs, database and resource directories together. This portable build is unsigned. It uses the same desktop UI as Linux and stores profiles in the user's GLib data directory under maple-field-atlas. The bundled runtime comes from MSYS2 UCRT64. See runtime-packages.txt for versions and share/licenses for notices.
+
+## Android preview
+
+On Android 10 or newer (ARM64 or x86-64), open the signed APK to install Maple Atlas Preview. It runs in portrait mode and uses the separate ID org.vurze.atlas.preview24. This test key is unique to the build. A later build with a different signature can require uninstalling this preview, which erases its local profiles. Keep a separate record of anything you need.
+
+- Tap a portrait on Home and select Use class in planner. Swipe vertically to see more cards or read a guide.
+- Search matches names. Tap Change to cycle sections. Open an equipment entry to set it as worn or as a target.
+- Quests groups suggested, started and completed entries by active character. Verify any remaining requirements in each entry.
+- Planner saves numbered profiles locally. Tap a field, enter its replacement and save. Pick a build, enter free SP and tap Suggest ranks. The plus and minus buttons record learned ranks. Scroll down for training estimates.
+
+Android uses the system NativeActivity, Canvas, SQLite and input queue through Vurze bindings. This first mobile version has a smaller control set. Desktop backup import/export, text and numeric search, named profiles and custom skill ordering remain desktop features.
+
+## Linux R23
 
 Native Linux x86-64 preview. The guide uses GTK 3, Cairo, GdkPixbuf and SQLite 3.38 or later with JSON support. All application code lives in source/*.vz. The executable opens a read-only atlas.db next to itself. It runs offline and needs no browser, compiler or language checkout.
 
@@ -11,9 +30,9 @@ Download Maple-Field-Atlas-R23-Linux-x86_64.tar.gz from Releases and extract it.
 ./maple-field-atlas
 ```
 
-On Arch Linux, the runtime packages are gtk3 and sqlite. The binary requires glibc 2.34 or later. The preview runs on Linux only.
+On Arch Linux, the runtime packages are gtk3 and sqlite. The binary requires glibc 2.34 or later.
 
-## Use the guide
+## Desktop guide
 
 The home screen has illustrated cards for all 15 jobs. Filter second jobs by first job, or choose a portrait to open its guide. The three shortcuts follow the active character. Select the character name to edit the profile. The top search looks across the entire guide. The menu button hides or restores the sidebar.
 
