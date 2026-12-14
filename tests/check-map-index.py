@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 
 root = Path(__file__).resolve().parents[1]
-page = gzip.decompress((root / 'Maple-Field-Atlas-R15.html.gz').read_bytes()).decode()
+page = gzip.decompress((root / 'Maple-Field-Atlas-R16.html.gz').read_bytes()).decode()
 expected = set()
 for key, row in re.findall(r'<tr id="enemy-(\d+)">(.*?)</tr>', page, re.S):
     maps = re.search(r'Show map references</summary>(.*?)</details>', row)

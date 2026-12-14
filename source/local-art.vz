@@ -72,12 +72,3 @@ fn atlas_emit_png(f: *u8, family: *u8, mob: i64, bytes: *u8, len: usize, item: b
   out(f,"\">")
   return true
 }
-
-fn atlas_local_character(f: *u8, family: i32) -> bool {
-  if family == 0 { return atlas_local_png(f,"beginner",0) }
-  if family == 1 { return atlas_local_png(f,"warrior",0) }
-  if family == 2 { return atlas_local_png(f,"magician",0) }
-  if family == 3 { return atlas_local_png(f,"bowman",0) }
-  if family == 4 { return atlas_local_png(f,"thief",0) }
-  return false
-}

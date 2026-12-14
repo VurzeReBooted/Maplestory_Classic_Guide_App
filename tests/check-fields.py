@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
     path = Path(folder) / 'guide.html'
-    path.write_bytes(gzip.decompress((root / 'Maple-Field-Atlas-R15.html.gz').read_bytes()))
+    path.write_bytes(gzip.decompress((root / 'Maple-Field-Atlas-R16.html.gz').read_bytes()))
     browser = pw.chromium.launch()
     for width in (390, 720, 1366):
         p = browser.new_page(viewport={'width': width, 'height': 800},

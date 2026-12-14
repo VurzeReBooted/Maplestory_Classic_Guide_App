@@ -20,7 +20,7 @@ cp "$work/pack/characters/magician.png" "$work/pack/items/13.png"
 ./maple-field-atlas --html-art "$work/pack" > "$work/personal"
 [[ $(grep -oF 'data-snapshot=' "$work/default" | wc -l) -eq 3288 ]]
 [[ $(grep -oF 'data-snapshot=' "$work/personal" | wc -l) -eq 3286 ]]
-[[ $(grep -oF 'class="atlas-art atlas-local-portrait"' "$work/personal" | wc -l) -eq 5 ]]
+[[ $(grep -oF 'class="atlas-art atlas-local-portrait"' "$work/personal" | wc -l) -eq 8 ]]
 [[ $(grep -oF 'class="bestiary-sprite"' "$work/personal" | wc -l) -eq 135 ]]
 grep -qF "data-mob-art=\"13\" loading=\"lazy\" alt=\"\" src=\"data:image/png;base64,$png\"" "$work/personal"
 ! grep -qE 'data-mob-art="(14|21|99999999)"' "$work/personal"

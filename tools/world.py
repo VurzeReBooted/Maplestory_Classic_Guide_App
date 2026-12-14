@@ -215,4 +215,64 @@ for mob in sorted(loot,key=lambda m:stats[m][0]):
     emit(f'<article class="block dropmatch reports"><h3>Lv {stats[mob][0]} · {ref("monsters",mob)}</h3><p>' +
          ' · '.join(loot[mob]) + '</p></article>')
 output.append('}')
+# Generate all gallery controls and job chapters from the same identity table.
+jobs = json.loads((root/'data/jobs.json').read_text())
+by_key = {job['key']:job for job in jobs}
+portraits = read('portraits')
+assert set(portraits) == set(by_key) and len(by_key) == 15
+
+def draw(job):
+    key = job['key']
+    family = by_key[job['family']]
+    # The exact job override takes precedence over an optional family pack.
+    output.append(f'  if !atlas_local_png(f,"{job["file"]}",0) {{')
+    if job != family:
+        output.append(f'  if !atlas_local_png(f,"{family["file"]}",0) {{')
+    emit(f'<img class="atlas-art" data-job-art="{key}" width="414" height="246" '
+         f'loading="lazy" alt="" src="data:image/webp;base64,{portraits[key]}">')
+    if job != family:
+        output.append('  }')
+    output.append('  }')
+
+output.append('fn atlas_gallery(f: *u8) {')
+emit('<fieldset class="atlas-gallery"><legend>Choose your path</legend>')
+for branch in (False,True):
+    if branch:
+        emit('<h3>Second jobs · Level 30</h3>')
+    emit('<div class="atlas-covers">')
+    for job in jobs:
+        key = job['key']
+        if (key != job['family']) != branch:
+            continue
+        cls = 'job-branch' if branch else 'atlas-cover'
+        emit(f'<label class="{cls}" for="{key}">')
+        draw(job)
+        hint = by_key[job['family']]['name'] if branch else job['detail']
+        emit(f'<strong>{esc(job["name"])}</strong><small>{esc(hint)}</small></label>')
+    emit('</div>')
+emit('</fieldset>')
+output.append('}')
+output.append('fn atlas_chapter(f: *u8, id: *u8) {')
+for job in jobs:
+    key, parent = job['key'], job['family']
+    output.append(f'  if strcmp(id,"job-{key}") == 0 {{')
+    emit(f'<figure class="atlas-chapter" data-art="{parent}">')
+    draw(job)
+    family = by_key[parent]
+    stage = 'Starting job' if not job['job'] else ('First job · Lv 10' if key == parent else family['name']+' · Lv 30')
+    emit(f'<figcaption><small>{stage}</small><strong>{esc(job["name"])}</strong><p>{esc(job["detail"])}</p>')
+    emit('<label for="v7">All classes</label>')
+    for other in jobs:
+        if other['family']==parent and other!=job:
+            emit(f'<label for="{other["key"]}">{esc(other["name"])}</label>')
+    emit('</figcaption></figure><h3>Class skills</h3><ul class="job-skills">')
+    for skill_row in tables['skills'].values():
+        if skill_row['job_id'] != job['job']:
+            continue
+        emit(f'<li data-job-skill="{skill_row["id"]}"><img loading="lazy" alt="" '
+             f'src="data:image/png;base64,{skill_row["png"]}"><span>{esc(skill_row["name"])}'
+             f'<small>Max level {skill_row["max_level"]}</small></span></li>')
+    emit('</ul>')
+    output.append('    return\n  }')
+output.append('}')
 (root / 'source/generated-world.vz').write_text('\n'.join(output)+'\n')
