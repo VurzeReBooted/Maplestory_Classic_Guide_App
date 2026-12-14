@@ -88,7 +88,7 @@ jobs:
           name: windows
           path: Maple-Field-Atlas-R24-Windows-x64.exe
   android:
-    if: "!contains(github.event.head_commit.message, '[windows]')"
+    if: contains(github.event.head_commit.message, '[android]')
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -136,3 +136,47 @@ jobs:
         with:
           name: android
           path: Maple-*.apk
+  release:
+    if: github.event.head_commit.message == 'Publish verified R24 Windows and Android previews'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          run-id: 49409497766
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: android
+          run-id: 49409585554
+          github-token: ${{ github.token }}
+      - name: Verify packages and publish previews
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          windows=Maple-Field-Atlas-R24-Windows-x64.exe
+          android=Maple-Field-Atlas-R24-Preview.apk
+          echo "83003e6d685cfdce72195c4b54e9d270d400a108e79a7c61745484d02eec5a96  $windows" > SHA256SUMS.txt
+          echo "925e8a28038634aee09c9cb886041a40954752de5ac05ad8bb39b39c51824c48  $android" >> SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          file "$windows" | grep "PE32"
+          unzip -tq "$android"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$android"
+          cat > notes.md <<'NOTES'
+          ## Maple Field Atlas R24
+          Read at a glance with larger headings, bold stats and rewards, and color-coded requirements. Two native Vurze previews with 4,854 offline records, 15 illustrated class guides and shared planning rules. No compiler is needed.
+
+          **Windows x64** — Run the unsigned installer and launch Maple Field Atlas from Start. Tested on the Windows 2022 runner with the bundled GTK runtime.
+
+          **Android 10+** — Install the signed APK on ARM64 or x86-64. This portrait preview installs separately as org.vurze.atlas.preview24. Tested on an Android 13 x86-64 emulator. Physical ARM64 devices remain untested. This preview uses a one-build signing key. A future build may require uninstalling this one, which erases local profiles.
+
+          Open a class portrait to set your job, then use Planner to enter stats and see AP, SP, equipment and training estimates. Search covers entry names. Mobile has numbered profiles and lacks desktop backup import/export and manual skill ordering.
+
+          Linux users can keep using R23. This prerelease does not replace it.
+          NOTES
+          gh release create r24-native-ports "$windows" "$android" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Maple Field Atlas R24 · Windows and Android preview" --notes-file notes.md
+          gh release view r24-native-ports --repo "$GITHUB_REPOSITORY" --json url,assets --jq '{url,files:[.assets[]|{name,size,digest}]}'
