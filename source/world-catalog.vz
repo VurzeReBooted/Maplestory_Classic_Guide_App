@@ -70,7 +70,7 @@ fn rate_panel(f: *u8, monster: *u8, item: *u8, seen: i64, kills: i64, source: *u
   out(f,"</p><p><strong>")
   fprintf(f,"%.2f%%</strong> / %lld occurrences among %lld kills", seen as f64 * 100.0 / kills as f64, seen, kills)
   out(f,". Not a live v3.0 rate.</p><p class=\"proof\">")
-  src(f,source,"Observed sample provenance")
+  out(f,"Classic Maple Wiki · community export · CC BY-NC-SA 4.0")
   out(f,"</p></article>")
 }
 fn drop_index(f: *u8) {

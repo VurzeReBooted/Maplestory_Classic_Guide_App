@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
     path = Path(folder) / 'guide.html'
-    path.write_bytes(gzip.decompress((root / 'Maple-Field-Atlas-R19.html.gz').read_bytes()))
+    path.write_bytes(gzip.decompress((root / 'Maple-Field-Atlas-R20.html.gz').read_bytes()))
     browser = pw.chromium.launch(executable_path=os.getenv('ATLAS_CHROME'))
     for width in (390, 720, 1366):
         p = browser.new_page(viewport={'width': width, 'height': 880}, offline=True, reduced_motion='reduce')
@@ -21,6 +21,9 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
             p.screenshot(path=f'atlas-{width}.jpg', type='jpeg', quality=85)
         assert not errors, errors
         assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+        assert p.locator('#trail button strong').count() == 3
+        assert p.locator('.record-symbol img[alt="Crafted item"]').count() > 0
+        assert p.locator('.record-symbol img[alt="Quest contact"]').count() > 0
         p.locator('#branch-filters button', has_text='Thief').click()
         assert p.locator('.job-branch:visible').count() == 2
         p.locator('.job-branch[for="vba"]').click()
@@ -31,6 +34,15 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
         p.locator('#enemy-13.search-hit').wait_for()
         p.locator('.profile-shortcut').click()
         p.locator('#pname').wait_for()
+        p.locator('#qmode').select_option('done')
+        p.locator('#qrows .guide-hint').wait_for()
+        p.locator('#qrows button').first.click()
+        p.locator('button[data-tab="apPanel"]').click()
+        p.locator('#right').select_option('1332009')
+        p.locator('#rightPreview img').wait_for()
+        assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+        if os.getenv('CI'):
+            p.screenshot(path=f'atlas-gear-{width}.jpg', type='jpeg', quality=85)
         assert not errors, errors
         p.close()
         print('PASS interactive', width, flush=True)

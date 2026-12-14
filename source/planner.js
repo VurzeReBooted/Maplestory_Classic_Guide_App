@@ -175,6 +175,39 @@ const checks=[...document.querySelectorAll('.stop[data-quest] input[type=checkbo
 function sync(){
   for(const c of checks)c.checked=p.states[c.closest('.stop').dataset.quest]===2;
 }
+// Reuse only exact-ID art already bundled in this document.
+function picture(container,source,description){
+  const original=$(source)?.querySelector('img[data-snapshot]');
+  if(!original)return;
+  const img=original.cloneNode(false);
+  img.removeAttribute('data-snapshot');img.className='record-art';
+  img.alt=description;container.replaceChildren(img);
+}
+for(const mark of document.querySelectorAll('.record-symbol[data-art-source]')){
+  const source=mark.dataset.artSource;
+  if(source)picture(mark,source,source.startsWith('catalog-')?'Crafted item':'Quest contact');
+}
+function trailText(id,value){
+  const b=$('trail-'+id);b.querySelector('strong').textContent=value;b.title=value;
+}
+function updateTrail(){
+  const next=quests(p,'ready','')[0];
+  trailText('resume',jobById(p.job).name+' · Lv '+p.level);
+  trailText('next',next?.q.name||'Review upcoming quests');
+  trailText('training',p.runs.length?fmt(p.runs[0].rate)+' EXP/h · '+p.runs[0].name:'Time your first run');
+  $('trail-next').onclick=()=>showRoute(next?'ready':'blocked');
+}
+function showRoute(mode){
+  $('qfind').value='';$('qmode').value=mode;limit=8;renderQ();
+  jump('vplan');tab('routePanel');$('routePanel').scrollIntoView();
+}
+$('trail-resume').onclick=()=>jump(jobById(p.job).key);
+$('trail-training').onclick=()=>{jump('vplan');tab('xpPanel');$('xpPanel').scrollIntoView();};
+function hint(box,title,detail){
+  const panel=node('div',null,'guide-hint');
+  panel.append(node('strong',title),node('p',detail));box.append(panel);
+  return panel;
+}
 function setQuest(id,status){
   if(status)p.states[id]=status;else delete p.states[id];
   sync();renderQ();save();
@@ -188,9 +221,23 @@ for(const b of document.querySelectorAll('.planner [data-tab]'))b.onclick=()=>ta
 function jump(id){$(id).checked=true;$('atlas-reference').scrollIntoView();}
 $('openGuide').onclick=()=>jump(jobById(p.job).key);
 function renderQ(){
+  updateTrail();
   const list=quests(p,$('qmode').value,$('qfind').value.trim());
   $('qinfo').textContent=list.length+' matches · Active quests, advancement, preferred region and nearby levels come first. Confirm items, skills, timing and other gates in the quest details.';
   $('qrows').replaceChildren();$('moreQ').hidden=list.length<=limit;
+  if(!list.length){
+    const term=$('qfind').value.trim(),mode=$('qmode').value;
+    const message={
+      ready:['No suggestions for this build right now','Check the next level or quest prerequisite.'],
+      active:['No quests in progress','Choose Start on a suggested quest to track it here.'],
+      done:['No completed quests here','Check off a quest in your journal or choose Complete on your route.'],
+      blocked:['No upcoming quests found','Check the ready list or browse the full journal.']
+    };
+    const panel=hint($('qrows'),...(term?['No matching quests','Try a shorter name, NPC or numeric ID.']:message[mode]));
+    panel.append(button(term?'Clear search':mode==='ready'?'See upcoming quests':'See suggestions',()=>showRoute(term?mode:mode==='ready'?'blocked':'ready')),
+                 button('Open quest journal',()=>jump('vjournal')));
+    return;
+  }
   const journal=$('view-journal');
   for(const {q,id,state,locks} of list.slice(0,limit)){
     const row=node('div',null,'row');
@@ -221,14 +268,20 @@ for(const k of stats)$('stats').append(inputField(k,k));
 for(const side of ['left','right']){
   const col=node('div'),l=node('label',side==='left'?'Current item':'Target item'),select=node('select');
   select.id=side;l.append(select);
-  col.append(inputField('Filter by name, type or ID',side+'Query','search'),l);$('equipment').append(col);
+  const filter=inputField('Filter by name, type or ID',side+'Query','search');
+  filter.lastChild.placeholder=side==='left'?'Current gear, e.g. Cass':'Upgrade, e.g. Reef Claw';
+  const preview=node('div',null,'gear-preview');preview.id=side+'Preview';
+  const status=node('small');status.id=side+'Status';status.setAttribute('role','status');
+  col.append(filter,l,status,preview);$('equipment').append(col);
   $(side+'Query').oninput=()=>gearOptions(side);
   select.onchange=()=>{p[side]=+select.value;renderGear();save();};
 }
 function gearOptions(side){
   const term=$(side+'Query').value.trim().toLowerCase();
   const matches=entries(db.gear).filter(([id,g])=>(g.name+' '+g.kind+' '+id).toLowerCase().includes(term));
-  const rows=matches;
+  const rows=matches.slice();
+  const kept=p[side]&&!rows.some(([id])=>+id===p[side]);
+  $(side+'Status').textContent=(matches.length?fmt(matches.length)+' items found':'No matches. Clear the filter to see all gear.')+(kept?' Current selection kept.':'');
   if(p[side]&&!rows.some(([id])=>+id===p[side]))rows.unshift([p[side],db.gear[p[side]]]);
   options($(side),[[0,matches.length?'Choose gear · '+matches.length:'No matches'],...rows.map(([id,g])=>[id,g.name+' #'+id])],p[side]);
 }
@@ -247,12 +300,23 @@ function renderGear(){
     if(shortage.length)warn('Still needed: '+shortage.join(', '));
   }
   const box=$('compare');box.replaceChildren();
-  if(!a&&!b)return;
+  for(const side of ['left','right']){
+    const slot=$(side+'Preview'),gear=db.gear[p[side]];
+    slot.replaceChildren();
+    if(!gear){
+      slot.append(node('strong',side==='left'?'Current slot open':'Choose an upgrade'),
+                  node('small',side==='left'?'Select equipped gear to see stat changes.':'See required stats and plan your AP.'));
+      continue;
+    }
+    const art=node('span');picture(art,'catalog-'+p[side],gear.name);
+    slot.append(art,node('strong',gear.name),node('small',gear.kind+' · #'+p[side]));
+  }
+  if(!a&&!b){hint(box,'Compare equipment','Choose two items above to compare their base stats, requirements and bonuses.');return;}
   if(a&&b&&a.kind!==b.kind)warn('Different equipment types. Compare individual stats, not a direct upgrade.');
   const table=node('table');
   function row(values,tag='td'){const tr=node('tr');for(const v of values)tr.append(node(tag,v));table.append(tr);}
   row(['Base stats',a?.name||'Current',b?.name||'Target','Change'],'th');
-  for(const [k,title] of [['kind','Type'],['req','Requires'],['flags','Notes']])if(a?.[k]||b?.[k])row([title,a?.[k]||'—',b?.[k]||'—','']);
+  for(const [k,title] of [['kind','Type'],['req','Requires'],['flags','Notes']])if(a?.[k]||b?.[k])row([title,a?.[k]||'—',b?.[k]||'—',!a||!b?'Select both':a[k]===b[k]?'Same':'Different']);
   function values(g){const v={};for(const x of (g?.stats||'').split(' · ')){const m=x.match(/^(.+) (-?\d+)$/);if(m)v[m[1]]=+m[2];}return v;}
   const va=values(a),vb=values(b);
   for(const k of new Set([...Object.keys(va),...Object.keys(vb)])){
@@ -298,6 +362,8 @@ function renderXP(){
   box.append(node('p',fmt(r.xp)+' EXP after quests · '+fmt(r.kills)+' kills at '+fmt(p.perKill||db.mobs[p.mob].xp)+' EXP each','result'));
   box.append(node('p',r.minutes===null?'Enter a positive timed sample for an ETA.':fmt(r.rate)+' EXP/hour · '+Math.floor(r.minutes/60)+'h '+(r.minutes%60)+'m remaining · '+fmt(r.cost)+' mesos/hour'));
   $('logRun').disabled=!r.rate;$('runs').replaceChildren();
+  if(!p.runs.length)hint($('runs'),'No training runs yet','Enter EXP gained and minutes played, then save your run. Your last 12 runs stay with this character.');
+  updateTrail();
   p.runs.forEach((v,i)=>{
     const row=node('div',null,'row');
     row.append(node('strong',v.name),node('span',fmt(v.rate)+' EXP/h · '+fmt(v.cost)+' mesos/h '),button('Forget run',()=>{p.runs.splice(i,1);renderXP();save();}));
@@ -411,7 +477,13 @@ search.oninput=()=>{
     const b=button(row.title,()=>chooseMatch(row));
     b.append(node('small',row.kind+(row.id?' #'+row.id:'')));results.append(b);
   }
-  if(!results.childElementCount)results.append(node('p','No matches. Try a shorter name or ID.'));
+  if(!results.childElementCount){
+    results.append(node('p','No matches. Try a shorter name or ID.'));
+    for(const view of ['v8','vcatalog','vdirectory']){
+      const section=searchRows.find(r=>r.view===view&&r.kind==='Section');
+      if(section)results.append(button('Browse '+section.title,()=>chooseMatch(section)));
+    }
+  }
 };
 search.onfocus=search.oninput;
 document.addEventListener('keydown',e=>{
@@ -453,4 +525,5 @@ for(const path of [null,...db.jobs.filter(j=>parents.has(j.key))]){
 filters.hidden=false;
 }
 tab('routePanel');activate(index);
+$('trail').hidden=false;$('planner-body').hidden=false;
 })();

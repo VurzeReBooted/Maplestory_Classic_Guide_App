@@ -1,7 +1,7 @@
 name: Atlas browser checks
 on:
   push:
-    branches: ['lane/atlas-redesign-r19']
+    branches: ['lane/atlas-details-r20']
 permissions:
   contents: read
 jobs:

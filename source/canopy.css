@@ -94,3 +94,43 @@ a{color:var(--fir)}button,input,select,textarea{font:inherit}
 @media(max-width:760px){:root{--gutter:16px}.toolbar{gap:9px;padding:11px 0}.finder input{font-size:16px}.finder kbd,#active-name{display:none}.finder{padding:0 10px;gap:7px}.atlas-covers{grid-template-columns:repeat(3,minmax(0,1fr))}.directory nav.jump{position:static}.landscape span{max-width:30ch;font-size:14px}.landscape{min-height:200px}.landscape h1{font-size:34px}.landscape:after{background:linear-gradient(90deg,#062b28e0,#062b2870 65%,transparent)}#matches{position:fixed;top:63px;left:12px;right:12px}.planner nav button{flex:1 1 42%}}
 @media(max-width:530px){.atlas-covers{grid-template-columns:repeat(2,minmax(0,1fr))}.atlas-gallery legend,.atlas-gallery h3{font-size:23px}.landscape>div{padding:22px 17px}.landscape h1{font-size:31px;max-width:8ch}.landscape img{object-position:70% 50%}.landscape p{font-size:9px;letter-spacing:1px}.landscape span{max-width:22ch;font-size:13px}.landscape label{margin-top:14px;font-size:13px}.atlas-covers:first-of-type label:last-child{grid-column:1/-1;display:grid;grid-template-columns:48% 1fr;grid-template-rows:1fr 1fr}.atlas-covers:first-of-type label:last-child img{grid-row:1/3;aspect-ratio:1.7}.atlas-covers:first-of-type label:last-child strong{align-self:end}#branch-filters button{font-size:12px;padding:7px 9px}.content .controls .control span{padding:7px 9px}.planner .formgrid{grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))}.planner .formgrid label{min-width:0}}
 @media(prefers-reduced-motion:reduce){.atlas-covers label{transition:none;transform:none!important}}
+/* Fill the last row without reserving invisible card slots. */
+.atlas-covers,.job-skills,.field-grid,.records,.item-index-grid{display:flex;flex-wrap:wrap}
+.atlas-covers label{flex:1 1 17%;min-width:0}
+.atlas-covers .job-branch .atlas-art{max-height:185px;object-position:50% 36%}
+.job-skills li{flex:1 1 176px;min-width:0;overflow-wrap:anywhere}
+.field-grid article,.item-index-grid>*{flex:1 1 300px;min-width:0}
+.records article{flex:1 1 350px;min-width:0;overflow-wrap:anywhere}
+.records article h5{overflow-wrap:anywhere}
+.record-symbol{display:inline-flex;float:right;align-items:center;justify-content:center;gap:4px;flex-direction:column;margin:0 0 8px 12px;min-width:63px;min-height:63px;padding:6px;background:#edf3e8;color:var(--fir);border:1px solid var(--edge);border-radius:12px;font-size:11px;font-weight:650}
+.record-symbol .glyph{width:24px;height:24px}
+.content img.record-art{display:block;float:none;margin:0;border:0;width:48px;height:48px;object-fit:contain;image-rendering:pixelated;background:none}
+.trail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 0}
+.trail button{display:flex;gap:12px;align-items:center;text-align:left;cursor:pointer;padding:13px;background:var(--sheet);border-radius:14px;border:1px solid var(--edge);box-shadow:var(--shadow);color:var(--pine);min-width:0}
+.trail button:hover{border-color:#75a394;background:#f7fff8}
+.trail span{min-width:0;flex:1}
+.trail small,.trail strong{display:block}
+.trail small{font:650 11px system-ui;color:var(--quiet);letter-spacing:.05em;text-transform:uppercase}
+.trail strong{font:650 14px system-ui;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin-top:3px}
+.trail .glyph:first-child{background:var(--mint);padding:9px;border-radius:12px;width:38px;height:38px}
+#trail-next .glyph:first-child{background:#ffedcc;color:#884416}
+#trail-training .glyph:first-child{background:#e2eff9;color:#315e7b}
+.trail .glyph:last-child{width:16px;color:#558375}
+.trail+.atlas-gallery{margin-top:22px}
+.planner{max-width:none}
+.planner :is(#manageMsg,#buildHint):empty{display:none}
+.planner .guide-hint,.gear-preview{padding:15px 17px;border:1px solid #cedfd2;background:#f0f6ee;color:var(--pine);border-radius:12px;margin:10px 0}
+.planner .guide-hint p{margin:4px 0}
+.gear-preview{min-height:82px;overflow-wrap:anywhere;display:flow-root}
+.gear-preview span{float:left;margin-right:10px}
+.gear-preview small,.gear-preview strong,#equipment label+small{display:block}
+#equipment label+small{margin-top:6px;color:var(--quiet)}
+.planner :is(#equipment,#skillRows,.formgrid)>*{min-width:0}
+.planner button:disabled{opacity:.65;cursor:default}
+.planner #runs .row span{margin-right:12px}
+.planner #qrows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:12px}
+.planner #qrows .row{border:1px solid var(--edge);border-radius:12px;padding:14px;background:#fafbf7;min-width:0}
+.planner #qrows .row:last-child:nth-child(odd){grid-column:1/-1}
+@media(max-width:1120px){.trail button{gap:8px;padding:11px}.trail .glyph:last-child{display:none}}
+@media(max-width:760px){.atlas-covers label{flex-basis:29%}.atlas-covers .atlas-art{max-height:176px}.trail{gap:7px}.trail button{padding:10px}.trail .glyph:first-child{width:28px;height:28px;padding:5px}.trail strong{font-size:13px}}
+@media(max-width:590px){.trail{grid-template-columns:repeat(2,minmax(0,1fr))}.trail button{padding:10px 8px}.trail small{font-size:10px}#trail-next{grid-column:1/-1;grid-row:2}#trail-next .glyph:last-child{display:block}.trail strong{white-space:normal;overflow-wrap:anywhere}.atlas-covers label{flex-basis:43%}.job-skills li{flex-basis:44%}.trail .glyph:first-child{width:24px;height:24px;padding:4px}}

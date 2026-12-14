@@ -8,7 +8,7 @@ import struct
 import zlib
 
 root = Path(__file__).resolve().parents[1]
-page = gzip.decompress((root/'Maple-Field-Atlas-R19.html.gz').read_bytes()).decode()
+page = gzip.decompress((root/'Maple-Field-Atlas-R20.html.gz').read_bytes()).decode()
 images = dict(re.findall(r'data-snapshot="([^"]+)" loading="lazy" alt="" src="data:image/png;base64,([^"]+)"', page))
 assert len(images) == 3288
 assert page.count('<img ') == 3288 + 30 + 93 + 1
@@ -37,3 +37,10 @@ assert not images
 assert 'href="#quests-80117"' not in page and '#80117 (unlisted)' in page
 assert 'Random pool' in page and 'Choose one' in page
 print('PASS: 7 directories, 3288 exact PNG matches with valid chunk checksums')
+
+assert '<p class="proof"></p>' not in page
+assert '<ul class="drop-list"></ul>' not in page
+assert page.count('Classic Maple Wiki · community export · CC BY-NC-SA 4.0') == 118
+assert page.count('class="record-symbol" data-art-source=""') == 112
+assert page.count('class="record-symbol"') == 112+433+380
+print('PASS: source lines, drop lists and World guide category artwork')

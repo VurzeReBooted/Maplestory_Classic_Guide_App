@@ -52,7 +52,7 @@ def generate(root,jobs,output,emit):
     emit('<details class="job-index"><summary>Jump to a job</summary>')
     for job in jobs:
         output.append(f'  radio(f,"view","{job["key"]}","{job["name"]}",false)')
-    emit('</details><details class="credits"><summary>About this guide</summary><a href="#sources">Sources and coverage</a><p>R19 • Dec 9 patch</p></details></aside><label for="open-nav" class="shade" aria-label="Close menu"></label>')
+    emit('</details><details class="credits"><summary>About this guide</summary><a href="#sources">Sources and coverage</a><p>R20 • Dec 9 patch</p></details></aside><label for="open-nav" class="shade" aria-label="Close menu"></label>')
     emit('<main class="content" id="atlas-reference" tabindex="-1"><div class="toolbar">')
     emit(f'<label class="nav-trigger" for="open-nav" aria-label="Menu">{icon("menu")}</label>')
     emit(f'<div class="finder" hidden>{icon("search")}<input id="atlas-search" type="search" aria-label="Search the atlas" placeholder="Search jobs, monsters, items, quests…" autocomplete="off"><kbd>/</kbd><div id="matches" hidden></div></div>')

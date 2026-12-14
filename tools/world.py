@@ -1,6 +1,7 @@
 """Generate Vurze constants and reference pages. All inputs are local."""
 import ast
 import collections
+import canopy
 import csv
 import gzip
 import html
@@ -78,8 +79,27 @@ def describe(r):
 npc_quests = collections.defaultdict(list)
 for q in tables['quests'].values():
     npc_quests[q.get('npc_id')].append(q['id'])
+def directory_art(group,row):
+    if 'png' in row:
+        return image(group,row)
+    glyph,caption = {'npcs':('vplan','NPC'), 'maps':('vfields','Map'),
+                     'skills':('star','Skill'), 'quests':('vjournal','Quest'),
+                     'recipes':('vcatalog','Crafting')}[group]
+    source = ''
+    if group=='quests':
+        source = f'npcs-{row.get("npc_id","")}'
+    elif group=='recipes':
+        source = f'catalog-{row["output_item_id"]}'
+    return (f'<span class="record-symbol" data-art-source="{source}" '
+            f'aria-label="{caption} category">{canopy.icon(glyph)}{caption}</span>')
+
 def quest(q):
     line('Contact',ref('npcs',q['npc_id']) if 'npc_id' in q else 'Unlisted')
+    line('Region',esc(q['region']))
+    if not q.get('requirements') and not q.get('level_min'):
+        line('Requirements','No prerequisites listed. Check with the quest contact.')
+    if not any(q.get(k) for k in ('rewards','reward_choices','reward_random')):
+        line('Rewards','Not listed in the client records.')
     line('Chain',esc(q.get('chain','')))
     line('Schedule',esc(q.get('repeat','')))
     if 'rotation' in q:
@@ -97,17 +117,20 @@ def quest(q):
 
 def npc(n):
     line('Locations',many('maps',n.get('maps',[])) or 'No placement recorded')
-    line('Quests',many('quests',npc_quests[n['id']]))
+    line('Quests',many('quests',npc_quests[n['id']]) or 'No starting quests listed')
 
 def location(m):
+    line('Region',esc(m['region']))
     line('Street',esc(m['street_name']) + (' · Town' if m['is_town'] else ''))
-    line('Exits',many('maps',m.get('exits',[])))
+    line('Exits',many('maps',m.get('exits',[])) or 'No outgoing links listed')
     line('NPCs',many('npcs',[n['npc_id'] for n in m.get('npcs',[])]))
-    line('Enemies',many('monsters',[n['mob_id'] for n in m.get('mobs',[])]))
+    line('Enemies',many('monsters',[n['mob_id'] for n in m.get('mobs',[])]) or 'No spawns listed')
     if 'return_map_id' in m:
         line('Return',ref('maps',m['return_map_id']))
 
 def skill(s):
+    if s.get('mechanics'):
+        line('Effect',esc(s['mechanics'].replace('_',' ').capitalize()))
     line('Type',esc(s['job_tier']) + (' · Passive' if s.get('passive') else ''))
     line('Requires',' · '.join(ref('skills',x['skill_id']) + f' Lv {x["level"]}' for x in s.get('required_skills',[])))
     if s.get('levels'):
@@ -117,6 +140,7 @@ def skill(s):
         emit('</details>')
 
 def recipe(r):
+    line('Discipline',ref('skills',r['discipline_skill_id']))
     if r['req_skill_level'] > 9:
         line('Unavailable','Above the documented Global rank 9 cap.')
     line('Ingredients',' · '.join(map(item,r['ingredients'])))
@@ -150,7 +174,7 @@ for group,label,render in sections:
             if group=='recipes': badge = 'Rank '+str(row['req_skill_level']) + ' · Item #'+str(row['output_item_id'])
             if group=='skills': badge = 'Max '+str(row['max_level'])
             emit(f'<article id="{group}-{key}"><h5>{esc(row["name"])} <small>#{key} {badge}</small></h5>')
-            if 'png' in row: emit(image(group,row))
+            emit(directory_art(group,row))
             render(row)
             emit('</article>')
         emit('</div>')
@@ -234,9 +258,12 @@ def draw(job):
         output.append('  }')
     output.append('  }')
 
-import canopy
 canopy.generate(root,jobs,output,emit)
 output.append('fn atlas_gallery(f: *u8) {')
+emit('<nav class="trail" id="trail" aria-label="Character shortcuts" hidden>')
+for target,caption,glyph in [('resume','Job guide','v7'),('next','Next quest','vjournal'),('training','Training log','vfields')]:
+    emit(f'<button id="trail-{target}">{canopy.icon(glyph)}<span><small>{caption}</small><strong></strong></span>{canopy.icon("arrow")}</button>')
+emit('</nav>')
 emit('<fieldset class="atlas-gallery"><legend>Starting paths</legend>')
 for branch in (False,True):
     if branch:

@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),vm=require('node:vm');
-const page=require('node:zlib').gunzipSync(fs.readFileSync(path.join(__dirname,'../Maple-Field-Atlas-R19.html.gz'))).toString();
+const page=require('node:zlib').gunzipSync(fs.readFileSync(path.join(__dirname,'../Maple-Field-Atlas-R20.html.gz'))).toString();
 const scripts=[...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length,1);
 assert.equal((page.match(/<script\b/gi)||[]).length,1);

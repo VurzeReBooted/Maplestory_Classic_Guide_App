@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parents[1]
 def records(name):
     return {r['id']:r for r in json.load(gzip.open(root/'data'/(name+'.json.gz')))}
 
-page = gzip.decompress((root/'Maple-Field-Atlas-R19.html.gz').read_bytes()).decode()
+page = gzip.decompress((root/'Maple-Field-Atlas-R20.html.gz').read_bytes()).decode()
 quests, monsters = records('quests'), records('monsters')
 jobs = json.loads((root/'data/jobs.json').read_text())
 journal = page.split('id="view-journal"',1)[1].split('</section>',1)[0]
