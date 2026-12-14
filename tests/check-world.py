@@ -8,7 +8,7 @@ import struct
 import zlib
 
 root = Path(__file__).resolve().parents[1]
-page = gzip.decompress((root/'Maple-Field-Atlas-R16.html.gz').read_bytes()).decode()
+page = gzip.decompress((root/'Maple-Field-Atlas-R17.html.gz').read_bytes()).decode()
 images = dict(re.findall(r'data-snapshot="([^"]+)" loading="lazy" alt="" src="data:image/png;base64,([^"]+)"', page))
 assert len(images) == 3288
 assert page.count('<img ') == 3288 + 30 + 93

@@ -1,3 +1,4 @@
+import "routes.vz"
 import "generated-world.vz"
 import "catalog-evidence.vz"
 import "catalog-data-00.vz"
@@ -28,7 +29,7 @@ import "local-art.vz"
 import "atlas-art.vz"
 import "compendium.vz"
 import "desktop.vz"
-// Maple Field Atlas R16 • local, offline guide app in Vurze.
+// Maple Field Atlas R17 • local, offline guide app in Vurze.
 extern fn open_memstream(buf: **u8, size: *usize) -> *u8
 extern fn fclose(f: *u8) -> i32
 extern fn fputs(s: *u8, f: *u8) -> i32

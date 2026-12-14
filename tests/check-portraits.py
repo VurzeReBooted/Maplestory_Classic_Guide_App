@@ -9,7 +9,7 @@ root = Path(__file__).resolve().parents[1]
 def read(name):
     return json.load(gzip.open(root/'data'/(name+'.json.gz')))
 
-page = gzip.decompress((root/'Maple-Field-Atlas-R16.html.gz').read_bytes()).decode()
+page = gzip.decompress((root/'Maple-Field-Atlas-R17.html.gz').read_bytes()).decode()
 jobs = json.loads((root/'data/jobs.json').read_text())
 portraits = read('portraits')
 assert len(set(portraits.values())) == len(jobs) == 15

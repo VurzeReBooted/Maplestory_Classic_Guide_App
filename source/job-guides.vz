@@ -37,6 +37,7 @@ fn job_navigation(f: *u8) {
   out(f, "</div><p class=\"sidehead\">Field reference</p><div class=\"chooser\">")
   radio(f, "view", "v8", "Bestiary", false)
   radio(f, "view", "vfields", "Hunting maps", false)
+  radio(f, "view", "vjournal", "Quests by level", false)
   radio(f, "view", "vdirectory", "World guide", false)
   radio(f, "view", "v9", "Drop chances", false)
   radio(f, "view", "vitem", "Item guide", false)
@@ -53,6 +54,7 @@ fn job_build(f: *u8, tag: *u8, title: *u8, plan: *u8, tradeoff: *u8) {
 fn path_start(f: *u8, id: *u8, title: *u8, intro: *u8) {
   start_view(f,id,title,intro)
   atlas_chapter(f,id)
+  job_route(f,id)
   if strcmp(id,"job-vmi") == 0 || strcmp(id,"job-vmf") == 0 || strcmp(id,"job-vmc") == 0 {
     out(f,"<p class=\"path-open\"><a href=\"#view-levels\">Leveling</a> · <a href=\"#view-builds\">Skills &amp; stats</a> · <a href=\"#view-enemies\">Encounters</a> · <a href=\"#view-items\">Gear</a></p>")
   }
@@ -84,8 +86,8 @@ fn job_guides(f: *u8) {
   path_end(f)
 
   path_start(f,"job-vsp","Spearman","Warrior → Spearman at Lv 30. Choose spear or polearm; do not assume skills for one weapon work with the other.")
-  job_build(f,"Community example · Lv 70","Solo spear","Spear Mastery 20, Final Attack 30, Booster 20, Rush 20, Iron Will 30, Polearm Mastery 1.","This is not the Hyper Body party build.")
-  job_build(f,"Party alternative","Hyper Body priority","Invest in the Iron Will prerequisite and prioritize Hyper Body when extra party HP and MP matter. Delay some personal damage SP to get utility earlier.","If mostly solo, keep weapon Mastery and your core attacks on schedule.")
+  job_build(f,"Community example · Lv 70","Solo spear","Spear Mastery 20, Final Attack 30, Booster 20, Rush 20, Iron Will 30, Polearm Mastery 1.","The spare point does not activate the other weapon’s Booster.")
+  job_build(f,"Party alternative","Iron Will and Rush","Keep Iron Will available for defense. Use Rush to bring stragglers toward the group after checking where your party is attacking.","Keep enough SP for the Mastery and Booster matching your weapon.")
   path_end(f)
 
   path_start(f,"job-vmag","Magician","Advance with Grendel the Really Old in Ellinia at level 10. At 30, choose Ice / Lightning, Fire / Poison or Cleric.")

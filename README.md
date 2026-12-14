@@ -1,12 +1,24 @@
-# Maple Field Atlas · Classic World Catalog R16
+# Maple Field Atlas · Classic World Catalog R17
 
 An independent offline guide for Nexon's MapleStory Classic World v3.0. It includes all **15 live job entries** (Beginner, four first jobs, and ten second-job branches) and all **135 records in the pinned public v3.0.0 enemy reference snapshot**, including available map references, boss flags, and records with unconfirmed placements. This is source-snapshot coverage, not a claim that every record spawns live.
 
-The Drop Chances view distinguishes official drop sources without published odds, eight historical examples with raw occurrences and kill counts, and unknown chances. No current drop odds are inferred from older versions. See [ENEMY-DATA.md](ENEMY-DATA.md) for the record and map provenance, and the in-app source links for the drop examples.
+The Drop Chances view distinguishes official drop sources without published odds, 118 historical observations with raw occurrences and kill counts, and unknown chances. No current drop odds are inferred from older versions. See [ENEMY-DATA.md](ENEMY-DATA.md) for the record and map provenance, and the in-app source links for the drop examples.
 
 The Mage Compendium remains available from the left rail, with levels 1–100, Ice/Lightning, Fire/Poison, and Cleric.
 
-## World guide in R16
+## R17 leveling and questing
+
+Choose **All classes** and select a portrait. The leveling section on each job page combines two training options with level-gated quest stops. Expand a quest for the contact, known maps, requirements, rewards and a completion checkbox. The first jobs cover the starting route and level 30 qualification. Select a second job for its full 1–100 path. Beginner also includes an optional permanent Beginner challenge. Islanders should follow the starter circuit only.
+
+**Quests by level** groups all 433 records by minimum level and region. Six quests have no listed level. Checkboxes are temporary and independent in each list. They reset on reload. Open **World guide** for the full random and choice reward pools.
+
+**Thief** and **Bandit** have separate STR, DEX and low-secondary dagger comparisons. Check both weapon and armor gates before spending AP. The displayed requirements come from the same item cards as the full catalog.
+
+The level windows are editorial suggestions for the pinned v3.0 snapshot. No quest in this snapshot has a listed minimum above 65. Levels 70–100 emphasize repeatable training comparisons and missed objectives. Check availability in game. See [route evidence](JOB-BUILD-EVIDENCE.md).
+
+Run `python3 tests/check-routes.py` on the release archive to verify the 15 routes, 152 windows, 304 placements, advancement sequences and journal coverage.
+
+## World guide in R17
 
 Open **World guide** under Field reference. Use the index to jump to a directory or use Find. Browse 433 quests, 75 chains, 319 NPCs, 396 map records, 99 skills and 380 recipes. Follow a quest to its NPC, then follow a location to its minimap and exits. Quest #80117 is missing from the source and is shown as an unlisted prerequisite. Client entries can be inactive. The displayed skill parameters are raw client fields.
 
@@ -22,7 +34,7 @@ After editing monster placements, run `python3 tools/fields.py` before rebuildin
 
 ## Open and rebuild
 
-Extract `Maple-Field-Atlas-R16.html.gz` and open `Maple-Field-Atlas-R16.html` in a modern browser. On Linux with a built executable and GTK 3 / WebKitGTK 4.1 installed, `bash launch.sh` opens the desktop app. On devices with older WebView builds the full content remains readable, but the tab selectors require CSS :has support.
+Extract `Maple-Field-Atlas-R17.html.gz` and open `Maple-Field-Atlas-R17.html` in a modern browser. On Linux with a built executable and GTK 3 / WebKitGTK 4.1 installed, `bash launch.sh` opens the desktop app. On devices with older WebView builds the full content remains readable, but the tab selectors require CSS :has support.
 
 To build the Vurze Linux app using your own compiler and checkout:
 
@@ -43,11 +55,11 @@ The compiler, language/runtime source, signing keys, and compiled executables ar
 
 See [Windows build instructions](source/windows/README.md) and [Android build instructions](source/android/README.md). Release binaries are not in this repository.
 
-## R16: Look up drops from the bestiary
+## R17: Look up drops from the bestiary
 
-Open **Bestiary → Drops & odds** on a row. Local evidence is keyed by enemy ID. R16 contains no outbound links in the player guide; source attribution and verified references remain in the repository’s evidence files. Unknown current odds and missing local evidence are shown explicitly. See [DROP-EVIDENCE.md](DROP-EVIDENCE.md).
+Open **Bestiary → Drops & odds** on a row. Local evidence is keyed by enemy ID. R17 contains no outbound links in the player guide; source attribution and verified references remain in the repository’s evidence files. Unknown current odds and missing local evidence are shown explicitly. See [DROP-EVIDENCE.md](DROP-EVIDENCE.md).
 
-R16 includes all 118 aggregate observations in the checked October 11 Founder’s Access export for 19 monsters, and preserves 58 other documented item sources or rewards. Those observations are not current v3.0 odds. See FOUNDER-SAMPLES.md for the historical component’s attribution and noncommercial, share-alike terms. Choose **Drop chances → Community reports** for 641 reported pairs across 92 enemies. The bestiary shows all 641. Full item cards show the 565 pairs with unique catalog name matches. Sources can overlap. No complete current official rates are available. The [link audit and sources](ENEMY-DROP-LINKS.md) and [reference export](data/enemy-drop-links.tsv) are separate from the local evidence.
+R17 includes all 118 aggregate observations in the checked October 11 Founder’s Access export for 19 monsters, and preserves 58 other documented item sources or rewards. Those observations are not current v3.0 odds. See FOUNDER-SAMPLES.md for the historical component’s attribution and noncommercial, share-alike terms. Choose **Drop chances → Community reports** for 641 reported pairs across 92 enemies. The bestiary shows all 641. Full item cards show the 565 pairs with unique catalog name matches. Sources can overlap. No complete current official rates are available. The [link audit and sources](ENEMY-DROP-LINKS.md) and [reference export](data/enemy-drop-links.tsv) are separate from the local evidence.
 
 ## Offline references
 
@@ -59,30 +71,30 @@ Pick Beginner, Warrior, Magician, Bowman, or Thief. Each first-job item expands 
 
 The Item guide holds 63 local item entries (16 weapons, 12 armor/accessories, 5 consumables/ammo, 9 scrolls, 21 materials/quest items). It reverses all 66 existing enemy evidence and sample rows, preserving exact enemy IDs and evidence categories. It is not the complete live item catalog. Equipment facts come from the existing Atlas gear notes and the documented class/weapon sources; consult DROP-EVIDENCE.md and JOB-BUILD-EVIDENCE.md for provenance.
 
-## R16: full client item catalog
+## R17: full client item catalog
 Open **Full item catalog** in the shared sidebar. Browse 2,451 IDs by category, then use Find to locate an item by name or ID. Open an entry to see available requirements, stats, use guidance, recipe links and quest acquisition or use. The smaller **Item guide** remains the quickest place to reverse-search the documented monster drop evidence. Neither view implies every live item is obtainable or that drop odds are known. See ITEM-CATALOG-EVIDENCE.md for exact scope and source.
 
 The Git checkout contains a compressed browser-ready guide. Run `bash launch.sh` from the checkout to open it; the launcher expands the verified release file if the HTML has not been built locally. The separately packaged Windows ZIP and Android APK contain the HTML already. No compiler, SDK, signing key or desktop/mobile binary is in the Git branch.
 
-### R16: monster evidence on full item cards
+### R17: monster evidence on full item cards
 
 Full item cards now show their existing monster, party-quest or quest-turn-in evidence directly, in a separate block from recipes and other quest records. Exact-ID sources and unique snapshot name matches are labeled separately. Three item IDs gain exact community identity matches for 12 uncounted rows. No live rates were inferred. Another 86 historical observations appear on 47 cards via unique item-name matches. Ambiguous Red Potion and Blue Potion samples remain in the bestiary and the historical odds view, not exact item cards. Live drop odds are still unknown.
 
-### R16: rare loot
+### R17: rare loot
 
-Open **Drop Chances → Rare gear & other drops**. R16 retains 35 source reports across 17 monsters, mirrored to the relevant enemy and item cards. These are 35 additional item/source pairs, not a complete loot census. Global community reports and the official event drop are labeled separately. See RARE-DROP-EVIDENCE.md for provenance and the Maple weapon region distinction. The historical view retains all 118 samples; 22 entries from four ambiguous monster names no longer assert an exact enemy variant.
+Open **Drop Chances → Rare gear & other drops**. R17 retains 35 source reports across 17 monsters, mirrored to the relevant enemy and item cards. These are 35 additional item/source pairs, not a complete loot census. Global community reports and the official event drop are labeled separately. See RARE-DROP-EVIDENCE.md for provenance and the Maple weapon region distinction. The historical view retains all 118 samples; 22 entries from four ambiguous monster names no longer assert an exact enemy variant.
 
 ### Estimated chances (from R11)
 
 Open **Drop Chances → Estimated chances** for the low-confidence numeric reference estimates. There are 15 references for 14 documented creature/item pairs, including Pan Lid from Green Mushroom. Source differences are shown independently, not averaged. A missing estimate is explicitly labeled, never substituted with 0%. Historical counts and official sources remain separate. Rank-10 client recipes are labeled inactive under the documented Global rank-9 cap. See DROP-ESTIMATES.md for the cutoff and source details.
 
-### Illustrated class paths in R16
+### Illustrated class paths in R17
 
 **All classes** opens five starting and first-job covers and ten second-job cards. Select a portrait to open that job. The banner links back to the gallery and to related jobs. Each class page shows its skills and their maximum levels. The 93 skill icons reuse the snapshot artwork.
 
 The 15 original AI-generated adventurer illustrations are unofficial guide art. Each entry in `data/jobs.json` maps a job to a portrait in `data/portraits.json.gz`, a compressed JSON dictionary of base64 WebP images. The build embeds the 414 × 246 illustrations offline. Run `python3 tests/check-portraits.py` to verify the gallery, chapter mappings and skill icons.
 
-### R16: Optional local artwork
+### R17: Optional local artwork
 
 To override the bundled artwork with your own permitted PNGs, put them in a separate folder (not the Git checkout):
 
@@ -92,4 +104,4 @@ To override the bundled artwork with your own permitted PNGs, put them in a sepa
 - `items/1472016.png` overrides the icon for Adamantium Avarice. Use the numeric Full item catalog ID for each other item. Icons stay separate from monster portraits.
 - Each PNG can be up to 256 KiB and 1536 pixels per side. Missing or unsupported images leave the bundled artwork in place.
 
-After building, run `./maple-field-atlas --art "$HOME/maple-atlas-art"` for the local desktop version, or run `./maple-field-atlas --html-art "$HOME/maple-atlas-art" > "$HOME/Maple-Field-Atlas-Personal-R16.html"` to get one self-contained offline file for your own use. The export contains the selected image bytes, so do not commit or redistribute the personal export without the appropriate rights. The normal build and launcher do not read an art folder.
+After building, run `./maple-field-atlas --art "$HOME/maple-atlas-art"` for the local desktop version, or run `./maple-field-atlas --html-art "$HOME/maple-atlas-art" > "$HOME/Maple-Field-Atlas-Personal-R17.html"` to get one self-contained offline file for your own use. The export contains the selected image bytes, so do not commit or redistribute the personal export without the appropriate rights. The normal build and launcher do not read an art folder.

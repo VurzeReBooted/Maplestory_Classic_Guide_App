@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-page = gzip.decompress((root / 'Maple-Field-Atlas-R16.html.gz').read_bytes()).decode()
+page = gzip.decompress((root / 'Maple-Field-Atlas-R17.html.gz').read_bytes()).decode()
 mobs = dict(re.findall(r'<tr id="enemy-(\d+)">(.*?)</tr>',page,re.S))
 items = dict(re.findall(r'id="catalog-(\d+)"><summary>(.*?)</details>',page,re.S))
 assert page.count('class="community-loot"') == 92

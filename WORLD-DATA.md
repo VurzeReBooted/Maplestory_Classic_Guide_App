@@ -1,4 +1,4 @@
-# R16 offline reference and artwork
+# R17 offline reference and artwork
 
 Data from [OSMS Data Explorer](https://osmsdataexplorer.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted compact records from the [Dec 9 v3.0 manifest](https://github.com/ohmi69/osms_datamine_dashboard/tree/b33d3dcee1329d7a7bd091209a06219784a629d4/data/api/v1). We omit dialogue, descriptions, animation and unused fields, preserve numeric identifiers, group relationships and embed still PNGs in the offline guide. All game artwork © Nexon. The data license does not cover game artwork. The project owner reports permission for this free community guide. No rights to unrelated reuse are granted here.
 
