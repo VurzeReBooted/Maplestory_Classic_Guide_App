@@ -41,6 +41,7 @@ fn save_profile(w:*u8,arg:*u8) {
   execute("begin immediate")
   write_sql(sqlite3_mprintf("update profiles set name=%Q,lv=%d,str=%d,dex=%d,intel=%d,luk=%d,ap=%d,goal=%d,sp=%d,remaining=%d,gain=%d,mins=%d,questxp=%d,perkill=%d,cost=%d,region=%Q where id=%d",gtk_entry_get_text(name_box),value(0),value(1),value(2),value(3),value(4),value(5),value(6),value(7),value(8),value(9),value(10),value(11),value(12),value(13),gtk_entry_get_text(pref),person))
   save_options()
+  if w==mob_choice { refresh_enemy() }
   report()
 }
 fn save_skill(w:*u8,arg:*u8) {
@@ -54,7 +55,7 @@ fn render_skills() {
   if skill_rows!=null { gtk_widget_destroy(skill_rows) }
   skill_rows=box(1,6)
   pack(skills_panel,skill_rows,0)
-  let st=query("select code,name,cap,learned,goal from skill_list order by priority,code")
+  let st=query("select s.code,s.name,s.cap,s.learned,s.goal,r.art from skill_list s join atlas.records r on r.section='Skills' and r.code=s.code order by s.priority,s.code")
   skill_count=0
   while sqlite3_step(st)==100 {
     let i=skill_count
@@ -63,6 +64,7 @@ fn render_skills() {
     let line=box(0,10)
     pack(skill_rows,line,0)
     action(line,"↑ First",prioritize as *u8,skill_ids[i])
+    pack(line,thumb(st,5,30),0)
     pack(line,label(col(st,1)),1)
     let cap=sqlite3_column_int(st,2) as f64
     learned[i]=gtk_spin_button_new_with_range(0.0,cap,1.0)
@@ -85,6 +87,8 @@ fn load_person() {
   gtk_entry_set_text(backup_box,"")
   gtk_label_set_text(outcome,"")
   fill_choices()
+  refresh_images()
+  refresh_enemy()
   gtk_combo_box_text_remove_all(profiles)
   let names=query("select printf('%d   %s',id,coalesce(nullif(name,''),'Adventurer')) from profiles order by id")
   while sqlite3_step(names)==100 { gtk_combo_box_text_append_text(profiles,col(names,0)) }
@@ -182,6 +186,8 @@ fn planner_ui() {
   let profile_page=page_box("Character & gear")
   var panel=sheet(profile_page,"")
   let top=row(panel)
+  portrait=gtk_image_new()
+  pack(top,portrait,0)
   profiles=gtk_combo_box_text_new()
   pack(top,profiles,1)
   signal(profiles,"changed",switch_person as *u8,0)

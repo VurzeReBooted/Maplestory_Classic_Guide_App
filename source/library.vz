@@ -1,3 +1,4 @@
+var job_intro:*u8=null
 var section:*u8=null
 var search:*u8=null
 var list:*u8=null
@@ -9,6 +10,8 @@ var info:*u8=null
 var back:*u8=null
 var more:*u8=null
 var actions:[*u8; 5]=[null;5]
+var result_buttons:[*u8;40]=[null;40]
+var result_keys:[i32;40]=[0;40]
 var selected:i32=0
 var offset:i32=0
 var shown:i32=0
@@ -40,6 +43,9 @@ fn display_art(st:*u8,n:i32) {
 }
 fn read_record(id:i32) {
   selected=id
+  var k:i32=0
+  while k<shown { mark(result_buttons[k],result_keys[k]==id) k+=1 }
+  job_grid(-1)
   var i:i32=0
   while i<5 { gtk_widget_hide(actions[i]) i+=1 }
   if id==0 {
@@ -48,10 +54,17 @@ fn read_record(id:i32) {
     gtk_image_clear(picture)
     return
   }
-  let st=formatted(sqlite3_mprintf("select title,section,code,body,art,coalesce((select case state when 2 then 'Completed' when 1 then 'Active' else gate end from route where code=r.code and r.section='Quests'),''),exists(select 1 from atlas.gear where code=r.code) from atlas.records r where id=%d",id))
+  let st=formatted(sqlite3_mprintf("select title,section,code,case when section='Class guides' then substr(body,instr(body,'Build choices')) else body end,art,coalesce((select case state when 2 then 'Completed' when 1 then 'Active' else gate end from route where code=r.code and r.section='Quests'),''),exists(select 1 from atlas.gear where code=r.code) from atlas.records r where id=%d",id))
   if sqlite3_step(st)!=100 { atlas_error("Record not found.") }
   let cat=col(st,1)
   set_fmt(heading,sqlite3_mprintf("%s   /   %s   #%d   %s",col(st,0),cat,sqlite3_column_int(st,2),col(st,5)))
+  if strcmp(cat,"Class guides")==0 {
+    set_fmt(heading,sqlite3_mprintf("%s",col(st,0)))
+    job_grid(sqlite3_column_int(st,2))
+    let intro=formatted(sqlite3_mprintf("select trim(substr(body,1,instr(body,'Class skills')-1)) from atlas.records where id=%d",id))
+    if sqlite3_step(intro)==100 { gtk_label_set_text(job_intro,col(intro,0)) }
+    sqlite3_finalize(intro)
+  }
   gtk_label_set_text(detail,col(st,3))
   display_art(st,4)
   if strcmp(cat,"Quests")==0 {
@@ -104,12 +117,19 @@ fn refresh() {
     let id=sqlite3_column_int(st,0)
     if shown==0 { first_id=id }
     let button=gtk_button_new()
-    let text=sqlite3_mprintf("%s\n%s",col(st,1),col(st,2))
-    let item=label(text)
-    sqlite3_free(text)
-    gtk_label_set_max_width_chars(item,27)
-    gtk_label_set_ellipsize(item,3)
-    gtk_container_add(button,item)
+    result_buttons[shown]=button
+    result_keys[shown]=id
+    let line=box(0,10)
+    let image=formatted(sqlite3_mprintf("select art from atlas.records where id=%d",id))
+    if sqlite3_step(image)==100 && sqlite3_column_bytes(image,0)>0 {
+      pack(line,thumb(image,0,42),0)
+    }
+    sqlite3_finalize(image)
+    let desc=box(1,4)
+    pack(desc,clipped(col(st,1),"hit"),0)
+    pack(desc,clipped(col(st,2),"location"),0)
+    pack(line,desc,1)
+    gtk_container_add(button,line)
     signal(button,"clicked",choose as *u8,id)
     pack(rows,button,0)
     shown+=1
@@ -172,6 +192,11 @@ fn library_ui() {
   let content=box(1,15)
   picture=gtk_image_new()
   pack(content,picture,0)
+  skills_slot=box(1,9)
+  job_intro=label("")
+  pack(skills_slot,job_intro,0)
+  pack(skills_slot,caption("Class skills","section-title"),0)
+  pack(content,skills_slot,0)
   detail=label("")
   gtk_widget_set_name(detail,"record")
   gtk_label_set_selectable(detail,1)

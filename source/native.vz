@@ -140,3 +140,13 @@ extern fn cairo_pattern_add_color_stop_rgba(p:*u8,at:f64,r:f64,g:f64,b:f64,a:f64
 extern fn cairo_pattern_destroy(p:*u8)
 extern fn gtk_widget_get_visible(w:*u8) -> i32
 extern fn gtk_window_resize(w:*u8,width:i32,height:i32)
+extern fn gtk_widget_get_parent(w:*u8) -> *u8
+extern fn gtk_container_remove(c:*u8,w:*u8)
+extern fn gtk_style_context_has_class(ctx:*u8,class:*u8) -> i32
+extern fn gtk_widget_queue_draw(w:*u8)
+extern fn gtk_grid_new() -> *u8
+extern fn gtk_grid_set_column_homogeneous(w:*u8,v:i32)
+extern fn gtk_grid_set_column_spacing(w:*u8,v:i32)
+extern fn gtk_grid_set_row_spacing(w:*u8,v:i32)
+extern fn gtk_grid_attach(w:*u8,item:*u8,x:i32,y:i32,width:i32,height:i32)
+extern fn gtk_widget_set_hexpand(w:*u8,v:i32)

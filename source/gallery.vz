@@ -6,6 +6,7 @@ var sidebar:*u8=null
 var rails:[*u8;32]=[null;32]
 var filters:[*u8;5]=[null;5]
 var advanced:[*u8;10]=[null;10]
+var first_row:*u8=null
 var second_row:*u8=null
 var gallery:*u8=null
 var compact:bool=false
@@ -49,11 +50,12 @@ fn highlight(page:i32) {
   if page==0 {
     let cat=gtk_combo_box_get_active(section)
     active=cat+10
+    if cat==0 { active=4 }
     if cat>=2 && cat<=4 { active=26 }
   }
   var i:i32=0
   while i<32 {
-    if rails[i]!=null { mark(rails[i],active==i) }
+    if rails[i]!=null { mark(rails[i],active==i) gtk_widget_queue_draw(rails[i]) }
     i+=1
   }
 }
@@ -104,7 +106,8 @@ fn shell(win:*u8) {
   style(side,"rail")
   sidebar=scroll(side)
   style(sidebar,"side-pane")
-  gtk_widget_set_size_request(sidebar,222,-1)
+  gtk_widget_set_size_request(sidebar,234,-1)
+  gtk_scrolled_window_set_policy(sidebar,2,1)
   pack(root,sidebar,0)
   let logo=box(0,9)
   pack(logo,sign(0,34),0)
@@ -192,21 +195,31 @@ fn cover(line:*u8,id:i32,title:*u8,subtitle:*u8,start:bool) -> *u8 {
   pack(desc,clipped(subtitle,"location"),0)
   pack(column,desc,0)
   let b=panel_link(line,column,"cover",click_cover as *u8,id,1)
-  gtk_widget_set_tooltip_text(b,title)
   return b
 }
 fn filter_jobs(w:*u8,arg:*u8) {
   let key=arg as i64 as i32
   var n:i32=0
   while n<5 { mark(filters[n],n==key) n+=1 }
-  if key==0 { gtk_widget_show_all(second_row) }
+  gtk_widget_show_all(first_row)
+  if key==0 { gtk_widget_show_all(second_row) } else { gtk_widget_hide(second_row) }
   n=0
   while n<10 {
     var group:i32=1
     if n>=3 { group=2 }
     if n>=6 { group=3 }
     if n>=8 { group=4 }
-    if key==0 || key==group { gtk_widget_show_all(advanced[n]) }
+    let card=advanced[n]
+    let parent=gtk_widget_get_parent(card)
+    var dest=first_row
+    if key==0 && n>=5 { dest=second_row }
+    if dest!=parent {
+      g_object_ref(card)
+      gtk_container_remove(parent,card)
+      pack(dest,card,1)
+      g_object_unref(card)
+    }
+    if key==0 || key==group { gtk_widget_show_all(card) }
     else { gtk_widget_hide(advanced[n]) }
     n+=1
   }
@@ -244,13 +257,13 @@ fn gallery_ui() {
   filters[4]=action(filter,"Thief",filter_jobs as *u8,4)
   var i:i32=0
   while i<5 { style(filters[i],"chip") i+=1 }
-  let first=strip(content)
+  first_row=strip(content)
   second_row=strip(content)
-  advanced[0]=cover(first,3,"Fighter","Warrior",false)
-  advanced[1]=cover(first,4,"Page","Warrior",false)
-  advanced[2]=cover(first,5,"Spearman","Warrior",false)
-  advanced[3]=cover(first,7,"Ice / Lightning","Magician",false)
-  advanced[4]=cover(first,8,"Fire / Poison","Magician",false)
+  advanced[0]=cover(first_row,3,"Fighter","Warrior",false)
+  advanced[1]=cover(first_row,4,"Page","Warrior",false)
+  advanced[2]=cover(first_row,5,"Spearman","Warrior",false)
+  advanced[3]=cover(first_row,7,"Ice / Lightning","Magician",false)
+  advanced[4]=cover(first_row,8,"Fire / Poison","Magician",false)
   advanced[5]=cover(second_row,9,"Cleric","Magician",false)
   advanced[6]=cover(second_row,11,"Hunter","Bowman",false)
   advanced[7]=cover(second_row,12,"Crossbowman","Bowman",false)

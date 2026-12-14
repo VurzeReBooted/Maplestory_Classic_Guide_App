@@ -117,6 +117,8 @@ fn option_controls(panel:*u8) {
 }
 fn training_options(panel:*u8) {
   let line=row(panel)
+  mob_frame=box(1,0)
+  pack(line,mob_frame,0)
   mob_choice=gtk_combo_box_text_new()
   let st=query("select m.code,printf('Lv %d   %s   ·   %d EXP',m.lv,r.title,m.xp) from monsters m join atlas.records r on r.section='Bestiary' and r.code=m.code order by m.lv,m.code")
   var i:i32=0

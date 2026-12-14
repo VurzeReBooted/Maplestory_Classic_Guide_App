@@ -81,22 +81,23 @@ fn draw_sign(w:*u8,c:*u8,arg:*u8) -> i32 {
   cairo_set_line_width(c,1.85)
   cairo_set_line_join(c,1)
   cairo_set_source_rgb(c,0.69,0.85,0.75)
-  if id>=20 { cairo_set_source_rgb(c,0.13,0.39,0.32) }
+  let button=gtk_widget_get_parent(gtk_widget_get_parent(w))
+  if id>=20 || gtk_style_context_has_class(gtk_widget_get_style_context(button),"current")!=0 { cairo_set_source_rgb(c,0.13,0.39,0.32) }
   if id==0 {
     cairo_set_source_rgb(c,1.0,0.56,0.22)
-    path_line(c,"MBPGSEQQUGVJYJRSSTNTMXLTGTGSAPDJGJHJIGFEKGMB")
+    path_line(c,"MAPGSEQMVIVLYLRRSUNTNYLYLTGUHRALDLDIIMGEJG")
     cairo_fill(c)
     cairo_set_source_rgb(c,1.0,0.85,0.49)
     path_line(c,"MXMJ")
   } else if id==1 || id==21 {
-    path_line(c,"DFIFMHWFWUMWITDTDF")
+    path_line(c,"DFIFMHQFVFVTQTMVITDTDF")
     path_line(c,"MHMV")
   } else if id==2 || id==22 {
     cairo_arc(c,12.0,7.0,4.0,0.0,6.283186)
     cairo_move_to(c,4.0,21.0)
     cairo_arc(c,12.0,21.0,8.0,3.141593,6.283186)
   } else if id==3 {
-    path_line(c,"MCQLVLQOMVMOCHILMC")
+    path_line(c,"MCPJWMPPMWJPCMJJMC")
   } else if id==4 || id==24 {
     path_line(c,"EVEG")
     path_line(c,"EVVV")
@@ -134,4 +135,78 @@ fn sign(id:i32,size:i32) -> *u8 {
   gtk_widget_set_halign(canvas,3)
   signal(canvas,"draw",draw_sign as *u8,id)
   return canvas
+}
+
+fn thumb(st:*u8,n:i32,limit:i32) -> *u8 {
+  let widget=gtk_image_new()
+  let bytes=sqlite3_column_bytes(st,n)
+  if bytes<=0 { return widget }
+  let loader=gdk_pixbuf_loader_new()
+  let ok=gdk_pixbuf_loader_write(loader,sqlite3_column_blob(st,n),bytes as i64,null)
+  if gdk_pixbuf_loader_close(loader,null)!=0 && ok!=0 {
+    let src=gdk_pixbuf_loader_get_pixbuf(loader)
+    let w=gdk_pixbuf_get_width(src)
+    let h=gdk_pixbuf_get_height(src)
+    var width=limit
+    if h>w { width=limit*w/h }
+    if width<1 { width=1 }
+    var height=h*width/w
+    if height<1 { height=1 }
+    let pix=gdk_pixbuf_scale_simple(src,width,height,2)
+    gtk_image_set_from_pixbuf(widget,pix)
+    g_object_unref(pix)
+  }
+  g_object_unref(loader)
+  return widget
+}
+var portrait:*u8=null
+var mob_image:*u8=null
+fn refresh_images() {
+  let st=query("select id from atlas.records where section='Class guides' and code=(select job from me)")
+  if sqlite3_step(st)==100 {
+    let scaled=gdk_pixbuf_scale_simple(art[sqlite3_column_int(st,0)],116,69,2)
+    gtk_image_set_from_pixbuf(portrait,scaled)
+    g_object_unref(scaled)
+  }
+  sqlite3_finalize(st)
+}
+fn refresh_enemy() {
+  if mob_image!=null { gtk_widget_destroy(mob_image) }
+  let st=query("select art from atlas.records where section='Bestiary' and code=(select mob from me)")
+  if sqlite3_step(st)==100 {
+    mob_image=thumb(st,0,60)
+    pack(mob_frame,mob_image,0)
+    gtk_widget_show_all(mob_image)
+  } else { mob_image=null }
+  sqlite3_finalize(st)
+}
+var mob_frame:*u8=null
+var skills_grid:*u8=null
+var skills_slot:*u8=null
+fn job_grid(code:i32) {
+  if skills_grid!=null { gtk_widget_destroy(skills_grid) skills_grid=null }
+  if code<0 { gtk_widget_hide(skills_slot) return }
+  skills_grid=gtk_grid_new()
+  gtk_grid_set_column_spacing(skills_grid,8)
+  gtk_grid_set_row_spacing(skills_grid,8)
+  gtk_grid_set_column_homogeneous(skills_grid,1)
+  pack(skills_slot,skills_grid,0)
+  let st=formatted(sqlite3_mprintf("select s.name,s.cap,r.art from atlas.skills s join atlas.records r on r.code=s.code and r.section='Skills' where s.job=%d order by s.code",code))
+  var i:i32=0
+  while sqlite3_step(st)==100 {
+    let card=box(0,9)
+    style(card,"skill-tile")
+    gtk_widget_set_hexpand(card,1)
+    pack(card,thumb(st,2,32),0)
+    let meta=box(1,3)
+    pack(meta,clipped(col(st,0),"hit"),0)
+    let cap=caption("","location")
+    set_fmt(cap,sqlite3_mprintf("Max level %d",sqlite3_column_int(st,1)))
+    pack(meta,cap,0)
+    pack(card,meta,1)
+    gtk_grid_attach(skills_grid,card,i%2,i/2,1,1)
+    i+=1
+  }
+  sqlite3_finalize(st)
+  gtk_widget_show_all(skills_slot)
 }
