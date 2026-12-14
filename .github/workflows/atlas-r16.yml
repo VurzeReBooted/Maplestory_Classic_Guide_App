@@ -1,0 +1,37 @@
+name: Publish Maple Field Atlas R16
+on:
+  push:
+    branches: [release/atlas-r16]
+    paths: ['release-files/*.zip']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'VurzeReBooted/Maplestory_Classic_Guide_App'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: release-files
+      - name: Verify all three archives
+        working-directory: release-files
+        run: |
+          sha256sum --check <<'CHECKSUMS'
+          7e40c88197804c8f3bf5662f38050114625eea17bbe3c63b16072431ee58f2ec  Maple-Field-Atlas-Linux-R16.zip
+          a7b59fde232b754e0055050ff9c8c3a3639d193209a4528ed066e0e93db0641d  Maple-Field-Atlas-Offline-R16.zip
+          bb9387ae2dacf42aa5b3fb38fadba8fa9d28bbc74e5a89cc0fca39cd89cfec87  Maple-Field-Atlas-Windows-R16.zip
+          CHECKSUMS
+          for edition in Linux Windows Offline; do
+            unzip -tq "Maple-Field-Atlas-$edition-R16.zip"
+          done
+      - name: Publish the verified R16 builds
+        working-directory: release-files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create r16 Maple-Field-Atlas-{Linux,Windows,Offline}-R16.zip \
+            --target 5fda3ca72955ed320fbb6e0d0d98dbdda63e3b10 --title 'Maple Field Atlas R16 — Illustrated job guides' \
+            --notes-file ../RELEASE-R16.md
