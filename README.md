@@ -4,7 +4,7 @@ Both ports use the illustrated offline guide, all 4,854 entries, and shared Vurz
 
 ## Windows x64
 
-Extract the entire ZIP to a writable folder. Open Atlas and run Maple-Field-Atlas.exe. Keep the DLLs, database and resource directories together. This portable build is unsigned. It uses the same desktop UI as Linux and stores profiles in the user's GLib data directory under maple-field-atlas. The bundled runtime comes from MSYS2 UCRT64. See runtime-packages.txt for versions and share/licenses for notices.
+Run Maple-Field-Atlas-R24-Windows-x64.exe to install for your account and launch Maple Field Atlas from Start. This preview installer is unsigned. It uses the same desktop UI as Linux and stores profiles in the user's GLib data directory under maple-field-atlas. The bundled runtime comes from MSYS2 UCRT64. See runtime-packages.txt for versions and share/licenses for notices.
 
 ## Android preview
 

@@ -1,0 +1,38 @@
+import "emphasis.vz"
+extern fn g_markup_escape_text(t:*u8,len:i64) -> *u8
+extern fn g_string_new(t:*u8) -> *u8
+extern fn g_string_append(b:*u8,t:*u8) -> *u8
+extern fn g_string_free(b:*u8,free_segment:i32) -> *u8
+extern fn gtk_label_set_markup(label:*u8,markup:*u8)
+fn append_plain(buf:*u8,t:*u8,n:i32) {
+  if n<=0 { return }
+  let safe=g_markup_escape_text(t,n as i64)
+  g_string_append(buf,safe)
+  g_free(safe)
+}
+fn rich_label(label:*u8,t:*u8) {
+  if t==null { gtk_label_set_text(label,"") return }
+  let buf=g_string_new(null)
+  var i:i32=0
+  var gap:bool=false
+  while t[i]!=0 {
+    let start=i
+    while t[i]!=0 && t[i]!=10 { i+=1 }
+    let n=i-start
+    let kind=emphasis(&t[start],n,start==0,gap)
+    gap=n==0
+    if kind==0 { append_plain(buf,&t[start],n) }
+    else {
+      if kind==1 { g_string_append(buf,"<span size='large' weight='bold' foreground='#104838'>") }
+      if kind==2 { g_string_append(buf,"<span weight='bold' foreground='#006952'>") }
+      if kind==3 { g_string_append(buf,"<span weight='bold' foreground='#99410C'>") }
+      if kind==4 { g_string_append(buf,"<span weight='bold' foreground='#235074'>") }
+      append_plain(buf,&t[start],accent_len)
+      g_string_append(buf,"</span>")
+      append_plain(buf,&t[start+accent_len],n-accent_len)
+    }
+    if t[i]==10 { g_string_append(buf,"\n") i+=1 }
+  }
+  gtk_label_set_markup(label,(buf as **u8)[0])
+  g_string_free(buf,1)
+}

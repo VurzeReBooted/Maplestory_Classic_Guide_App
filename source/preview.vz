@@ -16,6 +16,7 @@ fn capture(win:*u8) -> i32 {
     filter_jobs(null,2 as i64 as *u8)
     gtk_window_resize(win,1040,760)
   }
+  else if frame==4 { jump_record(number("select id from atlas.records where section='Items' order by id limit 1")) }
   else { gtk_main_quit() return 0 }
   return 1
 }

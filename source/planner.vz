@@ -15,7 +15,7 @@ var skill_count:i32=0
 
 fn summary(w:*u8,sql:*u8) {
   let st=query(sql)
-  if sqlite3_step(st)==100 { gtk_label_set_text(w,col(st,0)) } else { gtk_label_set_text(w,"") }
+  if sqlite3_step(st)==100 { rich_label(w,col(st,0)) } else { gtk_label_set_text(w,"") }
   sqlite3_finalize(st)
 }
 fn sp_report() {

@@ -29,12 +29,16 @@ IMPORTS
     g_free="libglib-2.0-0".g_free
     g_get_real_time="libglib-2.0-0".g_get_real_time
     g_get_user_data_dir="libglib-2.0-0".g_get_user_data_dir
+    g_markup_escape_text="libglib-2.0-0".g_markup_escape_text
     g_mkdir_with_parents="libglib-2.0-0".g_mkdir_with_parents
     g_object_ref="libgobject-2.0-0".g_object_ref
     g_object_unref="libgobject-2.0-0".g_object_unref
     g_path_get_dirname="libglib-2.0-0".g_path_get_dirname
     g_setenv="libglib-2.0-0".g_setenv
     g_signal_connect_data="libgobject-2.0-0".g_signal_connect_data
+    g_string_append="libglib-2.0-0".g_string_append
+    g_string_free="libglib-2.0-0".g_string_free
+    g_string_new="libglib-2.0-0".g_string_new
     g_timeout_add="libglib-2.0-0".g_timeout_add
     g_utf16_to_utf8="libglib-2.0-0".g_utf16_to_utf8
     gdk_cairo_set_source_pixbuf="libgdk-3-0".gdk_cairo_set_source_pixbuf
@@ -86,6 +90,7 @@ IMPORTS
     gtk_label_new="libgtk-3-0".gtk_label_new
     gtk_label_set_ellipsize="libgtk-3-0".gtk_label_set_ellipsize
     gtk_label_set_line_wrap="libgtk-3-0".gtk_label_set_line_wrap
+    gtk_label_set_markup="libgtk-3-0".gtk_label_set_markup
     gtk_label_set_max_width_chars="libgtk-3-0".gtk_label_set_max_width_chars
     gtk_label_set_selectable="libgtk-3-0".gtk_label_set_selectable
     gtk_label_set_text="libgtk-3-0".gtk_label_set_text

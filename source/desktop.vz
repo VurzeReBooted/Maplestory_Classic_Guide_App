@@ -1,3 +1,4 @@
+import "typography.vz"
 import "preview.vz"
 import "gallery.vz"
 import "checks.vz"

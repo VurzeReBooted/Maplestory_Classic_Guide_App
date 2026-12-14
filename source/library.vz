@@ -63,7 +63,7 @@ fn read_record(id:i32) {
     if sqlite3_step(intro)==100 { gtk_label_set_text(job_intro,col(intro,0)) }
     sqlite3_finalize(intro)
   }
-  gtk_label_set_text(detail,col(st,3))
+  rich_label(detail,col(st,3))
   display_art(st,4)
   if strcmp(cat,"Quests")==0 {
     gtk_widget_show_all(actions[0])
