@@ -4,9 +4,12 @@ on:
     branches: [lane/native-ports-r24]
 permissions:
   contents: read
+env:
+  VERSION: R24
+  TAG: r24-native-ports
 jobs:
   windows:
-    if: contains(github.event.head_commit.message, '[windows]')
+    if: contains(github.event.head_commit.message, '[windows]') || startsWith(github.event.head_commit.message, '[release] ')
     runs-on: windows-2022
     timeout-minutes: 15
     steps:
@@ -75,7 +78,7 @@ jobs:
           if (!(Test-Path $compiler)) { throw "Inno Setup 6 missing" }
           & $compiler /Qp packaging\atlas.iss
           if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed" }
-          $setup=Start-Process .\Maple-Field-Atlas-R24-Windows-x64.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          $setup=Start-Process .\Maple-Field-Atlas-${{ env.VERSION }}-Windows-x64.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
           if ($setup.ExitCode -ne 0) { throw "Install failed" }
           $test=Start-Process "$env:LOCALAPPDATA\Programs\Maple Field Atlas\Maple-Field-Atlas.exe" -ArgumentList '--check' -PassThru -Wait
           if ($test.ExitCode -ne 0) { throw "Installed application failed" }
@@ -86,9 +89,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: Maple-Field-Atlas-R24-Windows-x64.exe
+          path: Maple-Field-Atlas-${{ env.VERSION }}-Windows-x64.exe
   android:
-    if: contains(github.event.head_commit.message, '[android]')
+    if: contains(github.event.head_commit.message, '[android]') || startsWith(github.event.head_commit.message, '[release] ')
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -115,7 +118,7 @@ jobs:
           zipalign -f 4 unsigned.apk aligned.apk
           export KEYPASS="$(openssl rand -hex 24)"
           keytool -genkeypair -keystore "$RUNNER_TEMP/preview.p12" -storepass:env KEYPASS -alias preview -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Maple Atlas R24 Preview"
-          apksigner sign --ks "$RUNNER_TEMP/preview.p12" --ks-pass env:KEYPASS --out Maple-Field-Atlas-R24-Preview.apk aligned.apk
+          apksigner sign --ks "$RUNNER_TEMP/preview.p12" --ks-pass env:KEYPASS --out Maple-Field-Atlas-${{ env.VERSION }}-Preview.apk aligned.apk
           rm "$RUNNER_TEMP/preview.p12"
           apksigner verify --verbose --print-certs Maple-*.apk
           sudo chmod 666 /dev/kvm
@@ -136,47 +139,80 @@ jobs:
         with:
           name: android
           path: Maple-*.apk
-  release:
-    if: github.event.head_commit.message == 'Publish verified R24 Windows and Android previews'
+  linux:
+    if: startsWith(github.event.head_commit.message, '[release] ') || contains(github.event.head_commit.message, '[linux]')
     runs-on: ubuntu-24.04
-    permissions:
-      actions: read
-      contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: windows
-          run-id: 49409497766
-          github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: android
-          run-id: 49409585554
-          github-token: ${{ github.token }}
-      - name: Verify packages and publish previews
+          persist-credentials: false
+      - name: Prepare Linux runtime and virtual display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libgtk-3-0t64 libsqlite3-0 xvfb xauth
+      - name: Package stripped native app and test installed UI
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eo pipefail
-          windows=Maple-Field-Atlas-R24-Windows-x64.exe
-          android=Maple-Field-Atlas-R24-Preview.apk
-          echo "83003e6d685cfdce72195c4b54e9d270d400a108e79a7c61745484d02eec5a96  $windows" > SHA256SUMS.txt
-          echo "925e8a28038634aee09c9cb886041a40954752de5ac05ad8bb39b39c51824c48  $android" >> SHA256SUMS.txt
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/2fe709509e5c48b233b9cdd975eb87bcbc1e59ed" --jq .content | base64 -d > maple-field-atlas
+          chmod +x maple-field-atlas
+          cat data/atlas.xz.* | xz -dc >atlas.db
+          package="Maple-Field-Atlas-$VERSION-Linux-x86_64.run"
+          bash packaging/linux-pack.sh "$package"
+          bash packaging/test-linux.sh "$package" --ui
+          sha256sum "$package"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: Maple-*.run
+          if-no-files-found: error
+  release:
+    needs: [linux, windows, android]
+    if: startsWith(github.event.head_commit.message, '[release] ')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          pattern: '{linux,windows,android}'
+      - name: Require all three tested installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          packages=("Maple-Field-Atlas-$VERSION-Linux-x86_64.run" "Maple-Field-Atlas-$VERSION-Windows-x64.exe" "Maple-Field-Atlas-$VERSION-Preview.apk")
+          for f in "${packages[@]}"; do test -s "$f"; done
+          sha256sum "${packages[@]}" > SHA256SUMS.txt
+          gh release create "$TAG" "${packages[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Maple Field Atlas $VERSION · Linux, Windows and Android" --generate-notes
+  complete-r24:
+    needs: linux
+    if: github.event.head_commit.message == '[linux] Complete R24 and require all three platforms for releases'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+      - name: Keep the original signed APK and Windows installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eo pipefail
+          tag=r24-native-ports
+          package=Maple-Field-Atlas-R24-Linux-x86_64.run
+          gh release download "$tag" -p '*.exe' -p '*.apk'
+          echo '83003e6d685cfdce72195c4b54e9d270d400a108e79a7c61745484d02eec5a96  Maple-Field-Atlas-R24-Windows-x64.exe' > SHA256SUMS.txt
+          echo '925e8a28038634aee09c9cb886041a40954752de5ac05ad8bb39b39c51824c48  Maple-Field-Atlas-R24-Preview.apk' >> SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-          file "$windows" | grep "PE32"
-          unzip -tq "$android"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$android"
-          cat > notes.md <<'NOTES'
-          ## Maple Field Atlas R24
-          Read at a glance with larger headings, bold stats and rewards, and color-coded requirements. Two native Vurze previews with 4,854 offline records, 15 illustrated class guides and shared planning rules. No compiler is needed.
-
-          **Windows x64** — Run the unsigned installer and launch Maple Field Atlas from Start. Tested on the Windows 2022 runner with the bundled GTK runtime.
-
-          **Android 10+** — Install the signed APK on ARM64 or x86-64. This portrait preview installs separately as org.vurze.atlas.preview24. Tested on an Android 13 x86-64 emulator. Physical ARM64 devices remain untested. This preview uses a one-build signing key. A future build may require uninstalling this one, which erases local profiles.
-
-          Open a class portrait to set your job, then use Planner to enter stats and see AP, SP, equipment and training estimates. Search covers entry names. Mobile has numbered profiles and lacks desktop backup import/export and manual skill ordering.
-
-          Linux users can keep using R23. This prerelease does not replace it.
-          NOTES
-          gh release create r24-native-ports "$windows" "$android" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Maple Field Atlas R24 · Windows and Android preview" --notes-file notes.md
-          gh release view r24-native-ports --repo "$GITHUB_REPOSITORY" --json url,assets --jq '{url,files:[.assets[]|{name,size,digest}]}'
+          sha256sum "$package" >> SHA256SUMS.txt
+          gh release view "$tag" --json body --jq .body | sed 's/Two native/Three native/;/Linux users can keep using R23/d' > notes.md
+          echo '**Linux x86-64** — From Downloads run `bash Maple-Field-Atlas-R24-Linux-x86_64.run` as your regular user. This installs a launcher entry and keeps existing profiles. On Arch or EndeavourOS install prerequisites with `sudo pacman -S --needed gtk3 sqlite xz`.' >> notes.md
+          gh release upload "$tag" "$package"
+          gh release upload "$tag" SHA256SUMS.txt --clobber
+          gh release edit "$tag" --title "Maple Field Atlas R24 · Linux, Windows and Android preview" --notes-file notes.md
+          gh release view "$tag" --json assets --jq '.assets[] | [.name,.digest] | @tsv'

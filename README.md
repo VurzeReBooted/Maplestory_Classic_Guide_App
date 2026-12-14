@@ -1,6 +1,6 @@
-# Maple Field Atlas R24 · Windows and Android preview
+# Maple Field Atlas R24 · Linux, Windows and Android preview
 
-Both ports use the illustrated offline guide, all 4,854 entries, and shared Vurze planning rules. Install from [GitHub Releases](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases). The app needs no Vurze installation. The compiler and signing keys are private.
+All three ports use the illustrated offline guide, all 4,854 entries, and shared Vurze planning rules. Install from [GitHub Releases](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases). The app needs no Vurze installation. The compiler and signing keys are private.
 
 ## Windows x64
 
@@ -17,20 +17,16 @@ On Android 10 or newer (ARM64 or x86-64), open the signed APK to install Maple A
 
 Android uses the system NativeActivity, Canvas, SQLite and input queue through Vurze bindings. This first mobile version has a smaller control set. Desktop backup import/export, text and numeric search, named profiles and custom skill ordering remain desktop features.
 
-## Linux R23
+## Linux x86-64
 
-Native Linux x86-64 preview. The guide uses GTK 3, Cairo, GdkPixbuf and SQLite 3.38 or later with JSON support. All application code lives in source/*.vz. The executable opens a read-only atlas.db next to itself. It runs offline and needs no browser, compiler or language checkout.
-
-## Run
-
-Download Maple-Field-Atlas-R23-Linux-x86_64.tar.gz from Releases and extract it. Keep the executable, atlas.db and data folder together. From the extracted folder run
+Download the Linux .run file from the same release as the Windows installer and Android APK. On Arch or EndeavourOS, run these commands from your downloads folder.
 
 ```sh
-./maple-field-atlas --check
-./maple-field-atlas
+sudo pacman -S --needed gtk3 sqlite xz
+bash Maple-Field-Atlas-R24-Linux-x86_64.run
 ```
 
-On Arch Linux, the runtime packages are gtk3 and sqlite. The binary requires glibc 2.34 or later.
+The installer adds Maple Field Atlas to your app launcher. Install as your regular user. Use --install for a silent install or --check to test the package without installing. New builds switch the current link under ~/.local/opt/maple-field-atlas. Profile data stays in the XDG data directory. Runtime requirements include GTK 3, glibc 2.34+, SQLite 3.38+ with JSON, GNU tar and xz.
 
 ## Desktop guide
 
