@@ -10,6 +10,7 @@ fn catalog_field(f: *u8, key: *u8, value: *u8) {
 
 fn catalog_entry(f: *u8, id: i64, cat: i64, title: *u8, kind: *u8, req: *u8, stats: *u8, flags: *u8, use: *u8) {
   fprintf(f,"<details class=\"catalog-entry cc%lld\" id=\"catalog-%lld\"><summary>",cat,id)
+  atlas_png(f,null,id,true)
   esc(f,title)
   fprintf(f," <span class=\"catalog-id\">#%lld</span></summary>",id)
   catalog_field(f,"Type:",kind)
@@ -48,7 +49,7 @@ fn full_item_catalog(f: *u8) {
   radio(f,"catalog-category","cc5","Materials & misc",false)
   radio(f,"catalog-category","cc6","Setup",false)
   end_pick(f)
-  out(f,"<p class=\"notice\">Recipes and quest rewards are joined by item ID, not name. A recipe or reward in the client is not proof that it is active. No images or game descriptions are bundled.</p><div class=\"catalog-grid\">")
+  out(f,"<p class=\"notice\">Recipes and quest rewards are joined by item ID, not name. A recipe or reward in the client is not proof that it is active. Artwork depends on the installed pack.</p><div class=\"catalog-grid\">")
   catalog_chunk_0(f)
   catalog_chunk_1(f)
   catalog_chunk_2(f)

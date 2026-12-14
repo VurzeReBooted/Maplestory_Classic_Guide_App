@@ -10,11 +10,17 @@ fn png_header_num(p: *u8) -> i64 {
 }
 
 fn atlas_local_png(f: *u8, family: *u8, mob: i64) -> bool {
+  return atlas_png(f,family,mob,false)
+}
+
+fn atlas_png(f: *u8, family: *u8, mob: i64, item: bool) -> bool {
   if atlas_art_root == null { return false }
   let path = malloc(4096)
   if path == null { return false }
   var plen: i32 = 0
-  if family == null {
+  if item {
+    plen = snprintf(path, 4096, "%s/items/%lld.png", atlas_art_root, mob)
+  } else if family == null {
     plen = snprintf(path, 4096, "%s/bestiary/%lld.png", atlas_art_root, mob)
   } else {
     plen = snprintf(path, 4096, "%s/characters/%s.png", atlas_art_root, family)
@@ -27,12 +33,12 @@ fn atlas_local_png(f: *u8, family: *u8, mob: i64) -> bool {
   if bytes == null { fclose(png); return false }
   let len = fread(bytes, 1, 262145, png)
   fclose(png)
-  let ok = atlas_emit_png(f,family,mob,bytes,len)
+  let ok = atlas_emit_png(f,family,mob,bytes,len,item)
   free(bytes)
   return ok
 }
 
-fn atlas_emit_png(f: *u8, family: *u8, mob: i64, bytes: *u8, len: usize) -> bool {
+fn atlas_emit_png(f: *u8, family: *u8, mob: i64, bytes: *u8, len: usize, item: bool) -> bool {
   if len < 45 || len > 262144 { return false }
   if bytes[0] != 137 || bytes[1] != 80 || bytes[2] != 78 || bytes[3] != 71 || bytes[4] != 13 || bytes[5] != 10 || bytes[6] != 26 || bytes[7] != 10 { return false }
   if png_header_num(&bytes[8]) != 13 || bytes[12] != 73 || bytes[13] != 72 || bytes[14] != 68 || bytes[15] != 82 { return false }
@@ -40,7 +46,9 @@ fn atlas_emit_png(f: *u8, family: *u8, mob: i64, bytes: *u8, len: usize) -> bool
   let height = png_header_num(&bytes[20])
   if width < 1 || height < 1 || width > 1536 || height > 1536 { return false }
   if bytes[len-8] != 73 || bytes[len-7] != 69 || bytes[len-6] != 78 || bytes[len-5] != 68 { return false }
-  if family == null {
+  if item {
+    fprintf(f,"<img class=\"item-sprite\" data-item-art=\"%lld\" loading=\"lazy\" alt=\"\" src=\"data:image/png;base64,",mob)
+  } else if family == null {
     fprintf(f,"<img class=\"bestiary-sprite\" data-mob-art=\"%lld\" loading=\"lazy\" alt=\"\" src=\"data:image/png;base64,",mob)
   } else {
     out(f,"<img class=\"atlas-art atlas-local-portrait\" alt=\"\" src=\"data:image/png;base64,")

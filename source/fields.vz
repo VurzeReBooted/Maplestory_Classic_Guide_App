@@ -1,0 +1,9 @@
+fn field_style(f: *u8) {
+  out(f,".item-sprite{width:32px;height:32px;object-fit:contain;vertical-align:middle;margin-right:8px;image-rendering:pixelated}")
+  out(f,".letters{display:flex;flex-wrap:wrap;gap:5px;margin:14px 0}.letters a{background:var(--pine);color:var(--sheet);border-radius:8px;min-width:38px;text-align:center;font-weight:700;padding:8px;text-decoration:none}.letters a:hover,.letters a:focus{background:var(--focus)}")
+  out(f,".initial,.letters,.mobband tr{scroll-margin-top:80px}.initial{display:flex;align-items:center;justify-content:space-between;font:700 27px Georgia,serif;padding:16px 0 8px}.initial a{font:600 14px system-ui}.field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px;align-items:start}")
+  out(f,".field{background:var(--sheet);border:1px solid var(--edge);border-radius:12px;overflow:hidden}.field h4{margin:0;padding:10px 12px;background:var(--mint);color:var(--pine)}.field a{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 12px;border-top:1px solid var(--edge);text-decoration:none;font-weight:600}.field a:hover,.field a:focus{background:var(--lime);text-decoration:underline}.field small{white-space:nowrap;color:var(--quiet);font-weight:400}")
+  // Reuse the exact enemy row without changing the player's bestiary filters.
+  out(f,".workspace:has(#vfields:checked) .fields{display:block}.workspace:has(#vfields:checked) .bestiary:has(tr:target){display:block}.workspace:has(#vfields:checked) .bestiary>:not(.mobband:has(tr:target)),.workspace:has(#vfields:checked) .mobband tbody tr:not(:target){display:none}.workspace:has(#vfields:checked) .mobband:has(tr:target){display:block}.workspace:has(#vfields:checked) .mobband h3{display:none}")
+  out(f,"@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}")
+}
