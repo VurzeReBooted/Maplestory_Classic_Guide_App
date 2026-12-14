@@ -1,7 +1,7 @@
 // One decoded pixel buffer per illustration, shared between the gallery and headers.
 var art:[*u8;16]=[null;16]
 fn load_art() {
-  let path=g_build_filename(g_path_get_dirname(g_file_read_link("/proc/self/exe",null)),"data/canopy.jpg",null)
+  let path=g_build_filename(app_dir(),"data/canopy.jpg",null)
   art[0]=gdk_pixbuf_new_from_file(path,null)
   g_free(path)
   if art[0]==null { atlas_error("Keep data/canopy.jpg beside the guide.") }

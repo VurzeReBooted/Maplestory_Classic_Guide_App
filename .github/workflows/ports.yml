@@ -1,0 +1,97 @@
+name: Native ports
+on:
+  push:
+    branches: [lane/native-ports-r24]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          mkdir -p Atlas/data
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/c8ba51b7f790b7bb20733e7a44412c3ac496b544" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
+          echo "860a9bb412d8c5ab29ac892a87ea2417f5c55a6f396556dcfa9b102aba29bd6b  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
+          cp data/canopy.jpg data/*.tsv Atlas/data/
+          cp *.md Atlas/
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-gtk3 mingw-w64-ucrt-x86_64-sqlite3 mingw-w64-ucrt-x86_64-binutils xz
+      - name: Assemble GTK
+        shell: msys2 {0}
+        run: |
+          set -eo pipefail
+          cat data/atlas.xz.* | xz -dc > Atlas/atlas.db
+          cd Atlas
+          grep -E 'atlas.db|canopy.jpg' ../SHA256SUMS | tr -d '\r' | sha256sum -c -
+          mkdir -p share/glib-2.0 lib/gdk-pixbuf-2.0/2.10.0
+          cp -r /ucrt64/share/glib-2.0/schemas share/glib-2.0/
+          glib-compile-schemas share/glib-2.0/schemas
+          cp -r /ucrt64/share/licenses share/
+          cp -r /ucrt64/lib/gdk-pixbuf-2.0/2.10.0/loaders lib/gdk-pixbuf-2.0/2.10.0/
+          gdk-pixbuf-query-loaders | sed -E 's|^".*loaders\\\\|"loaders\\\\|' >lib/gdk-pixbuf-2.0/2.10.0/loaders.cache
+          deps() {
+            local name
+            for name in $(objdump -p "$1" | awk '/DLL Name:/ {print $3}'); do
+              if [[ -e /ucrt64/bin/$name && ! -e $name ]]; then
+                cp "/ucrt64/bin/$name" .
+                deps "$name"
+              fi
+            done
+          }
+          deps Maple-Field-Atlas.exe
+          for lib in lib/gdk-pixbuf-2.0/2.10.0/loaders/*.dll; do if [[ -e $lib ]]; then deps "$lib"; fi; done
+          ls -1 *.dll
+          for f in libgtk-3-0.dll libgdk_pixbuf-2.0-0.dll libglib-2.0-0.dll; do objdump -p "$f" | grep -E 'gtk_init_check|gdk_pixbuf_new_from_file|g_file_test|g_mkdir_with_parents' || true; done
+          pacman -Q > runtime-packages.txt
+      - name: Native desktop tests
+        shell: pwsh
+        run: |
+          cd Atlas
+          $env:PATH="$env:SystemRoot\system32;$env:SystemRoot"
+          foreach ($mode in '--check','--smoke','--preview') {
+            $p=Start-Process .\Maple-Field-Atlas.exe -ArgumentList $mode -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\out.log" -RedirectStandardError "$env:RUNNER_TEMP\err.log"
+            if (!$p.WaitForExit(60000)) { $p.Kill(); throw "Timeout $mode" }
+            Get-Content "$env:RUNNER_TEMP\out.log","$env:RUNNER_TEMP\err.log"
+            if ($p.ExitCode -ne 0) { throw "Failed $mode $($p.ExitCode)" }
+          }
+          Move-Item native-*.jpg ../
+          cd ..
+          7z a -tzip Maple-Field-Atlas-R24-Windows-x64.zip ./Atlas
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-preview
+          path: native-*.jpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: Maple-Field-Atlas-R24-Windows-x64.zip
+  android-toolchain:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Android cross-linker and platform imports
+        run: |
+          sudo apt-get update -qq
+          apt-get download lld-19
+          dpkg-deb -x lld-19*.deb unpack
+          mkdir -p sdk
+          cp unpack/usr/lib/llvm-19/bin/lld sdk/
+          for arch in aarch64-linux-android x86_64-linux-android; do
+            mkdir sdk/$arch
+            cp "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/$arch/29/"{libandroid,libc,liblog,libm}.so sdk/$arch/
+          done
+          sha256sum sdk/lld
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-linker
+          path: sdk
+          retention-days: 1
