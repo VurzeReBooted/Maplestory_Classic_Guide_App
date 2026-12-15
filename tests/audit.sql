@@ -135,4 +135,16 @@ insert into checks select 'wards missing',count(*) from (select * from reference
 insert into checks select 'wards extra',count(*) from (select * from sim.wards except select * from reference_sim.wards);
 insert into checks select 'ward ranks',abs(count(*)-125) from sim.wards;
 insert into checks select 'recovery item coverage',abs(count(*)-59) from sim.remedies;
+insert into checks select 'chapters missing',count(*) from (select * from reference_sim.chapters except select * from sim.chapters);
+insert into checks select 'chapters extra',count(*) from (select * from sim.chapters except select * from reference_sim.chapters);
+insert into checks select 'chapters coverage',abs(count(*)-267) from sim.chapters;
+insert into checks select 'contacts missing',count(*) from (select * from reference_sim.contacts except select * from sim.contacts);
+insert into checks select 'contacts extra',count(*) from (select * from sim.contacts except select * from reference_sim.contacts);
+insert into checks select 'contacts coverage',abs(count(*)-433) from sim.contacts;
+insert into checks select 'patterns missing',count(*) from (select * from reference_sim.patterns except select * from sim.patterns);
+insert into checks select 'patterns extra',count(*) from (select * from sim.patterns except select * from reference_sim.patterns);
+insert into checks select 'patterns coverage',abs(count(*)-380) from sim.patterns;
+insert into checks select 'inputs missing',count(*) from (select * from reference_sim.inputs except select * from sim.inputs);
+insert into checks select 'inputs extra',count(*) from (select * from sim.inputs except select * from reference_sim.inputs);
+insert into checks select 'inputs coverage',abs(count(*)-1101) from sim.inputs;
 select 'Passed checks',count(*) from checks;

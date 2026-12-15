@@ -1,0 +1,254 @@
+// Per-character field records use snapshot IDs. Screen keys use local card IDs.
+fn journey_setup() {
+  execute("create table if not exists explored(pid int,code int,primary key(pid,code))")
+  execute("create table if not exists market(pid int,code int,price int,primary key(pid,code))")
+  execute("create table if not exists outings(seq integer primary key,pid int,place int,minutes int,gross int,cost int,stamp int)")
+  execute("create table if not exists milestones(seq integer primary key,pid int,stamp int,lv int,done int,owned int,ranks int)")
+  execute("create temp table desk(page int,qty int,delta int,coin int,missing int)")
+  execute("insert into desk values(0,1,1,100,1)")
+  execute("create temp view basecamp as select r.* from regions r join origin o on o.place=r.id where o.pid=(select pid from active)")
+  execute("create temp view footsteps as with recursive leg(place,steps,via) as (select * from paths where place=(select id from next_stop) union all select p.* from paths p join leg l on p.place=l.via) select r.*,l.steps from leg l join regions r on r.id=l.place")
+  execute("create temp view discoveries as select r.*,x.code is not null visited from regions r left join explored x on x.code=r.code and x.pid=(select pid from active)")
+  execute("create temp view fresh_tasks as select r.id,r.title,q.*,a.xp,c.npc,case q.state when 2 then 'Complete' when 1 then 'Active' else q.gate end status from route q join atlas.quest a using(code) join index_cards r on r.code=q.code and r.section='Quests' left join sim.contacts c on c.quest=q.code")
+  execute("create temp table tasks as select * from fresh_tasks limit 0")
+  execute("create unique index key_tasks on tasks(code)")
+  execute("create temp view fresh_story as select r.code chain,c.title series,c.position,t.* from sim.chapters c join tasks t on t.code=c.quest join index_cards r on r.section='Quest chains' and r.title=c.title")
+  execute("create temp table story as select * from fresh_story limit 0")
+  execute("create unique index key_story on story(chain,position)")
+  execute("create temp view series_totals as select chain,series,count(*) chapters,sum(state=2) done,sum(case when state<>2 then coalesce(xp,0) else 0 end) prize,min(case when state<>2 then position end) upcoming,min(lv) start_lv from story group by chain,series")
+  execute("create temp view mission as select t.* from tasks t join desk d on d.page=t.id+4200")
+  execute("create temp view requirements as with recursive deps(code,required,depth,seen) as ( select g.prereq,g.required,1,','||g.code||','||g.prereq||',' from mission m join atlas.gates g using(code) union all select g.prereq,g.required,d.depth+1,d.seen||g.prereq||',' from deps d join atlas.gates g on d.code=g.code where d.depth<433 and instr(d.seen,','||g.prereq||',')=0) select t.id,t.title,t.state,t.gate,d.required,max(d.depth) depth from deps d join tasks t using(code) group by d.code,d.required")
+  execute("create temp view ledger as select o.*,r.title,r.id,o.gross-o.cost net from outings o left join regions r on r.code=o.place where o.pid=(select pid from active)")
+  execute("create temp view prices as select s.*,m.price from stock s left join market m on m.code=s.code and m.pid=(select pid from active)")
+  execute("create temp view fresh_recipes_all as select p.*,r.id,r.title,s.id product_id,s.title product_title,s.price,(d.qty+p.units-1)/p.units batches,d.qty desired from sim.patterns p join index_cards r on r.code=p.recipe and r.section='Crafting' join prices s on s.code=p.product cross join desk d")
+  execute("create temp table recipes_all as select * from fresh_recipes_all limit 0")
+  execute("create unique index key_recipes_all on recipes_all(recipe)")
+  execute("create temp view fresh_order_lines as select i.recipe,p.product,i.qty,i.qty*p.batches needed,s.*,max(0,i.qty*p.batches-s.have) shortage from sim.inputs i join recipes_all p using(recipe) join prices s on s.code=i.material")
+  execute("create temp table order_lines as select * from fresh_order_lines limit 0")
+  execute("create unique index key_order_lines on order_lines(recipe,code)")
+  execute("create temp view costs as select recipe,min(have/qty) possible,sum(shortage) shortfall,sum(shortage>0 and price is null) unknown, sum(shortage*coalesce(price,0)) purchases,sum(price is null) unvalued,sum(needed*coalesce(price,0)) consumed from order_lines group by recipe")
+  execute("create temp view fresh_estimates_craft as select p.*,c.possible,c.shortfall,c.unknown,c.unvalued,c.purchases,p.batches*p.fee fees, case when c.unknown=0 then c.purchases+p.batches*p.fee end cash, case when c.unvalued=0 then c.consumed+p.batches*p.fee end full_cost from recipes_all p join costs c using(recipe)")
+  execute("create temp table estimates_craft as select * from fresh_estimates_craft limit 0")
+  execute("create unique index key_estimates_craft on estimates_craft(recipe)")
+  execute("create temp view work_order as select * from estimates_craft where recipe=(select page-4700 from desk)")
+  execute("create temp view priced as select * from prices where id=(select page-5100 from desk)")
+  execute("create temp view sets_done as select f.gid,f.label,count(*) size,sum(have>0) done from facets f join grouped g using(gid) join stock s using(id) group by f.gid,f.label")
+  execute("create temp view current_totals as select m.id,m.lv,(select count(*) from progress where pid=m.id and state=2) done,(select count(*) from stock where have>0) owned,(select coalesce(sum(learned),0) from skill_status) ranks from me m")
+  execute("create temp view history_log as select * from milestones where pid=(select pid from active)")
+  execute("create temp view journey_rows as select 26 t,code a,price b,0 c,0 d,0 e from market where pid=(select pid from active) union all select 27,code,0,0,0,0 from explored where pid=(select pid from active) union all select 28,code,0,0,0,0 from (select * from trip order by seq) union all select 29,stamp,lv,done,owned,ranks from (select * from history_log order by seq) union all select 30,stamp,coalesce(place,0),minutes,gross,cost from (select * from ledger order by seq) union all select 31,code,0,0,0,0 from basecamp")
+}
+fn restore_journey() {
+  execute("insert or ignore into market select m.id,s.code,p.b from parcels p cross join me m join stock s on s.code=p.a where p.t=26 and p.b between 1 and 999999999")
+  execute("insert or ignore into explored select m.id,r.code from parcels p cross join me m join regions r on r.code=p.a where p.t=27")
+  execute("insert or ignore into waypoints(pid,code) select m.id,r.code from parcels p cross join me m join regions r on r.code=p.a where p.t=28 order by p.rowid")
+  execute("insert into milestones(pid,stamp,lv,done,owned,ranks) select m.id,p.a,p.b,p.c,p.d,p.e from parcels p cross join me m where p.t=29 and p.a between 0 and 2147483647 and p.b between 1 and 200 and p.c between 0 and 433 and p.d between 0 and 2451 and p.e between 0 and 99999 order by p.rowid")
+  execute("insert into outings(pid,stamp,place,minutes,gross,cost) select m.id,p.a,nullif(p.b,0),p.c,p.d,p.e from parcels p cross join me m where p.t=30 and p.a between 0 and 2147483647 and (p.b=0 or p.b in (select code from regions)) and p.c between 1 and 1440 and min(p.d,p.e)>=0 and max(p.d,p.e)<=999999999 order by p.rowid")
+  execute("insert or ignore into origin select m.id,r.id from parcels p cross join me m join regions r on r.code=p.a where p.t=31")
+  plot_route()
+}
+fn journey_title() -> *u8 {
+  if tool_screen==3000 || tool_screen==3002 || tool_screen==3006 || tool_screen==3008 || (tool_screen>=4100 && tool_screen<4700) {
+    execute("delete from tasks")
+    execute("insert into tasks select * from fresh_tasks")
+    execute("delete from story")
+    execute("insert into story select * from fresh_story")
+  }
+  if tool_screen==3004 || (tool_screen>=4701 && tool_screen<=9193) {
+    execute("delete from recipes_all")
+    execute("insert into recipes_all select * from fresh_recipes_all")
+    execute("delete from order_lines")
+    execute("insert into order_lines select * from fresh_order_lines")
+    execute("delete from estimates_craft")
+    execute("insert into estimates_craft select * from fresh_estimates_craft")
+  }
+  if tool_screen==3000 { return "Journey planner" }
+  if tool_screen==3001 { return "Navigate" }
+  if tool_screen==3002 { return "Quest chains" }
+  if tool_screen==3003 { return "Farm profits" }
+  if tool_screen==3004 { return "Craft planner" }
+  if tool_screen==3005 { return "Completion" }
+  if tool_screen==3006 { return "Timeline" }
+  if tool_screen==3007 { return "Checkpoints" }
+  if tool_screen==3008 { return "All quests" }
+  if tool_screen==3009 { return "Item prices" }
+  if tool_screen==3010 { return "Session history" }
+  if tool_screen==3011 { return "Unvisited maps" }
+  if tool_screen<4200 { return "Chain plan" }
+  if tool_screen<4700 { return "Quest steps" }
+  if tool_screen<5100 { return "Craft or buy" }
+  if tool_screen<9200 { return "Market price" }
+  return "Set checklist"
+}
+fn journey_panel() {
+  record_write("update desk set page=%d",tool_screen)
+  if tool_screen==3000 || tool_screen==3002 || tool_screen==3006 || tool_screen==3008 || (tool_screen>=4100 && tool_screen<4700) {
+    execute("delete from tasks")
+    execute("insert into tasks select * from fresh_tasks")
+    execute("delete from story")
+    execute("insert into story select * from fresh_story")
+  }
+  if tool_screen==3004 || (tool_screen>=4701 && tool_screen<=9193) {
+    execute("delete from recipes_all")
+    execute("insert into recipes_all select * from fresh_recipes_all")
+    execute("delete from order_lines")
+    execute("insert into order_lines select * from fresh_order_lines")
+    execute("delete from estimates_craft")
+    execute("insert into estimates_craft select * from fresh_estimates_craft")
+  }
+  if tool_screen==3000 {
+    execute("insert into panel select 3001,'Navigate',coalesce((select title from basecamp),'Choose your location')||' · '||count(*)||' stops',0 from trip")
+    execute("insert into panel select 3002,'Quest chains',sum(done=chapters)||' / '||count(*)||' complete · plan prerequisites',0 from series_totals")
+    execute("insert into panel select 3003,'Farm profits',count(*)||' sessions · '||coalesce(cast(sum(net)*60/sum(minutes) as int)||' net mesos/h','Log a run'),0 from ledger")
+    execute("insert into panel values(3004,'Craft or buy','Compare recipe yields, shortages and prices',0)")
+    execute("insert into panel select 3005,'Completion',owned||' / 2451 items · '||done||' / 433 quests',0 from current_totals")
+    execute("insert into panel select 3006,'Character timeline','Lv '||lv||' → '||goal||' · Save a checkpoint',0 from me")
+  }
+  if tool_screen==3001 {
+    execute("insert into panel select 2,'Choose starting map','Select a map and tap Start here',0 from desk where not exists(select 1 from basecamp)")
+    execute("insert into panel select 190000+id,'Here · '||title,region||' · Explore local portals and NPCs',id from basecamp")
+    execute("insert into panel select 3200,'Next exit · '||title,'Move one map toward '||(select title from next_stop),id from footsteps where steps=1")
+    execute("insert into panel select 67,'Finish this stop','Remove current map from trip',0 from next_stop where id=(select id from basecamp)")
+    execute("insert into panel select 64,'My trip · '||count(*),coalesce((select case when p.steps is null then 'No listed path' else p.steps||' exits' end||' · '||n.title from next_stop n left join paths p on p.place=n.id),'Choose a map and add it to your trip'),0 from trip")
+    execute("insert into panel select 3201,'Mark visited','Only mark maps you actually reached',0 from basecamp where code not in (select code from discoveries where visited)")
+    execute("insert into panel select 3217,'Visited · undo','Remove this visit mark',0 from basecamp where code in (select code from discoveries where visited)")
+    execute("insert into panel values(3011,'Explore unvisited maps','Nearest reachable locations first',0)")
+    execute("insert into panel select 2851+r.id,'Go to '||r.title,case r.visited when 1 then 'Visited' else 'Unmarked' end||' · Follow listed exit',r.id from basecamp b join links l on l.src=b.id and l.kind='Exit' join discoveries r on l.dst=r.id order by r.title")
+    execute("insert into panel values(2,'World map','Change start or add another stop',0)")
+  }
+  if tool_screen==3011 {
+    execute("insert into panel select 10000+r.id,r.title,r.region||' · '||coalesce(p.steps||' exits','No listed route'),r.id from discoveries r left join paths p on p.place=r.id where not visited order by p.steps is null,p.steps,r.title")
+  }
+  if tool_screen==3002 {
+    execute("insert into panel values(3008,'All quests','Standalone quests and chains · eligibility first',0)")
+    execute("insert into panel select 4100+chain,series,done||' / '||chapters||' · Lv '||start_lv||' · '||prize||' EXP left',0 from series_totals order by done=chapters,done=0,start_lv,series")
+  }
+  if tool_screen==3008 {
+    execute("insert into panel select 4200+id,title,'Lv '||lv||' · '||status||' · '||region,id from tasks order by state=2,state=1 desc,gate='Suggested' desc,lv,title")
+  }
+  if tool_screen>=4100 && tool_screen<4200 {
+    execute("insert into panel select 0,series,done||' / '||chapters||' · '||prize||' listed EXP remaining',0 from series_totals where chain=(select page-4100 from desk)")
+    execute("insert into panel select 4200+id,position||' · '||title,status||' · Lv '||lv||coalesce(' · '||xp||' EXP',''),id from story where chain=(select page-4100 from desk) order by position")
+  }
+  if tool_screen>=4200 && tool_screen<4700 {
+    execute("insert into panel select 20000+id,title,region||' · Lv '||lv||' · '||gate,id from mission")
+    execute("insert into panel select 3202,case state when 0 then 'Mark active' when 1 then 'Mark complete' else 'Reopen quest' end,'Update log · '||case state when 0 then 'Not started' else status end,0 from mission")
+    execute("insert into panel select 3203,'Reset to not started','Only reset this quest',0 from mission where state=1")
+    execute("insert into panel select 4200+id,title,case when state=required then 'Met' else 'Requires '||case required when 1 then 'active' else 'complete' end end||' · '||gate,id from requirements order by depth desc,id")
+    execute("insert into panel select 10000+n.id,'NPC · '||n.title,'View contact and map links',n.id from mission m join index_cards n on n.section='NPCs' and n.code=m.npc")
+    execute("insert into panel select 3251+r.id,'Add stop · '||r.title,coalesce(p.steps||' exits from start','Map linked to contact'),r.id from mission m join index_cards n on n.code=m.npc and n.section='NPCs' join links l on l.dst=n.id and l.kind='NPC' join regions r on l.src=r.id left join paths p on p.place=r.id order by p.steps is null,p.steps")
+    execute("insert into panel select 4100+s.chain,'Chain · '||s.series,'Return to ordered steps',0 from story s join mission m using(code)")
+    execute("insert into panel select 4200+t.id,'Unlocks · '||t.title,t.status,t.id from mission m join atlas.gates g on m.code=g.prereq join tasks t on g.code=t.code")
+  }
+  if tool_screen==3003 {
+    execute("insert into panel select 44,'Record a farming run',coalesce((select title from basecamp),'No map selected')||' · Enter gross and costs',0 from desk")
+    execute("insert into panel values(3001,'Choose farming map','Log runs at your current starting map',0)")
+    execute("insert into panel select 3010,count(*)||' saved sessions',coalesce(sum(net)||' net · '||sum(minutes)||' min · '||(sum(net)*60/sum(minutes))||'/h','No runs yet'),0 from ledger")
+    execute("insert into panel values(3009,'Value your drops','Set market prices to compare observed sources',0)")
+    execute("insert into panel select coalesce(10000+id,0),coalesce(title,'Unassigned runs'),(sum(net)*60/sum(minutes))||' net/h · '||sum(minutes)||' min · '||count(*)||' runs',coalesce(id,0) from ledger group by place order by sum(net)*1.0/sum(minutes) desc")
+    execute("insert into panel select 160000+l.n,l.enemy_name,l.goods_name||' · ~'||cast(60.0*k*l.hits*p.price/l.kills as int)||' gross/h',l.enemy from logbook l join prices p on p.id=l.item cross join speed where l.kills>0 and p.price>0 order by 1.0*l.hits*p.price/l.kills desc limit 10")
+    execute("insert into panel values(43,'Observed item values','One item per successful kill at your farm pace. Costs excluded.',0)")
+  }
+  if tool_screen==3010 {
+    execute("insert into panel select 3205,'Undo last session','Remove only the newest log entry',0 from desk where exists(select 1 from ledger)")
+    execute("insert into panel select coalesce(10000+id,0),coalesce(title,'Unassigned')||' · '||net||' net',datetime(stamp,'unixepoch','localtime')||' · '||minutes||' min · '||gross||' − '||cost,coalesce(id,0) from ledger order by seq desc")
+  }
+  if tool_screen==3004 {
+    execute("insert into panel values(3009,'Market prices','Enter purchase values for ingredients and outputs',0)")
+    execute("insert into panel values(4,'Shopping list','Review missing materials',0)")
+    execute("insert into panel select 4700+recipe,title,trade||' '||tier||' · '||possible||' batches owned · '||fee||' fee',product_id from estimates_craft order by possible>0 desc,trade,tier,title")
+  }
+  if tool_screen>=4701 && tool_screen<=5080 {
+    execute("insert into panel select 5100+product_id,product_title,trade||' '||tier||' · '||units||' per batch · '||coalesce(price||' each','Set sale or buy price'),product_id from work_order")
+    execute("insert into panel select 3206,'Target · '||desired||' units +',batches||' batches · '||(batches*units-desired)||' extra · '||fees||' fees',0 from work_order")
+    execute("insert into panel select 3207,'Reduce quantity','Subtract '||delta||' · minimum one',0 from desk")
+    execute("insert into panel select 3208,'Step · '||delta,'Cycle 1, 10 or 100 units',0 from desk")
+    execute("insert into panel select 0,case when cash is null then unknown||' missing prices' else cash||' mesos to craft' end,possible||' batches from stock · '||shortfall||' units short',0 from work_order")
+    execute("insert into panel select 0,case when full_cost is null or price is null then 'Price all inputs to compare' when full_cost<price*desired then 'Craft · save '||(price*desired-full_cost) else 'Buy · save '||(full_cost-price*desired) end,'Buy '||coalesce(price*desired,'?')||' · full craft '||coalesce(full_cost,'?')||' including stock',0 from work_order")
+    execute("insert into panel select 3209,'Plan ingredients','Raise shopping targets to required quantities',0 from work_order")
+    execute("insert into panel select 5100+o.id,o.title,o.have||' / '||o.needed||' · Need '||o.shortage||' · '||coalesce(o.price||' each','Set price'),o.id from order_lines o join work_order w using(recipe) order by o.shortage desc,o.title")
+    execute("insert into panel select 4700+e.recipe,'Alternative · #'||e.recipe,e.trade||' '||e.tier||' · '||coalesce(e.cash||' cash',e.unknown||' prices missing'),0 from estimates_craft e join work_order w using(product) where e.recipe<>w.recipe order by e.cash is null,e.cash,e.shortfall")
+    execute("insert into panel select 10000+id,'Original recipe','Check skill and materials',id from work_order")
+  }
+  if tool_screen==3009 {
+    execute("insert into panel select 5100+id,title,coalesce(price||' mesos','Add market price')||' · '||have||' owned',id from prices order by price is null,want>have desc,have>0 desc,title")
+  }
+  if tool_screen>=6743 && tool_screen<=9193 {
+    execute("insert into panel select 10000+id,title,have||' owned · '||want||' wanted · Inspect',id from priced")
+    execute("insert into panel select 3210,'Price · '||coalesce(price,0)||' +','User estimate per item · no fees',0 from priced")
+    execute("insert into panel values(3211,'Price −','Zero clears your estimate',0)")
+    execute("insert into panel select 3212,'Step · '||coin,'Cycle from 1 to 1 million mesos',0 from desk")
+    execute("insert into panel select 4700+e.recipe,'Make · '||e.title,e.trade||' · '||e.fee||' fee · '||e.units||' output',e.product_id from estimates_craft e join priced p on e.product=p.code order by e.fee*1.0/e.units")
+    execute("insert into panel select 4700+e.recipe,'Used in · '||e.title,o.qty||' per batch · '||e.trade,e.product_id from order_lines o join priced p on o.code=p.code join recipes_all e on e.recipe=o.recipe order by e.title")
+  }
+  if tool_screen==3005 {
+    execute("insert into panel select 3,'Items · '||owned||' / 2451',printf('%.1f%% · %d missing',owned*100.0/2451,2451-owned),0 from current_totals")
+    execute("insert into panel select 3002,'Quests · '||done||' / 433',(433-done)||' remaining · Browse chains',0 from current_totals")
+    execute("insert into panel select 3011,'Maps · '||sum(visited)||' / '||count(*),'Only manually marked visits',0 from discoveries")
+    execute("insert into panel select 40,'Style · '||sum(owned)||' / '||count(*),'Hair, faces and shop entries',0 from closet")
+    execute("insert into panel select 3213,case missing when 1 then 'Show incomplete groups' else 'Show all groups' end,'Switch filter · open a group for gaps',0 from desk")
+    execute("insert into panel select 9200+gid,label,printf('%d / %d · %.1f%% · %d missing',done,size,100.0*done/size,size-done),0 from sets_done cross join desk where missing=0 or done<size order by done*1.0/size desc,label")
+  }
+  if tool_screen>=9200 && tool_screen<10000 {
+    execute("insert into panel select 150000+gid,label,done||' / '||size||' owned · View whole group',0 from sets_done where gid=(select page-9200 from desk)")
+    execute("insert into panel select 3214,'Track missing items','Add one of each gap to the shopping list',0 from sets_done where gid=(select page-9200 from desk) and size>done")
+    execute("insert into panel select 10000+s.id,s.title,case when want>0 then 'On shopping list' else 'Missing' end||' · Open sources',s.id from stock s join grouped g using(id) where gid=(select page-9200 from desk) and have=0 order by s.title")
+  }
+  if tool_screen==3006 {
+    execute("insert into panel select 3215,'Save checkpoint · Lv '||lv,done||' quests · '||owned||' items · '||ranks||' skill ranks',0 from current_totals")
+    execute("insert into panel select 3007,count(*)||' saved checkpoints','Compare levels, quests, items and skill ranks',0 from history_log")
+    execute("insert into panel select 0,'Lv '||m.lv||' → '||m.goal,max(0,m.goal-m.lv)||' levels · '||m.budget||' projected AP',0 from ap_plan m")
+    execute("insert into panel select 0,case when rate>0 and xp>0 then printf('~%.1f hours for entered EXP',xp/rate) else 'Update training inputs' end,xp||' EXP after quests · '||cast(rate as int)||' EXP/h',0 from pace")
+    execute("insert into panel select 163,'Next actions','Personal gear, quest and training recommendations',0 from me")
+    execute("insert into panel select 0,'Lv '||q.lv||' · '||count(*)||' quest records','Level threshold · other gates may apply',0 from tasks q cross join me m where q.lv>m.lv and q.lv<=m.goal and q.state<>2 group by q.lv order by q.lv")
+    execute("insert into panel select 4200+q.id,'Lv '||q.lv||' · '||q.title,q.region||' · Check prerequisites',q.id from tasks q cross join me m where q.lv>m.lv and q.lv<=m.goal and q.state<>2 order by q.lv,q.title")
+  }
+  if tool_screen==3007 {
+    execute("insert into panel select 3216,'Undo last checkpoint','Remove only your latest saved entry',0 from desk where exists(select 1 from history_log)")
+    execute("insert into panel select 0,datetime(h.stamp,'unixepoch','localtime')||' · Lv '||h.lv,case when p.seq is null then h.done||' quests · '||h.owned||' items · '||h.ranks||' ranks' else printf('Lv %+d · quests %+d · items %+d · ranks %+d',h.lv-p.lv,h.done-p.done,h.owned-p.owned,h.ranks-p.ranks) end,0 from history_log h left join history_log p on p.seq=(select max(z.seq) from history_log z where z.seq<h.seq) order by h.seq desc")
+  }
+}
+fn journey_action(k:i32) {
+  if k==3199 {
+    lab_go(total("select case section when 'Quests' then 4200+id when 'Quest chains' then 4100+code when 'Items' then 5100+id else 4700+code end from here"))
+  }
+  if k==3200 {
+    let dest=total("select coalesce(max(id),0) from footsteps where steps=1")
+    if dest>0 { start_route(dest) }
+  }
+  if k>=3300 && k<3700 { start_route(k-2851) tool_offset=0 }
+  if k>=3700 && k<4100 {
+    record_write("insert or ignore into waypoints(pid,code) select (select pid from active),code from regions where id=%d",k-3251)
+    lab_go(3001)
+  }
+  if k==3201 { execute("insert or ignore into explored select (select pid from active),code from basecamp") }
+  if k==3217 { execute("delete from explored where pid=(select pid from active) and code=(select code from basecamp)") }
+  if k==3202 { execute("insert or replace into progress(pid,code,state) select (select pid from active),code,case when state=1 then 2 else 1 end from mission") }
+  if k==3203 { execute("delete from progress where pid=(select pid from active) and code=(select code from mission)") }
+  if k==3204 {
+    execute("insert into outings(pid,place,minutes,gross,cost,stamp) select pid,(select code from basecamp),minutes,gross,cost,strftime('%s','now') from income where gross+cost>0")
+    execute("update earnings set gross=0,cost=0 where pid=(select pid from active)")
+    lab_go(3003)
+  }
+  if k==3205 { execute("delete from outings where seq=(select max(seq) from ledger)") }
+  if k==3206 { execute("update desk set qty=min(9999,qty+delta)") }
+  if k==3207 { execute("update desk set qty=max(1,qty-delta)") }
+  if k==3208 { execute("update desk set delta=case delta when 1 then 10 when 10 then 100 else 1 end") }
+  if k==3209 {
+    execute("insert or replace into supply(pid,code,owned,wanted) select (select pid from active),code,have,max(want,needed) from order_lines where recipe=(select page-4700 from desk) and shortage>0")
+    lab_go(4)
+  }
+  if k==3210 { execute("insert or replace into market select (select pid from active),code,min(999999999,coalesce(price,0)+coin) from priced cross join desk") }
+  if k==3211 {
+    execute("update market set price=max(0,price-(select coin from desk)) where pid=(select pid from active) and code=(select code from priced)")
+    execute("delete from market where price=0 and pid=(select pid from active)")
+  }
+  if k==3212 { execute("update desk set coin=case when coin=1000000 then 1 else coin*10 end") }
+  if k==3213 { execute("update desk set missing=1-missing") }
+  if k==3214 { execute("insert or ignore into supply(pid,code,owned,wanted) select (select pid from active),s.code,0,1 from stock s join grouped g using(id) where gid=(select page-9200 from desk) and have=0") }
+  if k==3214 {
+    execute("update supply set wanted=1 where pid=(select pid from active) and owned=0 and wanted=0 and code in (select s.code from stock s join grouped g using(id) where gid=(select page-9200 from desk))")
+    lab_go(4)
+  }
+  if k==3215 { execute("insert into milestones(pid,stamp,lv,done,owned,ranks) select id,strftime('%s','now'),lv,done,owned,ranks from current_totals") }
+  if k==3216 { execute("delete from milestones where seq=(select max(seq) from history_log)") }
+}

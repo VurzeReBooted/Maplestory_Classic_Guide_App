@@ -1,5 +1,5 @@
 set -eu
-app=org.vurze.atlas.preview34
+app=org.vurze.atlas.release35
 trap 'adb logcat -d >device.log; grep -E "MapleAtlas|SQLiteException|FATAL EXCEPTION|JNI DETECTED|Fatal signal" device.log | head -20 || true' EXIT
 adb install Maple-*.apk
 adb shell am start -W -n "$app/android.app.NativeActivity"
@@ -70,7 +70,36 @@ fi
 tap 136 1675
 tap 850 118
 capture tools
-tap 510 90
+tap 635 90
+capture journey
+tap 350 420
+capture navigator
+tap 125 85
+tap 340 667
+capture chains
+tap 340 667
+capture chapter
+tap 125 85
+tap 125 85
+tap 340 908
+capture profits
+tap 125 85
+tap 340 1144
+capture crafting
+tap 340 907
+capture pricing
+tap 125 85
+tap 125 85
+tap 340 1370
+capture completion
+tap 125 85
+tap 340 1610
+capture timeline
+tap 340 422
+capture recorded
+tap 888 85
+if cmp -s tools.png journey.png || cmp -s chains.png chapter.png || cmp -s crafting.png pricing.png || cmp -s recorded.png timeline.png; then exit 1; fi
+tap 402 90
 capture lab
 tap 123 512
 capture headgear
@@ -83,12 +112,12 @@ capture scrolls
 tap 338 672
 capture trial
 tap 896 86
-tap 506 87
+tap 402 87
 capture mannequin
 tap 380 1386
 capture comparison
 tap 888 90
-tap 506 87
+tap 402 87
 tap 390 87
 capture combat
 tap 344 1140
@@ -96,7 +125,7 @@ capture timing
 tap 338 907
 capture faster
 tap 888 90
-tap 506 87
+tap 402 87
 tap 620 87
 capture advisor
 tap 330 430
@@ -153,7 +182,7 @@ if cmp -s coordinates.png zoomed.png || cmp -s npcs.png zoomed.png; then exit 1;
 tap 858 87
 tap 426 664
 capture farm
-tap 317 1138
+tap 317 1370
 capture pan
 tap 330 1138
 capture odds
@@ -161,7 +190,7 @@ tap 330 655
 capture sample
 tap 882 90
 tap 317 900
-tap 317 426
+tap 317 660
 capture closet
 tap 317 655
 tap 317 426

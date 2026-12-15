@@ -110,6 +110,7 @@ fn check_dashboard() {
 
 fn check_tools() {
   check_lab()
+  check_journey()
   var seen:i32=0
   var npoints:i32=0
   let rows=query("select id from regions order by id")
@@ -391,4 +392,41 @@ fn check_lab() {
   if number("select count(*) from wearing where slot=8")!=0 { atlas_error("Shield conflict") }
   execute("delete from attempts;delete from outfit;delete from lab;delete from plans;delete from tuning;delete from strategy;delete from quotes;delete from sequences;delete from barriers;delete from profiles;insert into profiles select * from original_player;drop table original_player")
   puts("PASS: A/B gear, reference damage, accuracy, immunity, scroll risk, failed rolls and slot conflicts")
+}
+fn check_journey() {
+  execute("savepoint journey_test")
+  start_tools(3000)
+  if number("select count(*) from panel")!=6 { atlas_error("Journey entry") }
+  start_tools(3001) start_tools(3002) start_tools(3003) start_tools(3004) start_tools(3005) start_tools(3006) start_tools(3007) start_tools(3008) start_tools(3009) start_tools(3010) start_tools(3011)
+  if number("select count(*) from story")!=267 || number("select count(*) from series_totals")!=75 { atlas_error("Chain index") }
+  start_tools(4100+number("select chain from story where code=1000 limit 1"))
+  tools_action(4200+number("select id from tasks where code=1001"))
+  if number("select count(*) from requirements where required=2 and state=0")!=1 { atlas_error("Prerequisite walk") }
+  tools_action(4200+number("select id from tasks where code=1000"))
+  tools_action(3202) tools_action(3202) tools_action(15)
+  if number("select count(*) from requirements where state=required")!=1 { atlas_error("Quest update") }
+  start_route(number("select id from regions where code=10001000"))
+  start_tools(3001) tools_action(3201)
+  let destination=number("select place from paths where steps=2 limit 1")
+  tools_action(3251+destination)
+  tools_action(3200)
+  if number("select count(*) from footsteps where steps=1")!=1 || number("select count(*) from discoveries where visited")!=1 { atlas_error("Exit navigation") }
+  start_tools(44) tools_action(34) tools_action(34) tools_action(36) tools_action(3204)
+  if number("select sum(net)*60/sum(minutes) from ledger")!=2000 || number("select gross from income")!=0 { atlas_error("Profit ledger") }
+  start_tools(4701)
+  if number("select count(*) from work_order where cash is null and shortfall=5 and fees=100")!=1 { atlas_error("Unknown costs") }
+  tools_action(5100+number("select id from stock where code=4010000")) tools_action(3210) tools_action(15)
+  if number("select cash from work_order")!=600 { atlas_error("Ingredient cost") }
+  tools_action(3206) tools_action(3209)
+  if number("select want from stock where code=4010000")!=10 { atlas_error("Craft batch") }
+  start_tools(9200+number("select gid from sets_done where label='Chairs'"))
+  tools_action(3214)
+  if number("select count(*) from stock s join grouped g using(id) join facets using(gid) where label='Chairs' and want=1")!=66 { atlas_error("Set checklist") }
+  start_tools(3006) tools_action(3215) tools_action(3215) tools_action(3007)
+  if number("select count(*) from history_log")!=2 { atlas_error("Timeline") }
+  execute("delete from parcels;insert into parcels select * from lab_rows;delete from explored;delete from market;delete from milestones;delete from outings;delete from origin;delete from waypoints")
+  restore_journey()
+  if number("select count(*) from history_log")!=2 || number("select count(*) from ledger")!=1 || number("select count(*) from trip")!=1 || number("select count(*) from discoveries where visited")!=1 || number("select count(*) from basecamp")!=1 || number("select price from market where code=4010000")!=100 { atlas_error("Journey transfer") }
+  execute("rollback to journey_test;release journey_test")
+  puts("PASS: navigation, chains, net mesos, recipe pricing, completion, timeline and transfer")
 }

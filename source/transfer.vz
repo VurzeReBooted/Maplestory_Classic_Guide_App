@@ -21,7 +21,7 @@ fn restore(raw:*u8) -> bool {
   execute("insert or ignore into supply(pid,code,owned,wanted) select m.id,r.code,min(999999,max(0,cast(coalesce(json_extract(j.value,'$.owned'),0) as int))),min(999999,max(0,cast(coalesce(json_extract(j.value,'$.wanted'),0) as int))) from incoming,me m,json_each(doc,'$.supplies') j join index_cards r on r.section='Items' and r.code=json_extract(j.value,'$.code') where j.type='object'")
   execute("insert or ignore into observations select m.id,p.goods,p.mob,j.value->>'kills',j.value->>'hits' from incoming,me m,json_each(doc,'$.hunts') j join pairs p on p.goods=j.value->>'item' and p.mob=j.value->>'mob' where j.type='object' and json_type(j.value,'$.kills')='integer' and json_type(j.value,'$.hits')='integer' and (j.value->>'kills') between 0 and 999999999 and (j.value->>'hits') between 0 and (j.value->>'kills')")
   execute("insert or ignore into wardrobe select m.id,c.kind,c.code from incoming,me m,json_each(doc,'$.wardrobe') j join extra.catalog c on c.kind=j.value->>'kind' and c.code=j.value->>'code' where j.type='object'")
-  execute("delete from parcels;insert into parcels select value->>0,value->>1,value->>2,value->>3,value->>4,value->>5 from incoming,json_each(doc,'$.lab') where type='array' limit 300")
+  execute("delete from parcels;insert into parcels select value->>0,value->>1,value->>2,value->>3,value->>4,value->>5 from incoming,json_each(doc,'$.lab') where type='array' limit 12000")
   load_lab()
   execute("delete from incoming; commit")
   return true

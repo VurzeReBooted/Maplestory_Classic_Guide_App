@@ -1,3 +1,4 @@
+import "journey.vz"
 import "simulator.vz"
 import "atlas.vz"
 import "fieldwork.vz"
@@ -31,19 +32,23 @@ fn setup_tools() {
   atlas_setup()
   setup_trips()
   sim_setup()
+  journey_setup()
   portable_setup()
 }
 fn rowset(sql:*u8) { execute(sql) }
 fn tool_label() -> *u8 {
+  if tool_screen>=3000 && tool_screen<10000 { return journey_title() }
   if ((tool_screen>=70 && tool_screen<=79) || (tool_screen>=120 && tool_screen<=123) || (tool_screen>=142 && tool_screen<=147) || (tool_screen>=157 && tool_screen<=164)) { return sim_title() }
   if tool_screen==1 { return "Field tools" }
   if tool_screen==2 { return "World map" }
-  if tool_screen==3 { return "Collection" }
+  if tool_screen==3 {
+    execute("insert into panel values(3005,'Completion tracker','Find missing items by set',0)") return "Collection" }
   if tool_screen==4 { return "Shopping list" }
   if tool_screen==5 { return "Skill trees" }
   if tool_screen==6 { return "Achievements" }
   if tool_screen==7 { return "Reading settings" }
-  if tool_screen==8 { return "Farming assistant" }
+  if tool_screen==8 {
+    execute("insert into panel values(3003,'Farm profits','Compare saved runs and market estimates',0)") return "Farming assistant" }
   if tool_screen==9 { return "Character transfer" }
   if tool_screen>=60 && tool_screen<=63 { return "Region maps" }
   if tool_screen==64 { return "My trip" }
@@ -79,6 +84,7 @@ fn location_panel() {
   execute("insert into panel select 30000+id,'Start here',coalesce('Current start · '||(select title from origin join index_cards on place=id where pid=(select pid from active)),'Shortest route by listed exits'),0 from here")
   execute("insert into panel select 190000+id,'Explore local map',(select count(*) from local_points)||' points · NPCs, portals and monsters',id from here")
   trip_links()
+    execute("insert into panel values(3001,'Navigate from current start','Follow exits and track visits',0)")
   execute("insert into panel select distinct 160000+p.n,b.title,t.title||' · Shopping target',b.id from targets t join links l on l.dst=t.enemy and l.kind='Monster' join index_cards b on b.id=t.enemy join pairs p on p.enemy=t.enemy and p.item=t.item where l.src=(select id from here)")
   execute("insert into panel select 2,'Choose destination',case when exists(select 1 from paths where place=(select id from here)) then 'Follow arrows below or select another map' else 'No route from start in listed exits' end,0 where exists(select 1 from paths)")
   execute("insert into panel with recursive trail(place,steps,via) as (select * from paths where place=(select id from here) union all select p.* from paths p join trail t on p.place=t.via) select 10000+r.id,case t.steps when 0 then 'Start  ' else '→ '||t.steps||'   ' end||r.title,'Shortest path · exit links only',r.id from trail t join index_cards r on r.id=t.place order by steps")
@@ -103,6 +109,7 @@ fn inspect_panel() {
   if total("select count(*) from here where section='Maps'")>0 { location_panel() }
   if total("select count(*) from here where section='Items'")>0 { item_panel() }
   if total("select count(*) from here where section='Skills'")>0 { skill_panel() }
+  execute("insert into panel select 3199,case section when 'Items' then 'Market value and recipes' when 'Crafting' then 'Compare craft costs' else 'Plan quest steps' end,'Open Journey planner',id from here where section in ('Quests','Quest chains','Items','Crafting')")
   execute("insert into panel select 80000+id,'Add recipe materials','One batch · adds to current targets',0 from here where section='Crafting'")
   execute("insert into panel select 4,'Check shopping list','Review missing quantities',0 from here where section in ('Crafting','Items')")
   execute("insert into panel select 10000+r.id,case when l.kind='Exit' then '→  ' else '' end||r.title,l.kind||'  ·  #'||r.code,r.id from connections l join index_cards r on l.dst=r.id where l.src=(select id from here) order by case l.kind when 'Exit' then 0 when 'Monster' then 1 when 'NPC' then 2 when 'Reported source' then 3 else 4 end,l.kind,r.title")
@@ -124,12 +131,14 @@ fn populate_tools() {
   execute("delete from focus")
   record_write("insert into focus values(%d)",tool_screen%10000)
   field_panel()
+  if tool_screen>=3000 && tool_screen<10000 { journey_panel() }
   if ((tool_screen>=70 && tool_screen<=79) || (tool_screen>=120 && tool_screen<=123) || (tool_screen>=142 && tool_screen<=147) || (tool_screen>=157 && tool_screen<=164)) { lab_panel() }
   if tool_screen==1 { menu_panel() }
   if tool_screen==2 { map_panel() }
-  if tool_screen==64 { trip_panel() }
+  if tool_screen==64 { trip_panel() execute("insert into panel values(3001,'Navigate','Follow the next exit',0)") }
   if tool_screen==68 { training_atlas() }
   if tool_screen==3 {
+    execute("insert into panel values(3005,'Completion tracker','Find missing items by set',0)")
     execute("insert into panel values(40,'Style & shop','Hair, faces and Cash Shop · snapshot only',0)")
     execute("insert into panel select 13,'Owned items',count(*)||' of 2451 item IDs · '||coalesce(sum(have),0)||' copies',0 from stock where have>0")
     execute("insert into panel values(11,'Add an item','Or choose Links on any item guide',0)")
@@ -153,6 +162,7 @@ fn populate_tools() {
     execute("insert into panel select 24,'Guide size   '||coalesce((select value+1 from preferences where key='type'),1)||' / 3','Cycle normal, large and extra large',0")
   }
   if tool_screen==8 {
+    execute("insert into panel values(3003,'Farm profits','Compare saved runs and market estimates',0)")
     execute("insert into panel values(41,'Find shared maps','Group shopping targets by reported sources',0),(43,'My hunt log','Successful kills by item and monster',0),(44,'Mesos calculator','Net earnings after potions and travel',0)")
     execute("insert into panel select 90000+s.id,s.title,count(*)||' sources  ·  '||case when s.want>s.have then 'On your list' else 'Compare EXP' end,s.id from stock s join sources f on f.item=s.id group by s.id order by s.want>s.have desc,s.title='Pan Lid' desc,count(*) desc,s.title")
   }
@@ -175,7 +185,7 @@ fn populate_tools() {
       record_write("insert into panel select 10000+id,title,have||' owned  ·  #'||code,id from stock where have>0 or %d=11 order by title",tool_screen)
     }
   }
-  if tool_screen==12 { execute("insert into panel select 10000+id,title,'Recipe #'||code,id from index_cards where section='Crafting' order by title") }
+  if tool_screen==12 { execute("insert into panel values(3004,'Craft planner','Choose quantities and compare prices',0)") execute("insert into panel select 10000+id,title,'Recipe #'||code,id from index_cards where section='Crafting' order by title") }
   if tool_screen>=10000 && tool_screen<20000 { inspect_panel() }
   if tool_screen>=90000 && tool_screen<100000 { farm_panel() }
   if tool_screen>=140000 && tool_screen<150000 { tree_panel() }
@@ -209,7 +219,8 @@ fn start_tools(k:i32) {
 fn tools_action(k:i32) {
   let cmd=k/10000
   let id=k%10000
-  if tool_screen>=10000 && tool_screen<20000 && k>=4000 && k<9000 { simulate() lab_action(k) }
+  if k==3199 || (k>=3200 && k<4100) { journey_action(k) }
+  else if tool_screen>=10000 && tool_screen<20000 && k>=4000 && k<9000 { simulate() lab_action(k) }
   else if ((tool_screen>=70 && tool_screen<=79) || (tool_screen>=120 && tool_screen<=123) || (tool_screen>=142 && tool_screen<=147) || (tool_screen>=157 && tool_screen<=164)) && k>=80 && k<9000 { lab_action(k) }
   else if tool_screen>=190000 && ((k>=51 && k<=57) || (k>=1000 && k<1128)) { adjust_map(k) }
   else if k>=65 && k<=67 { trip_action(k) }

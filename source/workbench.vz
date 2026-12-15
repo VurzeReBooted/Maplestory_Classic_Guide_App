@@ -170,7 +170,7 @@ fn draw_tools() {
   if tool_screen!=1 { action(bar,"Field tools",use_tool as *u8,18) }
   pack(bar,caption(tool_label(),"section-title"),1)
   if tool_screen==70 { desktop_rack(bench_content) }
-  if tool_screen==1 { action(bar,"Character lab",use_tool as *u8,70) }
+  if tool_screen==1 { action(bar,"Character lab",use_tool as *u8,70) action(bar,"Journey planner",use_tool as *u8,3000) }
   if tool_screen==2 { hub_map(bench_content) }
   if tool_screen>=190000 { local_map_ui(bench_content) }
   let grid=gtk_grid_new()
@@ -254,7 +254,7 @@ fn use_tool(w:*u8,arg:*u8) {
   }
   tools_action(k)
   if k==23 || k==24 { set_readability() load_person() }
-  if k>=100000 && k<130000 { load_person() }
+  if (k>=100000 && k<130000) || k==3202 || k==3203 { load_person() }
   draw_tools()
 }
 

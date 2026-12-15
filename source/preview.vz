@@ -46,6 +46,13 @@ fn capture(win:*u8) -> i32 {
   else if frame==26 { launch_tools(null,160 as i64 as *u8) use_tool(null,(1000+number("select id from available_wards where code=2001000")) as i64 as *u8) }
   else if frame==27 { launch_tools(null,161 as i64 as *u8) }
   else if frame==28 { launch_tools(null,163 as i64 as *u8) }
+  else if frame==29 { launch_tools(null,3000 as i64 as *u8) }
+  else if frame==30 { start_route(number("select id from regions where code=10001000")) execute("insert or ignore into waypoints(pid,code) select pid,10002000 from active") launch_tools(null,3001 as i64 as *u8) }
+  else if frame==31 { launch_tools(null,3002 as i64 as *u8) }
+  else if frame==32 { launch_tools(null,4701 as i64 as *u8) }
+  else if frame==33 { launch_tools(null,3005 as i64 as *u8) }
+  else if frame==34 { launch_tools(null,3006 as i64 as *u8) use_tool(null,3215 as i64 as *u8) }
+  else if frame==35 { launch_tools(null,3003 as i64 as *u8) }
   else { gtk_main_quit() return 0 }
   return 1
 }

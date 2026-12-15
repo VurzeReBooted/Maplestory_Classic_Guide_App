@@ -32,7 +32,7 @@ fn parse_packet(raw:*u8) -> bool {
       i+=1 j+=1
     }
     if v[0]==0 { return raw[i]==0 && v[1]==n && n>=5 }
-    if v[0]>25 { return false }
+    if v[0]>31 { return false }
     stage_row(&v[0])
     n+=1
   }

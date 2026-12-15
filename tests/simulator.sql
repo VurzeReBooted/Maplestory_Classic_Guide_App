@@ -67,3 +67,18 @@ select s.value->>'id' code,s.value->>'name' title,j.value->>'level' tier,j.value
 from json_each(cast(readfile('skills.json') as text)) s,json_each(s.value,'$.levels') j
 where s.value->>'id' in (1001000,1301004,2001000,2001001,2301002,2301003) order by code,tier;
 create unique index ward_key on wards(code,tier);
+
+-- Retain declared chain order separately from actual state prerequisites.
+create table chapters as select c.value->>'name' title,q.key+1 position,q.value quest
+ from json_each(cast(readfile('quest_chains.json') as text)) c,json_each(c.value,'$.quest_ids') q order by title,position;
+create unique index chapter_key on chapters(title,position);
+create table contacts as select value->>'id' quest,value->>'npc_id' npc from json_each(cast(readfile('quests.json') as text)) order by quest;
+create unique index contact_key on contacts(quest);
+create table patterns as select value->>'id' recipe,value->>'output_item_id' product,value->>'output_count' units,
+ value->>'discipline' trade,value->>'req_skill_level' tier,coalesce(value->>'meso_cost',0) fee
+ from json_each(cast(readfile('recipes.json') as text)) order by recipe;
+create unique index pattern_key on patterns(recipe);
+create table inputs as select a.value->>'id' recipe,b.value->>'item_id' material,sum(b.value->>'count') qty
+ from json_each(cast(readfile('recipes.json') as text)) a,json_each(a.value,'$.ingredients') b
+ group by recipe,material order by recipe,material;
+create unique index input_key on inputs(recipe,material);

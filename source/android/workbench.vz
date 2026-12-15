@@ -71,7 +71,7 @@ fn phone_tools() {
   pill(1000018,"All tools",268,y,108,amber,black)
   heading(tool_label(),y+49)
   y+=100
-  if tool_screen==1 { pill(1000070,"Character lab",119,13-scroll_y,143,pine,white) }
+  if tool_screen==1 { pill(1000070,"Lab",105,13-scroll_y,83,pine,white) pill(1003000,"Journey",190,13-scroll_y,76,pine,white) }
   if tool_screen==70 { pill(1000120,"Combat",104,13-scroll_y,78,pine,white) pill(1000142,"Advisor",185,13-scroll_y,80,pine,white) }
   if tool_screen==2 {
     text("Choose a town or browse by region",16,y+13,13,muted,1)
@@ -137,6 +137,7 @@ fn tool_input(k:i32) {
     return
   }
   tools_action(k)
+  if k==3202 || k==3203 { picks_dirty=true }
   if k==23 { release(styled) styled=null cached_id= -1 }
   if k==26 && transfer_status==2 { tool_return=0 tool_scroll=0 }
   if (k<10000 && ((k<27 || k>39) && (k<81 || k>98) && (k<124 || k>141 || k==128) && (k<148 || k>156 || k==151) && (k<169 || k>178 || k==171))) || k/10000==1 || k/10000==8 || k/10000==9 || (k/10000>=14 && k/10000!=18) { scroll_y=0 }

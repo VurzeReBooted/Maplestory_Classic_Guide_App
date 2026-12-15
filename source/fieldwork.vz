@@ -48,6 +48,7 @@ fn field_panel() {
   if tool_screen==44 {
     execute("insert or ignore into earnings select pid,0,0,30,1000 from active")
     execute("insert into panel select 0,((gross-cost)*60/minutes)||' net mesos / hour','Session estimate · '||(gross-cost)||' after costs',0 from income")
+    execute("insert into panel select 3204,'Save run · '||coalesce((select title from basecamp),'Unassigned'),'Record and clear totals · '||minutes||' min',0 from income where gross+cost>0")
     execute("insert into panel select 38,minutes||' minutes','Cycle measured time',0 from income")
     execute("insert into panel select 39,'Step   '||step,'Tap to cycle from 1 to 1 million',0 from income")
     execute("insert into panel select 34,'Gross   '||gross||'   +','Mesos and resale value collected',0 from income")
