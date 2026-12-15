@@ -1,0 +1,136 @@
+id	status	drop_url	reference_url	match	next_phase_id
+1	community_reports	https://meowdb.com/msclassic/monsters/1	https://meowdb.com/msclassic/monsters/1	same_id_level_hp_exp	
+2	community_reports	https://meowdb.com/msclassic/monsters/2	https://meowdb.com/msclassic/monsters/2	same_id_level_hp_exp	
+3	community_reports	https://meowdb.com/msclassic/monsters/3	https://meowdb.com/msclassic/monsters/3	same_id_level_hp_exp	
+4	community_reports	https://meowdb.com/msclassic/monsters/4	https://meowdb.com/msclassic/monsters/4	same_id_level_hp_exp	
+5	community_reports	https://meowdb.com/msclassic/monsters/5	https://meowdb.com/msclassic/monsters/5	same_id_level_hp_exp	
+6	community_reports	https://meowdb.com/msclassic/monsters/6	https://meowdb.com/msclassic/monsters/6	same_id_level_hp_exp	
+7	community_reports	https://meowdb.com/msclassic/monsters/7	https://meowdb.com/msclassic/monsters/7	same_id_level_hp_exp	
+8	community_reports	https://meowdb.com/msclassic/monsters/8	https://meowdb.com/msclassic/monsters/8	same_id_level_hp_exp	
+9	community_reports	https://meowdb.com/msclassic/monsters/9	https://meowdb.com/msclassic/monsters/9	same_id_level_hp_exp	
+10	community_reports	https://meowdb.com/msclassic/monsters/10	https://meowdb.com/msclassic/monsters/10	same_id_level_hp_exp	
+11	community_reports	https://meowdb.com/msclassic/monsters/11	https://meowdb.com/msclassic/monsters/11	same_id_level_hp_exp	
+12	community_reports	https://meowdb.com/msclassic/monsters/12	https://meowdb.com/msclassic/monsters/12	same_id_level_hp_exp	
+13	community_reports	https://meowdb.com/msclassic/monsters/13	https://meowdb.com/msclassic/monsters/13	same_id_level_hp_exp	
+14	community_reports	https://meowdb.com/msclassic/monsters/14	https://meowdb.com/msclassic/monsters/14	same_id_level_hp_exp	
+15	community_reports	https://meowdb.com/msclassic/monsters/15	https://meowdb.com/msclassic/monsters/15	same_id_level_hp_exp	
+16	community_reports	https://meowdb.com/msclassic/monsters/16	https://meowdb.com/msclassic/monsters/16	same_id_level_hp_exp	
+17	community_reports	https://meowdb.com/msclassic/monsters/17	https://meowdb.com/msclassic/monsters/17	same_id_level_hp_exp	
+18	community_reports	https://meowdb.com/msclassic/monsters/18	https://meowdb.com/msclassic/monsters/18	same_id_level_hp_exp	
+19	community_reports	https://meowdb.com/msclassic/monsters/19	https://meowdb.com/msclassic/monsters/19	same_id_level_hp_exp	
+20	community_reports	https://meowdb.com/msclassic/monsters/20	https://meowdb.com/msclassic/monsters/20	same_id_level_hp_exp	
+21	community_reports	https://meowdb.com/msclassic/monsters/21	https://meowdb.com/msclassic/monsters/21	same_id_level_hp_exp	
+22	community_reports	https://meowdb.com/msclassic/monsters/22	https://meowdb.com/msclassic/monsters/22	same_id_level_hp_exp	
+23	community_reports	https://meowdb.com/msclassic/monsters/23	https://meowdb.com/msclassic/monsters/23	same_id_level_hp_exp	
+24	community_reports	https://meowdb.com/msclassic/monsters/24	https://meowdb.com/msclassic/monsters/24	same_id_level_hp_exp	
+25	community_reports	https://meowdb.com/msclassic/monsters/25	https://meowdb.com/msclassic/monsters/25	same_id_level_hp_exp	
+26	community_reports	https://meowdb.com/msclassic/monsters/26	https://meowdb.com/msclassic/monsters/26	same_id_level_hp_exp	
+27	community_reports	https://meowdb.com/msclassic/monsters/27	https://meowdb.com/msclassic/monsters/27	same_id_level_hp_exp	
+28	community_reports	https://meowdb.com/msclassic/monsters/28	https://meowdb.com/msclassic/monsters/28	same_id_level_hp_exp	
+29	community_reports	https://meowdb.com/msclassic/monsters/29	https://meowdb.com/msclassic/monsters/29	same_id_level_hp_exp	
+30	community_reports	https://meowdb.com/msclassic/monsters/30	https://meowdb.com/msclassic/monsters/30	same_id_level_hp_exp	
+31	community_reports	https://meowdb.com/msclassic/monsters/31	https://meowdb.com/msclassic/monsters/31	same_id_level_hp_exp	
+32	community_reports	https://meowdb.com/msclassic/monsters/32	https://meowdb.com/msclassic/monsters/32	same_id_level_hp_exp	
+33	community_reports	https://meowdb.com/msclassic/monsters/33	https://meowdb.com/msclassic/monsters/33	same_id_level_hp_exp	
+34	community_reports	https://meowdb.com/msclassic/monsters/34	https://meowdb.com/msclassic/monsters/34	same_id_level_hp_exp	
+35	community_reports	https://meowdb.com/msclassic/monsters/35	https://meowdb.com/msclassic/monsters/35	same_id_level_hp_exp	
+36	community_reports	https://meowdb.com/msclassic/monsters/36	https://meowdb.com/msclassic/monsters/36	same_id_level_hp_exp	
+37	community_reports	https://meowdb.com/msclassic/monsters/37	https://meowdb.com/msclassic/monsters/37	same_id_level_hp_exp	
+38	community_reports	https://meowdb.com/msclassic/monsters/38	https://meowdb.com/msclassic/monsters/38	same_id_level_hp_exp	
+39	community_reports	https://meowdb.com/msclassic/monsters/39	https://meowdb.com/msclassic/monsters/39	same_id_level_hp_exp	
+40	community_reports	https://meowdb.com/msclassic/monsters/40	https://meowdb.com/msclassic/monsters/40	same_id_level_hp_exp	
+41	community_reports	https://meowdb.com/msclassic/monsters/41	https://meowdb.com/msclassic/monsters/41	same_id_level_hp_exp	
+42	community_reports	https://meowdb.com/msclassic/monsters/42	https://meowdb.com/msclassic/monsters/42	same_id_level_hp_exp	
+43	community_reports	https://meowdb.com/msclassic/monsters/43	https://meowdb.com/msclassic/monsters/43	same_id_level_hp_exp	
+44	community_reports	https://meowdb.com/msclassic/monsters/44	https://meowdb.com/msclassic/monsters/44	same_id_level_hp_exp	
+45	community_reports	https://meowdb.com/msclassic/monsters/45	https://meowdb.com/msclassic/monsters/45	same_id_level_hp_exp	
+46	community_reports	https://meowdb.com/msclassic/monsters/46	https://meowdb.com/msclassic/monsters/46	same_id_level_hp_exp	
+47	community_reports	https://meowdb.com/msclassic/monsters/47	https://meowdb.com/msclassic/monsters/47	same_id_level_hp_exp	
+48	community_reports	https://meowdb.com/msclassic/monsters/48	https://meowdb.com/msclassic/monsters/48	same_id_level_hp_exp	
+49	community_reports	https://meowdb.com/msclassic/monsters/49	https://meowdb.com/msclassic/monsters/49	same_id_level_hp_exp	
+50	community_reports	https://meowdb.com/msclassic/monsters/50	https://meowdb.com/msclassic/monsters/50	same_id_level_hp_exp	
+51	community_reports	https://meowdb.com/msclassic/monsters/51	https://meowdb.com/msclassic/monsters/51	same_id_level_hp_exp	
+52	community_reports	https://meowdb.com/msclassic/monsters/52	https://meowdb.com/msclassic/monsters/52	same_id_level_hp_exp	
+53	community_reports	https://meowdb.com/msclassic/monsters/53	https://meowdb.com/msclassic/monsters/53	same_id_level_hp_exp	
+54	community_reports	https://meowdb.com/msclassic/monsters/54	https://meowdb.com/msclassic/monsters/54	same_id_level_hp_exp	
+55	community_reports	https://meowdb.com/msclassic/monsters/55	https://freemarketclassic.com/mob/55?hl=en	same_id_nia_search_report_fmc_level_hp_exp	
+56	community_reports	https://meowdb.com/msclassic/monsters/56	https://freemarketclassic.com/mob/56?hl=en	same_id_nia_search_report_fmc_level_hp_exp	
+57	community_reports	https://meowdb.com/msclassic/monsters/57	https://meowdb.com/msclassic/monsters/57	same_id_level_hp_exp	
+58	no_visible_verified_report		https://freemarketclassic.com/mob/58?hl=en	same_id_fmc_level_hp_exp	
+59	community_reports	https://meowdb.com/msclassic/monsters/59	https://freemarketclassic.com/mob/59?hl=en	same_id_nia_search_report_fmc_level_hp_exp	
+60	community_reports	https://meowdb.com/msclassic/monsters/60	https://meowdb.com/msclassic/monsters/60	same_id_level_hp_exp	
+61	community_reports	https://meowdb.com/msclassic/monsters/61	https://freemarketclassic.com/mob/61?hl=en	same_id_nia_search_report_fmc_level_hp_exp	
+62	community_reports	https://meowdb.com/msclassic/monsters/62	https://meowdb.com/msclassic/monsters/62	same_id_level_hp_exp	
+63	community_reports	https://meowdb.com/msclassic/monsters/63	https://meowdb.com/msclassic/monsters/63	same_id_level_hp_exp	
+64	community_reports	https://meowdb.com/msclassic/monsters/64	https://meowdb.com/msclassic/monsters/64	same_id_level_hp_exp	
+65	community_reports	https://meowdb.com/msclassic/monsters/65	https://meowdb.com/msclassic/monsters/65	same_id_level_hp_exp	
+66	community_reports	https://meowdb.com/msclassic/monsters/66	https://meowdb.com/msclassic/monsters/66	same_id_level_hp_exp	
+67	community_reports	https://meowdb.com/msclassic/monsters/67	https://meowdb.com/msclassic/monsters/67	same_id_level_hp_exp	
+68	community_reports	https://meowdb.com/msclassic/monsters/68	https://meowdb.com/msclassic/monsters/68	same_id_level_hp_exp	
+69	community_reports	https://meowdb.com/msclassic/monsters/69	https://meowdb.com/msclassic/monsters/69	same_id_level_hp_exp	
+90	no_visible_verified_report		https://meowdb.com/msclassic/monsters/90	same_id_name_only	
+91	no_visible_verified_report		https://freemarketclassic.com/mob/91?hl=en	same_id_fmc_level_hp_exp	
+92	no_visible_verified_report		https://meowdb.com/msclassic/monsters/92	same_id_name_only	
+93	no_visible_verified_report		https://meowdb.com/msclassic/monsters/93	same_id_name_only	
+94	no_visible_verified_report		https://freemarketclassic.com/mob/94?hl=en	same_id_fmc_level_hp_exp	
+1032	community_reports	https://meowdb.com/msclassic/monsters/1032	https://meowdb.com/msclassic/monsters/1032	same_id_level_hp_exp	
+700000	community_reports	https://meowdb.com/msclassic/monsters/700000	https://meowdb.com/msclassic/monsters/700000	same_id_level_hp_exp	
+700001	community_reports	https://meowdb.com/msclassic/monsters/700001	https://meowdb.com/msclassic/monsters/700001	same_id_level_hp_exp	
+700002	community_reports	https://meowdb.com/msclassic/monsters/700002	https://meowdb.com/msclassic/monsters/700002	same_id_level_hp_exp	
+700003	community_reports	https://meowdb.com/msclassic/monsters/700003	https://freemarketclassic.com/mob/700003?hl=en	same_id_nia_search_report_fmc_level_hp_exp	
+700004	community_reports	https://meowdb.com/msclassic/monsters/700004	https://meowdb.com/msclassic/monsters/700004	same_id_level_hp_exp	
+700005	community_reports	https://meowdb.com/msclassic/monsters/700005	https://meowdb.com/msclassic/monsters/700005	same_id_level_hp_exp	
+700006	community_reports	https://meowdb.com/msclassic/monsters/700006	https://meowdb.com/msclassic/monsters/700006	same_id_level_hp_exp	
+700007	community_reports	https://meowdb.com/msclassic/monsters/700007	https://meowdb.com/msclassic/monsters/700007	same_id_level_hp_exp	
+700008	no_visible_verified_report		https://freemarketclassic.com/mob/700008?hl=en	same_id_fmc_level_hp_exp	
+700009	community_reports	https://meowdb.com/msclassic/monsters/700009	https://meowdb.com/msclassic/monsters/700009	same_id_level_hp_exp	
+700010	phase_no_independent_report		https://meowdb.com/msclassic/monsters/700010	same_id_alt_phase	700009
+800000	community_reports	https://meowdb.com/msclassic/monsters/800000	https://meowdb.com/msclassic/monsters/800000	same_id_level_hp_exp	
+800001	community_reports	https://meowdb.com/msclassic/monsters/800001	https://meowdb.com/msclassic/monsters/800001	same_id_level_hp_exp	
+800002	community_reports	https://meowdb.com/msclassic/monsters/800002	https://meowdb.com/msclassic/monsters/800002	same_id_level_hp_exp	
+800003	community_reports	https://meowdb.com/msclassic/monsters/800003	https://meowdb.com/msclassic/monsters/800003	same_id_level_hp_exp	
+800010	community_reports	https://meowdb.com/msclassic/monsters/800010	https://meowdb.com/msclassic/monsters/800010	same_id_level_hp_exp	
+800011	community_reports	https://meowdb.com/msclassic/monsters/800011	https://meowdb.com/msclassic/monsters/800011	same_id_level_hp_exp	
+800012	community_reports	https://meowdb.com/msclassic/monsters/800012	https://meowdb.com/msclassic/monsters/800012	same_id_level_hp_exp	
+800013	community_reports	https://meowdb.com/msclassic/monsters/800013	https://meowdb.com/msclassic/monsters/800013	same_id_level_hp_exp	
+800014	community_reports	https://meowdb.com/msclassic/monsters/800014	https://meowdb.com/msclassic/monsters/800014	same_id_level_hp_exp	
+800015	community_reports	https://meowdb.com/msclassic/monsters/800015	https://meowdb.com/msclassic/monsters/800015	same_id_level_hp_exp	
+800016	community_reports	https://meowdb.com/msclassic/monsters/800016	https://meowdb.com/msclassic/monsters/800016	same_id_level_hp_exp	
+800017	community_reports	https://meowdb.com/msclassic/monsters/800017	https://meowdb.com/msclassic/monsters/800017	same_id_level_hp_exp	
+800018	wrong_target_redirect_rejected			none	
+800019	no_visible_verified_report		https://meowdb.com/msclassic/monsters/800019	same_id_name_only	
+800020	no_visible_report		https://meowdb.com/msclassic/monsters/800020	same_id_level_hp_exp	
+800021	no_visible_report		https://meowdb.com/msclassic/monsters/800021	same_id_level_hp_exp	
+800022	no_visible_report		https://meowdb.com/msclassic/monsters/800022	same_id_level_hp_exp	
+800023	no_visible_report		https://meowdb.com/msclassic/monsters/800023	same_id_level_hp_exp	
+800024	no_visible_verified_report		https://freemarketclassic.com/mob/800024?hl=en	same_id_fmc_level_hp_exp	
+800025	no_visible_report		https://meowdb.com/msclassic/monsters/800025	same_id_level_hp_exp	
+800026	no_visible_report		https://meowdb.com/msclassic/monsters/800026	same_id_level_hp_exp	
+800027	no_visible_report		https://meowdb.com/msclassic/monsters/800027	same_id_level_hp_exp	
+800028	no_visible_report		https://meowdb.com/msclassic/monsters/800028	same_id_level_hp_exp	
+800029	no_visible_report		https://meowdb.com/msclassic/monsters/800029	same_id_level_hp_exp	
+800030	no_visible_report		https://meowdb.com/msclassic/monsters/800030	same_id_level_hp_exp	
+800031	no_visible_report		https://meowdb.com/msclassic/monsters/800031	same_id_level_hp_exp	
+800032	no_visible_report		https://meowdb.com/msclassic/monsters/800032	same_id_level_hp_exp	
+800033	no_visible_report		https://meowdb.com/msclassic/monsters/800033	same_id_level_hp_exp	
+800034	no_visible_report		https://meowdb.com/msclassic/monsters/800034	same_id_level_hp_exp	
+800035	community_reports	https://meowdb.com/msclassic/monsters/800035	https://meowdb.com/msclassic/monsters/800035	same_id_level_hp_exp	
+800036	no_verified_lookup			none	
+800037	no_verified_lookup			none	
+810000	no_visible_report		https://meowdb.com/msclassic/monsters/810000	same_id_level_hp_exp	
+810001	no_visible_report		https://meowdb.com/msclassic/monsters/810001	same_id_level_hp_exp	
+810002	no_visible_report		https://meowdb.com/msclassic/monsters/810002	same_id_level_hp_exp	
+810003	no_visible_report		https://meowdb.com/msclassic/monsters/810003	same_id_level_hp_exp	
+810004	no_visible_report		https://meowdb.com/msclassic/monsters/810004	same_id_level_hp_exp	
+810005	no_visible_report		https://meowdb.com/msclassic/monsters/810005	same_id_level_hp_exp	
+900000	no_visible_verified_report		https://freemarketclassic.com/mob/900000?hl=en	same_id_fmc_level_hp_exp	
+900001	community_reports	https://meowdb.com/msclassic/monsters/900001	https://meowdb.com/msclassic/monsters/900001	same_id_level_hp_exp	
+900002	no_visible_verified_report		https://meowdb.com/msclassic/monsters/900002	same_id_name_only	
+900003	official_event_report	https://www.nexon.com/maplestory/news/update/49578/updated-12-9-december-update-hearth-and-hollow-patch-notes	https://gcmaple.com/en/news/49578	official_name_and_event	
+910000	no_visible_verified_report		https://meowdb.com/msclassic/monsters/910000	same_id_name_only	
+9990000	no_verified_lookup			none	
+9990001	no_verified_lookup			none	
+9990002	no_verified_lookup			none	
+9990003	no_verified_lookup			none	
+9990004	no_verified_lookup			none	
+9990005	no_verified_lookup			none	

@@ -1,0 +1,32 @@
+import "desktop.vz"
+extern fn GetModuleFileNameW(module:*u8,path:*u16,size:i32) -> i32
+extern fn g_utf16_to_utf8(text:*u16,len:i64,read:*u8,written:*u8,err:*u8) -> *u8
+extern fn g_setenv(key:*u8,value:*u8,replace:i32) -> i32
+var executable:[u16;32768]=[0;32768]
+fn app_dir() -> *u8 {
+  let n=GetModuleFileNameW(null,&executable[0],32768)
+  if n<=0 || n>=32768 { atlas_error("Cannot locate Maple Field Atlas.") }
+  let path=g_utf16_to_utf8(&executable[0],n as i64,null,null,null)
+  if path==null { atlas_error("Invalid application path.") }
+  let dir=g_path_get_dirname(path)
+  g_free(path)
+  return dir
+}
+fn main(argc:i32,argv:**u8) -> i32 {
+  let dir=app_dir()
+  g_setenv("GSETTINGS_SCHEMA_DIR",g_build_filename(dir,"share/glib-2.0/schemas",null),1)
+  g_setenv("GDK_PIXBUF_MODULE_FILE",g_build_filename(dir,"lib/gdk-pixbuf-2.0/2.10.0/loaders.cache",null),1)
+  g_setenv("GTK_THEME","Adwaita",1)
+  return desktop(argc,argv)
+}
+extern fn GetCommandLineW() -> *u16
+extern fn CommandLineToArgvW(cmd:*u16,n:*i32) -> **u16
+extern fn ExitProcess(code:i32)
+export fn atlas_start() {
+  var argc:i32=0
+  let args=CommandLineToArgvW(GetCommandLineW(),&argc)
+  var argv:[*u8;3]=[null;3]
+  if argc>0 { argv[0]=g_utf16_to_utf8(args[0],-1,null,null,null) }
+  if argc>1 { argv[1]=g_utf16_to_utf8(args[1],-1,null,null,null) }
+  ExitProcess(main(argc,&argv[0]))
+}

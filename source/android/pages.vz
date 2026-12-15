@@ -1,0 +1,575 @@
+import "workbench.vz"
+import "typography.vz"
+var page:i32=0
+var selected:i32=1
+var previous:i32=0
+var position:i32=0
+// Refresh on returning Home, not on every scroll event.
+var picks_dirty:bool=true
+fn phone_dashboard(y:i32) {
+  if picks_dirty {
+    execute("delete from home_cards")
+    execute("insert into home_cards select slot,id,title,reason,extra from dashboard")
+    picks_dirty=false
+  }
+  text("Your next steps",16,y+32,21,black,2)
+  pill(75,"Other picks",253,y+5,123,pine,white)
+  target(75,249,y,129,48)
+  let cards=query("select slot,id,title,reason,extra from home_cards order by slot")
+  while step(cards) {
+    let slot=num(cards,0)
+    let record=num(cards,1)
+    let top=y+52+slot*79
+    if top+73>0 && top<height {
+      var tag:*u8="TRAIN"
+      var shade=pine
+      if slot==1 { tag="GEAR" shade=-6733556 }
+      if slot==2 { tag="QUEST" shade=-14462860 }
+      rect(14,top,362,73,14,white)
+      rect(21,top+9,57,55,10,shade)
+      text(tag,26,top+41,12,white,1)
+      crop(85,top,268,73,0)
+      jtext(col(cards,2),87,top+23,16,pine,1)
+      jtext(col(cards,3),87,top+44,13,shade,1)
+      jtext(col(cards,4),87,top+62,12,muted,0)
+      restore_canvas()
+      text(">",355,top+42,16,pine,1)
+      if record>0 { target(1000+record,14,top,362,73) }
+      else if slot==2 { target(2,14,top,362,73) }
+      else { target(3,14,top,362,73) }
+    }
+  }
+  close_cursor(cards)
+}
+fn home() {
+  let y=16-scroll_y
+  crop(14,y,362,174,20)
+  image(photos[0],14,y,362,174,false)
+  pill(76,"Field tools",260,y+11,106,pine,white)
+  target(76,253,y+6,116,48)
+  rect(14,y+85,362,90,0,-1055640524)
+  text("MAPLESTORY   /   CLASSIC",30,y+113,12,amber,1)
+  text("Maple Field Atlas",29,y+151,32,white,2)
+  restore_canvas()
+  rect(14,y+186,362,70,14,pine)
+  let m=query("select 'Lv. '||lv||'   '||class, 'Profile '||id||'    /    Goal   '||goal from me")
+  if step(m) {
+    jtext(col(m,0),30,y+215,18,white,1)
+    jtext(col(m,1),30,y+238,13,white,0)
+  }
+  close_cursor(m)
+  pill(3,"Plan  >",284,y+203,76,amber,black)
+  target(3,14,y+186,362,70)
+  let counts=query("select 'Saved   '||count(case when kind=0 then 1 end),'Recent   '||count(case when kind=1 then 1 end) from shelf")
+  if step(counts) {
+    rect(14,y+266,176,50,13,amber)
+    rect(200,y+266,176,50,13,white)
+    jtext(col(counts,0),30,y+297,16,black,1)
+    jtext(col(counts,1),216,y+297,16,pine,1)
+    target(70,14,y+266,176,50)
+    target(71,200,y+266,176,50)
+  }
+  close_cursor(counts)
+  phone_dashboard(y+325)
+  text("Class field guides",18,y+640,24,black,2)
+  let c=query("select id,title from atlas.records where id between 1 and 15 order by id")
+  while step(c) {
+    let id=num(c,0)
+    let x=14+((id-1)%2)*186
+    let top=y+658+((id-1)/2)*174
+    if top+164>0 && top<height {
+      rect(x,top+3,176,164,15,-1973280)
+      rect(x,top,176,164,15,white)
+      crop(x+5,top+5,166,119,12)
+      image(photos[id],x+5,top+5,166,119,false)
+      restore_canvas()
+      jtext(col(c,1),x+12,top+149,15,pine,1)
+      target(1000+id,x,top,176,164)
+    }
+  }
+  close_cursor(c)
+  extent=2130
+}
+var offset:i32=0
+var filter:i32=0
+var word:[u8;40]=[0;40]
+var letters:i32=0
+var field:i32=0
+var entry:i32=0
+
+var grid:*u8="QWERTYUIOPASDFGHJKLZXCVBNM"
+fn heading(title:*u8,y:i32) {
+  text(title,18,y+35,26,black,2)
+}
+fn note(sql:*u8,y:i32) -> i32 {
+  let c=query(sql)
+  var h:i32=0
+  if step(c) { h=paragraph(decorate(col(c,0)),21,y,348,15,black) }
+  close_cursor(c)
+  return y+h+18
+}
+var facet:i32=0
+fn picker() {
+  var y=14-scroll_y
+  if page==6 {
+    heading("Browse groups",y)
+    snprintf(&sqlbuf[0],4096,"select gid,label,count(*) from grouped join facets using(gid) where %d=0 or section=(select distinct section from atlas.records order by section limit 1 offset %d) group by gid order by gid",filter,filter-1)
+  } else {
+    heading("Choose section",y)
+    snprintf(&sqlbuf[0],4096,"select row_number() over(order by section),section,count(*) from atlas.records group by section order by section")
+  }
+  y+=56
+  var base:i32=6000
+  if page==7 { base=7000 }
+  pill(base,"Show all",16,y,168,amber,black)
+  pill(9,"Cancel",191,y,182,white,pine)
+  y+=50
+  let c=query(&sqlbuf[0])
+  while step(c) {
+    if y+50>0 && y<height {
+      let id=num(c,0)
+      var bg=white
+      if (page==6 && facet==id) || (page==7 && filter==id) { bg=amber }
+      rect(16,y,358,48,12,bg)
+      jtext(col(c,1),28,y+30,15,pine,1)
+      jtext(col(c,2),321,y+30,14,muted,1)
+      target(base+id,16,y,358,48)
+    }
+    y+=55
+  }
+  close_cursor(c)
+  extent=y+scroll_y+76
+}
+fn listing() {
+  var y=12-scroll_y
+  if page==8 || page==9 {
+    if page==8 { heading("Saved",y) }
+    else {
+      heading("Recent",y)
+      pill(73,"Clear history",236,y+4,138,white,pine)
+    }
+    y=note("select 'Profile '||id||'   /   '||class||'   /   Lv. '||lv from me",y+49)
+    snprintf(&sqlbuf[0],4096,"select r.id,substr(r.title,1,32),r.section from shelf s join atlas.records r on r.id=s.rid where s.kind=%d order by s.seq desc limit 21 offset %d",page-8,offset)
+  } else if page==1 {
+    heading("Field search",y)
+    rect(16,y+51,358,44,12,white)
+    if letters==0 { text("Search by name",30,y+79,16,muted,0) }
+    else { text(&word[0],30,y+79,15,black,1) }
+    pill(42,"Clear",298,y+55,69,paper,pine)
+    y+=104
+    var i:i32=0
+    while i<26 {
+      var key:[u8;2]=[0;2]
+      key[0]=grid[i]
+      pill(100+i,&key[0],16+i%10*36,y+i/10*41,33,white,pine)
+      i+=1
+    }
+    pill(40,"Space",232,y+82,72,white,pine)
+    pill(41,"Del",308,y+82,64,amber,black)
+    y+=128
+    rect(16,y,358,40,10,pine)
+    snprintf(&sqlbuf[0],4096,"select coalesce((select section from (select distinct section from atlas.records order by section) limit 1 offset %d),'All sections')",filter-1)
+    if filter==0 { text("All sections",30,y+26,15,white,1) }
+    else {
+      let cat=query(&sqlbuf[0])
+      if step(cat) { jtext(col(cat,0),30,y+26,15,white,1) }
+      close_cursor(cat)
+    }
+    text("Change  >",280,y+26,14,amber,1)
+    target(43,16,y,358,40)
+    y+=52
+    rect(16,y,358,42,10,amber)
+    if facet==0 { text("Browse groups",30,y+27,16,black,1) }
+    else {
+      snprintf(&sqlbuf[0],4096,"select label from facets where gid=%d",facet)
+      let group_row=query(&sqlbuf[0])
+      if step(group_row) { jtext(col(group_row,0),30,y+27,15,black,1) }
+      close_cursor(group_row)
+    }
+    text(">",346,y+27,17,black,1)
+    target(49,16,y,358,42)
+    y+=54
+    // Search characters come exclusively from the fixed letter grid and space.
+    snprintf(&sqlbuf[0],4096,"select r.id,substr(title,1,32),section from atlas.records r join titles t on t.id=r.id cross join (select replace(lower('%s'),' ','') needle) where (%d=0 or section=(select distinct section from atlas.records order by section limit 1 offset %d)) and (%d=0 or r.id in (select id from grouped where gid=%d)) and instr(t.folded,needle)>0 order by case when t.folded=needle then 0 when instr(t.folded,needle)=1 then 1 else 2 end,title,r.id limit 21 offset %d",&word[0],filter,filter-1,facet,facet,offset)
+  } else {
+    heading("Quest route",y)
+    y=note("select class||'   /   Lv. '||lv||'   /   '||(select count(*) from route where state=2)||' complete' from me",y+46)
+    pill(44,"Suggested",16,y,116,pine,white)
+    pill(45,"In progress",137,y,116,pine,white)
+    pill(46,"Completed",258,y,116,pine,white)
+    y+=50
+    snprintf(&sqlbuf[0],4096,"select r.id,substr(r.title,1,38),'Lv. '||q.lv||'    /    '||q.region from route q join atlas.records r on r.code=q.code and r.section='Quests' where q.state=%d and (q.state>0 or gate='Suggested') order by score,q.code limit 21 offset %d",route_mode,offset)
+  }
+  let c=query(&sqlbuf[0])
+  var count:i32=0
+  while step(c) {
+    count+=1
+    if count<=20 {
+      if y+66>0 && y<height {
+        rect(16,y,358,64,12,white)
+        var x:i32=28
+        if page!=2 {
+          let pic=thumbnail(num(c,0))
+          if pic!=null {
+            crop(24,y+7,50,50,9)
+            image(pic,24,y+7,50,50,num(c,0)>15)
+            restore_canvas()
+            x=86
+          }
+        }
+        crop(x,y,362-x,64,0)
+        jtext(col(c,1),x,y+26,14,black,1)
+        jtext(col(c,2),x,y+48,12,muted,0)
+        restore_canvas()
+        target(1000+num(c,0),16,y,358,64)
+      }
+      y+=71
+    }
+  }
+  close_cursor(c)
+  if count==0 {
+    var hint:*u8="No matches. Try a shorter name."
+    if page==8 { hint="Tap Save on a guide, item or quest to keep it here for this character." }
+    if page==9 { hint="The last 20 entries you open will appear here." }
+    if page==2 { hint="No quests in this view. Check your class and level in Planner." }
+    y+=paragraph(string_utf(hint),22,y+12,340,16,muted)+32
+    if page==1 { pill(42,"Reset search & filters",16,y,210,amber,black) y+=50 }
+    if page==8 || page==9 { pill(1,"Search the atlas",16,y,180,amber,black) y+=50 }
+  }
+  if offset>0 { pill(47,"<  Previous",16,y,134,pine,white) }
+  if count>20 { pill(48,"Next  >",240,y,134,pine,white) }
+  extent=y+126+scroll_y
+}
+// Keep a small ring of visible thumbnails across redraws. No image blobs in list queries.
+var thumb_keys:[i32;24]=[0;24]
+var thumbs:[*u8;24]=[null;24]
+var next_thumb:i32=0
+fn release_thumbs() {
+  var i:i32=0
+  while i<24 {
+    release(thumbs[i]) thumbs[i]=null thumb_keys[i]=0
+    i+=1
+  }
+}
+fn thumbnail(id:i32) -> *u8 {
+  if id>=1 && id<=15 { return photos[id] }
+  var i:i32=0
+  while i<24 {
+    if thumb_keys[i]==id { return thumbs[i] }
+    i+=1
+  }
+  snprintf(&sqlbuf[0],4096,"select art from atlas.records where id=%d",id)
+  let cursor=query(&sqlbuf[0])
+  i=next_thumb
+  release(thumbs[i])
+  thumbs[i]=null thumb_keys[i]=id
+  if step(cursor) {
+    let im=read_image(cursor,0)
+    if im!=null { thumbs[i]=keep(im) drop(im) }
+  }
+  close_cursor(cursor)
+  next_thumb=(i+1)%24
+  return thumbs[i]
+}
+var route_mode:i32=0
+var rec_code:i32=0
+fn detail() {
+  var y=14-scroll_y
+  snprintf(&sqlbuf[0],4096,"select title,body,length(art),section,code,section='Items' and code in (select code from atlas.gear) from atlas.records where id=%d",selected)
+  let c=query(&sqlbuf[0])
+  if step(c) {
+    rec_code=num(c,4)
+    pill(9,"<  Back",16,y,84,pine,white)
+    jtext(col(c,3),110,y+24,13,pine,1)
+    if saved_now { pill(72,"Saved",284,y,90,amber,black) }
+    else { pill(72,"Save",284,y,90,pine,white) }
+    target(72,280,y-6,98,48)
+    y+=50
+    if num(c,2)>0 {
+      var h:i32=188
+      if selected>15 { h=108 }
+      if y+h>0 {
+        let im=thumbnail(selected)
+        crop(16,y,358,h,16)
+        rect(16,y,358,h,0,white)
+        if selected<=15 { image(im,16,y,358,h,false) }
+        else { image(im,28,y+10,334,h-20,true) }
+        restore_canvas()
+      }
+      y+=h+12
+    }
+    y+=paragraph(decorate(col(c,0)),20,y,350,24,pine)+12
+    if previous==11 { pill(77,"Back to tools",16,y,160,pine,white) }
+    else { pill(77,"Links & tools",16,y,160,pine,white) }
+    y+=46
+    if selected<=15 {
+      pill(51,"Use class in planner",16,y,186,amber,black)
+      y+=50
+    } else if num(c,5)==1 {
+      pill(52,"Set as worn",16,y,165,pine,white)
+      pill(53,"Set as target",192,y,182,amber,black)
+      y+=50
+    } else {
+      let section=col(c,3)
+      let s=utf(section)
+      if strcmp(s,"Quests")==0 {
+        snprintf(&sqlbuf[0],4096,"select gate||'   /   '||case state when 2 then 'Complete' when 1 then 'In progress' else 'Open' end from route where code=%d",rec_code)
+        y=note(&sqlbuf[0],y)
+        pill(54,"Reset",16,y,92,white,pine)
+        pill(55,"Start",116,y,105,pine,white)
+        pill(56,"Complete",229,y,145,amber,black)
+        y+=48
+      }
+      unutf(section,s)
+    }
+    y+=paragraph(guide_body(c),20,y,350,16+reading_size*3,black)
+  }
+  close_cursor(c)
+  extent=y+102+scroll_y
+}
+fn column(i:i32) -> *u8 {
+  if i==0 { return "lv" }
+  if i==1 { return "goal" }
+  if i==2 { return "str" }
+  if i==3 { return "dex" }
+  if i==4 { return "intel" }
+  if i==5 { return "luk" }
+  if i==6 { return "ap" }
+  if i==7 { return "sp" }
+  if i==8 { return "remaining" }
+  if i==9 { return "questxp" }
+  if i==10 { return "gain" }
+  if i==11 { return "mins" }
+  if i==12 { return "perkill" }
+  return "cost"
+}
+fn field_label(i:i32) -> *u8 {
+  if i==0 { return "Level" }
+  if i==1 { return "Goal level" }
+  if i==4 { return "INT" }
+  if i==8 { return "EXP to go" }
+  if i==9 { return "Quest EXP" }
+  if i==10 { return "EXP gained" }
+  if i==11 { return "Minutes" }
+  if i==12 { return "EXP / kill" }
+  if i==13 { return "Meso cost" }
+  if i==2 { return "STR" }
+  if i==3 { return "DEX" }
+  if i==5 { return "LUK" }
+  if i==6 { return "Free AP" }
+  return "Free SP"
+}
+fn fields_at(y:i32,start:i32,end:i32) -> i32 {
+  let c=query("select lv,goal,str,dex,intel,luk,ap,sp,remaining,questxp,gain,cast(mins as int),perkill,cost from me")
+  if step(c) {
+    var i=start
+    while i<end {
+      let x=16+(i%2)*183
+      let t=y+(i-start)/2*62
+      rect(x,t,175,56,10,white)
+      text(field_label(i),x+12,t+19,12,muted,1)
+      jtext(col(c,i),x+12,t+44,19,pine,1)
+      target(200+i,x,t,175,56)
+      i+=1
+    }
+  }
+  close_cursor(c)
+  return y+(end-start)/2*62+10
+}
+fn planner() {
+  var y=12-scroll_y
+  heading("My adventurer",y)
+  y=note("select 'Profile '||id||'   /   '||class||'   /   '||(select title from builds b where b.job=m.job and b.slot=m.build) from me m",y+47)
+  pill(60,"Next profile",16,y,116,pine,white)
+  pill(61,"+ New",138,y,78,white,pine)
+  pill(62,"Switch build",222,y,152,amber,black)
+  y+=56
+  text("Pick a class from Home. Tap a value to edit.",18,y,14,muted,0)
+  y=fields_at(y+14,0,8)
+  text("Ability points & gear",18,y+24,21,black,2)
+  y+=40
+  pill(63,"Change main stat",16,y,165,pine,white)
+  pill(64,"Find equipment",192,y,182,white,pine)
+  y+=49
+  y=note("with pair as (select m.*,coalesce(a.title,'Choose an item') as old,coalesce(b.title,'Choose an item') as new from ap_plan m left join atlas.records a on a.section='Items' and a.code=m.worn left join atlas.records b on b.section='Items' and b.code=m.target), diff as (select stat,sum(case when code=target then amount else 0 end)-sum(case when code=worn then amount else 0 end) as delta from atlas.bonuses,pair where code in (worn,target) and stat<>'Attack speed code' group by stat) select 'Current    '||old||'    '||coalesce((select stats from atlas.gear where code=worn),'')||char(10)||'Target      '||new||'    '||coalesce((select stats from atlas.gear where code=target),'')||char(10)||case when worn*target>0 then 'Change    '||coalesce((select group_concat(printf('%s %+d',stat,delta),'   ·   ') from diff),'No comparable bonuses') else 'Select gear under Items to compare base bonuses.' end||char(10)||char(10)||case when not eligible then 'Target is restricted to another class.' else printf('%d AP available through Lv %d. Target needs +%d STR, +%d DEX, +%d INT, +%d LUK.',budget,max(lv,goal),ds,dd,di,dl)||char(10)||case when minlv>max(lv,goal) then printf('Requires Lv %d. ',minlv) else '' end||case when budget<ds+dd+di+dl then printf('%d more AP needed.',ds+dd+di+dl-budget) else printf('After requirements, put the remaining %d into %s.',budget-ds-dd-di-dl,case spare when 2 then 'INT' when 3 then 'LUK' when 1 then 'DEX' else 'STR' end) end end from pair",y)
+  text("Skill points",18,y+24,21,black,2)
+  pill(65,"Next tier",16,y+38,120,white,pine)
+  pill(66,"Suggest ranks",144,y+38,160,amber,black)
+  y=note("select available.name||'   /   '||sp||' SP available' from available join me on code=tier",y+86)
+  y=note("select coalesce(group_concat(name||'   +'||spend||'   (rank '||(base+spend)||')',char(10)),'Set free SP and tap Suggest ranks.') from skill_plan where spend>0",y)
+  let c=query("select code,name,learned||' / '||cap from skill_list order by priority,code")
+  while step(c) {
+    rect(16,y,358,46,10,white)
+    jtext(col(c,1),26,y+29,14,pine,1)
+    jtext(col(c,2),210,y+29,13,black,0)
+    pill(100000000+num(c,0),"-",279,y+5,40,paper,pine)
+    pill(200000000+num(c,0),"+",326,y+5,40,paper,pine)
+    y+=51
+  }
+  close_cursor(c)
+  text("Training calculator",18,y+38,21,black,2)
+  y=fields_at(y+52,8,14)
+  pill(67,"Save timed run",16,y,160,pine,white)
+  y=note("select printf('%d EXP after quest rewards. ',xp)||case when effective>0 then printf('%d kills. ',(xp+effective-1)/effective) else '' end||case when gain>0 and mins>0 then printf('%d EXP/hour   ·   %d minutes left   ·   %d mesos/hour',rate,cast(xp*mins/gain as int)+(xp*mins/gain>cast(xp*mins/gain as int)),expenses) else 'Enter a timed run to see your estimate.' end||char(10)||char(10)||coalesce((select group_concat(printf('%s    %d EXP/hour     %d mesos/hour',coalesce(nullif(title,''),'Training'),rate,cost),char(10)) from (select * from runs where pid=(select id from me) order by id desc limit 12)),'Save a run to start your training history.') from pace",y+50)
+  extent=y+80+scroll_y
+}
+fn keypad() {
+  heading(field_label(field),22)
+  snprintf(&textbuf[0],4096,"%d",entry)
+  text(&textbuf[0],22,105,30,pine,1)
+  var i:i32=0
+  while i<10 {
+    snprintf(&textbuf[0],4096,"%d",(i+1)%10)
+    pill(300+(i+1)%10,&textbuf[0],18+i%3*119,135+i/3*55,110,white,pine)
+    i+=1
+  }
+  pill(310,"Delete",137,300,110,white,pine)
+  pill(311,"Save",256,300,110,amber,black)
+  pill(9,"Cancel",18,355,110,pine,white)
+  extent=485
+}
+fn render() {
+  if page==11 { phone_tools() }
+  if page==0 { home() }
+  if page==1 || page==2 || page==8 || page==9 { listing() }
+  if page==10 {
+    heading("Clear recent entries?",20)
+    text("Your saved guides will stay.",20,93,16,muted,0)
+    pill(9,"Cancel",16,125,165,pine,white)
+    pill(74,"Clear history",190,125,180,amber,black)
+    extent=250
+  }
+  if page==3 { planner() }
+  if page==4 { detail() }
+  if page==5 { keypad() }
+  if page==6 || page==7 { picker() }
+  rect(0,height-66,width,130,0,pine)
+  target(99,0,height-66,width,130)
+  var i:i32=0
+  while i<4 {
+    var title:*u8="Home"
+    if i==1 { title="Search" }
+    if i==2 { title="Quests" }
+    if i==3 { title="Planner" }
+    if i==page { pill(i,title,12+94*i,height-53,84,amber,black) }
+    else { pill(i,title,12+94*i,height-53,84,pine,white) }
+    i+=1
+  }
+}
+fn update(sql:*u8,v:i32) {
+  snprintf(&sqlbuf[0],4096,sql,v,v,v)
+  execute(&sqlbuf[0])
+}
+var saved_now:bool=false
+fn activate(id:i32) {
+  if id==76 { browse_tools(1) return }
+  if id==77 { if previous==11 { page=11 scroll_y=position } else { browse_tools(10000+selected) } return }
+  if id>=1000000 && id<1200000 { picks_dirty=true tool_input(id-1000000) return }
+  if id==9 && page==11 { tool_input(15) return }
+  if id==75 { next_picks() picks_dirty=true return }
+  if page!=0 { picks_dirty=true }
+  if id==70 || id==71 { page=id-62 offset=0 scroll_y=0 return }
+  if id==72 {
+    saved_now=!saved_now
+    save_record(selected,saved_now)
+    if previous==8 { position=0 }
+    return
+  }
+  if id==73 { page=10 scroll_y=0 return }
+  if id==74 { clear_recent() page=9 scroll_y=0 return }
+  if id==99 { return }
+  if id==43 || id==49 {
+    page=6
+    if id==43 { page=7 }
+    scroll_y=0 return
+  }
+  if id>=6000 && id<8000 {
+    if id>=7000 { filter=id-7000 facet=0 }
+    else { facet=id-6000 }
+    offset=0 scroll_y=0 page=1 return
+  }
+  if id<4 {
+    if id!=page { offset=0 }
+    page=id scroll_y=0
+    return
+  }
+  if id==9 {
+    if page==10 { page=9 scroll_y=0 return }
+    if page==4 && previous==8 && offset>0 && offset>=scalar("select count(*) from shelf where kind=0") { offset-=20 }
+    if page==6 || page==7 { page=1 scroll_y=0 return }
+    if page==4 || page==5 { page=previous scroll_y=position }
+    else { page=0 scroll_y=0 }
+    return
+  }
+  if id>=100000000 {
+    var delta:i32=-1
+    if id>=200000000 { delta=1 }
+    snprintf(&sqlbuf[0],4096,"insert or replace into rank select m.id,s.code,min(s.cap,max(0,s.learned+%d)),s.goal,s.priority from skill_list s cross join me m where s.code=%d",delta,id%100000000)
+    execute(&sqlbuf[0])
+    return
+  }
+  if id>=1000 {
+    previous=page position=scroll_y selected=id-1000
+    remember_record(selected)
+    snprintf(&sqlbuf[0],4096,"select count(*) from shelf where kind=0 and rid=%d",selected)
+    saved_now=scalar(&sqlbuf[0])>0
+    page=4 scroll_y=0 return
+  }
+  if id>=300 {
+    if id==311 {
+      if (field<=1 || field==11) && entry<1 { entry=1 }
+      if field<=1 && entry>200 { entry=200 }
+      snprintf(&sqlbuf[0],4096,"update profiles set %s=%d where id=(select pid from active)",column(field),entry)
+      execute(&sqlbuf[0])
+      page=3 scroll_y=position
+    } else if id==310 { entry=entry/10 }
+    else if entry<100000000 { entry=entry*10+id-300 }
+    return
+  }
+  if id>=200 {
+    field=id-200 previous=3 position=scroll_y page=5 scroll_y=0 entry=0
+    return
+  }
+  if id<49 || id>=100 {
+    if id==47 { offset-=20 }
+    else if id==48 { offset+=20 }
+    else {
+      offset=0
+      if id==42 { letters=0 filter=0 facet=0 }
+      if id==41 && letters>0 { letters-=1 }
+      if id==40 && letters<25 { word[letters]=32 letters+=1 }
+      if id>=100 && letters<25 { word[letters]=grid[id-100] letters+=1 }
+      word[letters]=0
+      if id>=44 && id<=46 { route_mode=id-44 }
+    }
+    scroll_y=0 return
+  }
+  if id==51 {
+    update("update profiles set job=%d,tier=%d,build=0,sp=0,spare=case %d/100 when 2 then 2 when 3 then 1 when 4 then 3 else 0 end where id=(select pid from active)",rec_code)
+  }
+  if id==52 { update("update profiles set worn=%d where id=(select pid from active)",rec_code) }
+  if id==53 { update("update profiles set target=%d where id=(select pid from active)",rec_code) }
+  if id>=51 && id<=53 { page=3 scroll_y=0 return }
+  if id>=54 && id<=56 {
+    snprintf(&sqlbuf[0],4096,"insert or replace into progress select id,%d,%d from me",rec_code,id-54)
+    execute(&sqlbuf[0])
+  }
+  if id==60 { execute("update active set pid=coalesce((select min(id) from profiles where id>active.pid),1)") }
+  if id==61 {
+    execute("insert into profiles default values")
+    execute("update active set pid=(select max(id) from profiles)")
+  }
+  if id==62 { execute("update profiles set build=(build+1)%(select count(*) from builds where job=profiles.job) where id=(select pid from active)") }
+  if id==63 { execute("update profiles set spare=(spare+1)%4 where id=(select pid from active)") }
+  if id==64 { page=1 offset=0 letters=0 word[0]=0 filter=9 facet=0 scroll_y=0 }
+  if id==65 {
+    execute("insert or replace into budgets select id,tier,sp from me")
+    execute("update profiles set tier=coalesce((select max(code) from available where code<profiles.tier),job) where id=(select pid from active)")
+    execute("update profiles set sp=coalesce((select points from budgets where pid=profiles.id and job=profiles.tier),0) where id=(select pid from active)")
+  }
+  if id==66 {
+    execute("update rank set goal=0,priority=1000 where pid=(select id from me) and code in (select code from skill_list)")
+    execute("insert or replace into rank(pid,code,learned,goal,priority) select m.id,s.code,s.learned,s.cap,p.position from recommended p join skill_list s using(code) cross join me m")
+  }
+  if id==67 { execute("insert into runs(pid,rate,cost,title) select id,rate,expenses,class from pace where gain>0") }
+}

@@ -1,0 +1,61 @@
+import "../emphasis.vz"
+var styled:*u8=null
+var cached_id:i32=-1
+fn span(obj:*u8,item:*u8,start:i32,end:i32) {
+  var a:[i64;4]=[0;4]
+  a[0]=item as i64 a[1]=start as i64 a[2]=end as i64 a[3]=33
+  call(obj,"setSpan","(Ljava/lang/Object;III)V",&a[0])
+  drop(item)
+}
+// JNI modified UTF-8 encodes each UTF-16 unit with one leading byte.
+fn units(t:*u8,n:i32) -> i32 {
+  var i:i32=0
+  var count:i32=0
+  while i<n {
+    if t[i]<128 || t[i]>=192 { count+=1 }
+    i+=1
+  }
+  return count
+}
+fn decorate(s:*u8) -> *u8 {
+  var a=s as i64
+  let obj=construct("android/text/SpannableString","(Ljava/lang/CharSequence;)V",&a)
+  let t=utf(s)
+  var i:i32=0
+  var pos:i32=0
+  var gap:bool=false
+  while t[i]!=0 {
+    let start=i
+    while t[i]!=0 && t[i]!=10 { i+=1 }
+    let n=i-start
+    let kind=emphasis(&t[start],n,start==0,gap)
+    gap=n==0
+    if kind>0 {
+      let end=pos+units(&t[start],accent_len)
+      a=1
+      span(obj,construct("android/text/style/StyleSpan","(I)V",&a),pos,end)
+      a=pine as i64
+      if kind==2 { a=-16750254 }
+      if kind==3 { a=-6733556 }
+      if kind==4 { a=-14462860 }
+      if night { a= -12153 if kind==2 { a= -7533904 } if kind==4 { a= -5843201 } }
+      span(obj,construct("android/text/style/ForegroundColorSpan","(I)V",&a),pos,end)
+      if kind==1 {
+        a=bits(1.25 as f32)
+        span(obj,construct("android/text/style/RelativeSizeSpan","(F)V",&a),pos,end)
+      }
+    }
+    pos+=units(&t[start],n)+1
+    if t[i]==10 { i+=1 }
+  }
+  unutf(s,t)
+  return obj
+}
+fn guide_body(c:*u8) -> *u8 {
+  if cached_id!=selected {
+    release(styled)
+    styled=keep(decorate(col(c,1)))
+    cached_id=selected
+  }
+  return styled
+}

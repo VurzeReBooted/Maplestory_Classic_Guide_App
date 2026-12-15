@@ -1,0 +1,159 @@
+import "workbench.vz"
+import "typography.vz"
+import "preview.vz"
+import "gallery.vz"
+import "checks.vz"
+import "options.vz"
+import "transfer.vz"
+import "native.vz"
+import "library.vz"
+import "planner.vz"
+
+// SQLite owns the temporary formatting buffers returned by sqlite3_mprintf.
+var db: *u8 = null
+var book: *u8 = null
+var busy: bool = false
+var person: i32 = 1
+var fields: [*u8; 24] = [null; 24]
+fn atlas_error(msg:*u8) {
+  puts(msg)
+  if db != null { puts(sqlite3_errmsg(db)) }
+  exit(2)
+}
+fn execute(sql:*u8) {
+  if sqlite3_exec(db,sql,null,null,null)!=0 { atlas_error("Unable to update the local Atlas database.") }
+}
+fn total(sql:*u8) -> i32 { return number(sql) }
+fn record_write(sql:*u8,id:i32) { write_sql(sqlite3_mprintf(sql,id)) }
+fn write_sql(sql:*u8) {
+  execute(sql)
+  sqlite3_free(sql)
+}
+fn query(sql:*u8) -> *u8 {
+  var st:*u8 = null
+  if sqlite3_prepare_v2(db,sql,-1,&st,null)!=0 { atlas_error("Cannot prepare Atlas query.") }
+  return st
+}
+fn formatted(sql:*u8) -> *u8 {
+  let st=query(sql)
+  sqlite3_free(sql)
+  return st
+}
+fn col(st:*u8,n:i32) -> *u8 {
+  let v=sqlite3_column_text(st,n)
+  if v==null { return "" }
+  return v
+}
+fn number(sql:*u8) -> i32 {
+  let st=query(sql)
+  if sqlite3_step(st)!=100 { atlas_error("Missing record.") }
+  let v=sqlite3_column_int(st,0)
+  sqlite3_finalize(st)
+  return v
+}
+fn open_atlas(test:bool) {
+  var path:*u8 = ":memory:"
+  if !test {
+    let dir=g_build_filename(g_get_user_data_dir(),"maple-field-atlas",null)
+    if g_mkdir_with_parents(dir,448)!=0 { atlas_error("Cannot create profile directory.") }
+    path=g_build_filename(dir,"profiles.sqlite",null)
+  }
+  let existing=!test && g_file_test(path,1)!=0
+  if sqlite3_open_v2(path,&db,70,null)!=0 { atlas_error("Could not open character profiles.") }
+  let file=g_build_filename(app_dir(),"atlas.db",null)
+  let uri=g_filename_to_uri(file,null,null)
+  if uri==null { atlas_error("Invalid database path.") }
+  write_sql(sqlite3_mprintf("ATTACH DATABASE '%q?mode=ro' AS atlas",uri))
+  g_free(uri)
+  g_free(file)
+  if number("select count(*) from atlas.records")!=4854 { atlas_error("Use the matching R35 atlas.db beside this executable.") }
+  let extra=g_build_filename(app_dir(),"data/extra.db",null)
+  let ref=g_filename_to_uri(extra,null,null)
+  if ref==null { atlas_error("Invalid collection database path.") }
+  write_sql(sqlite3_mprintf("ATTACH DATABASE '%q?mode=ro' AS extra",ref))
+  g_free(ref) g_free(extra)
+  let kitfile=g_build_filename(app_dir(),"data/sim.db",null)
+  let kituri=g_filename_to_uri(kitfile,null,null)
+  if kituri==null { atlas_error("Simulator database path unavailable.") }
+  write_sql(sqlite3_mprintf("ATTACH DATABASE '%q?mode=ro' AS sim",kituri))
+  g_free(kituri) g_free(kitfile)
+  execute("pragma busy_timeout=3000; create table if not exists profiles(id integer primary key,name text default 'Adventurer',job int default 0,lv int default 1,str int default 4,dex int default 4,intel int default 4,luk int default 4,ap int default 0,goal int default 10,sp int default 0,worn int default 0,target int default 0,remaining int default 0,gain int default 0,mins int default 10,questxp int default 0,perkill int default 0,cost int default 0,region text default ''); insert into profiles(id) select 1 where not exists(select 1 from profiles); create table if not exists active(id int primary key,pid int); insert or ignore into active values(1,1); create table if not exists progress(pid int,code int,state int,primary key(pid,code)); create table if not exists rank(pid int,code int,learned int,goal int,primary key(pid,code)); create table if not exists runs(id integer primary key,pid int,rate int,cost int); create temp view me as select p.*,j.family,j.name as class from profiles p join atlas.jobs j on p.job=j.code where p.id=(select pid from active where id=1);")
+  migrate(path,existing)
+  person=number("select id from me")
+
+}
+fn signal(w:*u8,event:*u8,cb:*u8,arg:i32) {
+  g_signal_connect_data(w,event,cb,arg as i64 as *u8,null,0)
+}
+fn box(vertical:i32,gap:i32) -> *u8 { return gtk_box_new(vertical,gap) }
+fn pack(parent:*u8,w:*u8,grow:i32) {
+  gtk_box_pack_start(parent,w,grow,1,0)
+}
+fn label(s:*u8) -> *u8 {
+  let w=gtk_label_new(s)
+  gtk_label_set_xalign(w,0.0 as f32)
+  gtk_label_set_max_width_chars(w,54)
+  gtk_label_set_line_wrap(w,1)
+  return w
+}
+fn set_fmt(w:*u8,s:*u8) { gtk_label_set_text(w,s) sqlite3_free(s) }
+fn action(parent:*u8,name:*u8,cb:*u8,arg:i32) -> *u8 {
+  let w=gtk_button_new_with_label(name)
+  signal(w,"clicked",cb,arg)
+  pack(parent,w,0)
+  return w
+}
+fn scroll(child:*u8) -> *u8 {
+  let w=gtk_scrolled_window_new(null,null)
+  gtk_scrolled_window_set_policy(w,1,1)
+  gtk_container_add(w,child)
+  return w
+}
+fn tab(content:*u8,title:*u8) {
+  gtk_notebook_append_page(book,content,gtk_label_new(title))
+}
+fn quit(w:*u8,arg:*u8) { gtk_main_quit() }
+fn desktop(argc:i32,argv:**u8) -> i32 {
+  let check=argc==2 && strcmp(argv[1],"--check")==0
+  let smoke=argc==2 && strcmp(argv[1],"--smoke")==0
+  let preview=argc==2 && strcmp(argv[1],"--preview")==0
+  open_atlas(check || smoke || preview)
+  if check { verify_plans() return 0 }
+  if gtk_init_check(null,null)==0 { puts("Open Maple Field Atlas from your Linux desktop.") return 1 }
+  let win=gtk_window_new(0)
+  gtk_window_set_title(win,"Maple Field Atlas   •   Classic World   /   R35")
+  gtk_window_set_default_size(win,1280,880)
+  signal(win,"destroy",quit as *u8,0)
+  theme()
+  set_readability()
+  book=gtk_notebook_new()
+  load_art()
+  shell(win)
+  busy=true
+  library_ui()
+  planner_ui()
+  gallery_ui()
+  workbench_ui()
+  busy=false
+  gtk_widget_show_all(win)
+  load_person()
+  navigate(null,4 as i64 as *u8)
+  if preview { g_timeout_add(1500,capture as *u8,win) }
+  if smoke { gallery_checks() smoke_test() } else { gtk_main() }
+  sqlite3_close(db)
+  return 0
+}
+
+// GTK theme properties, applied to native widgets in this process only.
+fn theme() {
+  let provider=gtk_css_provider_new()
+  let style="window, notebook > stack, viewport {background:#f7f7f0; color:#193b33; font-family:Sans; font-size:14px;}\nnotebook, scrolledwindow {border:0;}\n.side-pane viewport,.rail {background:#113b34;}\n.rail {background-image:linear-gradient(155deg,#11463b,#102f2b);padding:18px 10px;}\nbutton {transition:none;background:#1c594a;color:#ffffff;border:1px solid transparent;border-radius:9px;padding:8px 13px;font-weight:600;text-shadow:none;box-shadow:none;}\nbutton:hover {background:#2e705f;}\nbutton:disabled {background:#6e8179;}\nbutton:focus {outline:2px solid #cb7536;outline-offset:-3px;}\nbutton.brand,button.rail-item {background:transparent;border:0;}\nbutton.brand {padding:6px 4px 20px;border-bottom:1px solid #356057;border-radius:0;}\n.wordmark {font: bold 16px Georgia, Serif;color:#fff7dc;}\n.small-brand {font-size:9px;font-weight:bold;color:#b5d5c8;}\n.group,.foot {font-size:10px;font-weight:bold;color:#a2c5b9;margin:17px 10px 5px;letter-spacing:1px;}\n.foot {margin-top:26px;color:#8db7a8;}\nbutton.rail-item {padding:9px 11px;font-size:14px;font-weight:normal;color:#e8f1ed;}\nbutton.rail-item:hover {background:#285649;}\nbutton.rail-item.current {background:#ffd18b;color:#16362b;font-weight:bold;}\n.toolbar {padding:15px 26px 14px;}\nbutton.quiet {background:transparent;color:#184236;padding:7px 11px;}\nbutton.quiet:hover {background:#e4efe5;}\n.search-box {background:white;border:1px solid #d4ddd3;border-radius:12px;padding:3px 5px 3px 13px;}\n.search-box entry {background:transparent;color:#203a30;border:0;box-shadow:none;min-height:32px;}\nbutton.find {background:#e9f1e8;color:#275443;padding:5px 14px;}\nbutton.find:hover {background:#d9e9da;}\n.gallery {padding:3px 28px 35px;}\n.hero-copy {padding:8px 32px;}\n.edition {color:#ffda97;font-size:11px;letter-spacing:1.5px;font-weight:bold;}\n.headline {font:bold 46px Georgia,Serif;color:#fffef5;letter-spacing:-1px;text-shadow:0 2px 3px #1b372b;}\n.intro {color:#fffef7;font-size:15px;text-shadow:0 1px 2px #183832;}\nbutton.gold {background:#ffd087;color:#18362c;margin-top:10px;padding:10px 17px;}\nbutton.gold:hover {background:#ffe4af;}\nbutton.shortcut,button.cover,.sheet {background:#fffefa;border:1px solid #dce1d7;border-radius:13px;color:#14382e;box-shadow:0 2px 4px rgba(31,54,36,0.07);}\nbutton.shortcut {padding:11px 14px;}\n.eyebrow {font-size:10px;font-weight:bold;color:#63776d;letter-spacing:1px;}\n.pick-title {font:bold 17px Georgia,Serif;color:#123e32;} .pick-reason {font-size:13px;font-weight:bold;color:#884514;} .summary {font-size:14px;font-weight:bold;}\n.arrow {color:#44836c;font-size:20px;}\n.section-title {font:bold 26px Georgia,Serif;color:#173d34;letter-spacing:-0.6px;margin-top:4px;}\nbutton.cover {padding:0;}\nbutton.cover:hover,button.shortcut:hover {background:#fff7e8;border-color:#cf9049;box-shadow:0 3px 8px rgba(28,61,40,0.15);}\n.cover-copy {padding:11px 12px 13px;}\n.cover-name {font:bold 18px Georgia,Serif;}\n.location {font-size:12px;color:#557064;font-weight:normal;}\n.badge {color:#2a604f;background:#deece1;border-radius:12px;font-size:11px;padding:4px 9px;margin:5px 10px 5px 0;font-weight:bold;}\nbutton.chip {color:#294f40;background:transparent;border:1px solid #ced8cf;padding:5px 12px;border-radius:18px;font-size:13px;}\nbutton.chip:hover {background:#e3eee4;}\nbutton.chip.current {background:#164236;color:white;border-color:#164236;}\n#atlas-title {font:bold 23px Georgia,Serif;color:#124237;padding:6px;}\n#record,.report {background:#fffefa;color:#243f35;font-size:15px;padding:18px;border:1px solid #dde4da;border-radius:13px;}\n#record selection {background:#246757;color:white;}\n#results button {background:#fffef9;color:#18382f;border:1px solid #dce4da;padding:10px;font-weight:normal;}\n#results button:hover,#results button:focus,#results button.current {background:#ffdfad;}\n#results {padding:2px;}\n.sheet {padding:18px;} .sheet viewport {background:#fffefa;}\n.sheet entry,.sheet spinbutton,.sheet combobox button {border-radius:9px;background:white;border:1px solid #cad9cf;color:#173c30;padding:6px;box-shadow:none;}\n.sheet spinbutton button {background:#e6eee6;color:#153e34;padding:2px;}\n.sheet button.remove {background:#f6e9df;color:#8b442a;}\n.sheet .report {background:#eaf3e8;color:#204c3e;}\n.page-title {font:bold 31px Georgia,Serif;color:#173d34;margin-bottom:4px;}\n.hit {font-size:14px;font-weight:bold;color:#123a31;}\n.skill-tile {background:#edf3e8;border:1px solid #d6e1d2;border-radius:10px;padding:10px;}\n#results button.current {border-color:#d8913f;}\n"
+  if gtk_css_provider_load_from_data(provider,style,-1,null)!=0 {
+    gtk_style_context_add_provider_for_screen(gdk_screen_get_default(),provider,601)
+  }
+  g_object_unref(provider)
+}
+
+fn step(c:*u8) -> bool { return sqlite3_step(c)==100 }
+fn num(c:*u8,n:i32) -> i32 { return sqlite3_column_int(c,n) }
+fn close_cursor(c:*u8) { sqlite3_finalize(c) }

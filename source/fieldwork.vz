@@ -1,0 +1,77 @@
+// Keep persistent observations keyed by source IDs. Panel IDs only last for this session.
+fn field_setup() {
+  execute("create table if not exists observations(pid int,item int,mob int,kills int default 0,hits int default 0,primary key(pid,item,mob))")
+  execute("create table if not exists wardrobe(pid int,kind text,code int,primary key(pid,kind,code))")
+  execute("create temp table pairs(n integer primary key,item int,enemy int,goods int,mob int,pct real)")
+  execute("insert into pairs(item,enemy,goods,mob,pct) select f.item,f.enemy,r.code,f.code,l.pct from sources f join stock r on r.id=f.item left join (select item,mob,min(pct) pct from legacy group by item,mob having min(pct)=max(pct)) l on l.item=f.item and l.mob=f.code order by r.code,f.code")
+  execute("create temp table earnings(pid int primary key,gross int,cost int,minutes int,step int)")
+  execute("create temp view income as select * from earnings where pid=(select pid from active)")
+  execute("create temp table plan(minutes int,mode int,step int)")
+  execute("insert into plan values(60,0,100)")
+  execute("create temp view logbook as select p.*,coalesce(o.kills,0) kills,coalesce(o.hits,0) hits,s.title goods_name,b.title enemy_name from pairs p join stock s on s.id=p.item join index_cards b on b.id=p.enemy left join observations o on o.item=p.goods and o.mob=p.mob and o.pid=(select pid from active)")
+  execute("create temp view hunt as select l.*,minutes,k,mode,step,case when mode=1 then hits*100.0/nullif(kills,0) else pct end rate from logbook l cross join speed cross join plan where n=(select id from focus)")
+  // Compute 1-(1-p)^N by repeated squaring, including on SQLite without pow().
+  execute("create temp view chance as with recursive trials(n,base,miss) as (select minutes*k,1.0-rate/100.0,1.0 from hunt where rate between 0 and 100 union all select n/2,base*base,case n%2 when 1 then miss*base else miss end from trials where n>0) select 100*(1-miss) probability from trials where n=0")
+  execute("create temp view targets as select f.enemy,f.item,s.title from sources f join stock s on s.id=f.item where s.want>s.have")
+  execute("create temp table shelves(n integer primary key,kind text,letter text)")
+  execute("insert into shelves(kind,letter) select distinct kind,case when kind='Shop / Equipment' then case when upper(substr(title,1,1)) glob '[A-Z]' then upper(substr(title,1,1)) else '#' end else '' end from extra.catalog order by kind,2")
+  execute("create temp view closet as select c.id,c.kind,c.code,coalesce(nullif(trim(c.title),''),'Unnamed #'||c.code) title,c.detail,w.pid is not null owned,s.n,s.letter from extra.catalog c join shelves s on s.kind=c.kind and (s.letter='' or s.letter=case when upper(substr(c.title,1,1)) glob '[A-Z]' then upper(substr(c.title,1,1)) else '#' end) left join wardrobe w on w.kind=c.kind and w.code=c.code and w.pid=(select pid from active)")
+}
+fn odds_panel() {
+  execute("insert into panel select 10000+enemy,enemy_name,goods_name||' · Open monster and map links',enemy from hunt")
+  execute("insert into panel select 27,case mode when 1 then 'Personal sample' else 'Historical estimate' end,case when rate is null then 'Unknown' else printf('%.4f%%',rate) end||' · Tap to switch evidence',item from hunt")
+  execute("insert into panel select 28,minutes||' min  ·  '||(k*minutes)||' kills','Cycle time · '||k||' kills/min from comparison',0 from hunt")
+  execute("insert into panel select 0,case when rate is null then 'No usable rate' when rate=0 then 'No success observed' else printf('%.3f%% chance of at least one',probability) end,case when rate>0 then printf('Mean %.1f kills · %.1f min at this pace',100.0/rate,100.0/(rate*k)) else 'Log kills or switch evidence' end,0 from hunt left join chance on 1=1")
+  execute("insert into panel select 0,'Independent kills assumed','Fixed odds model · not a verified live rate',0")
+  execute("insert into panel select 29,'Kill step   '||step,'Cycle 1, 10, 100 or 1,000 kills',0 from hunt")
+  execute("insert into panel select 30,'Kills   '||kills||'    +'||step,'Count every kill, including successes',0 from hunt")
+  execute("insert into panel select 31,'Successful kills   '||hits||'    +1','Count once per kill that dropped the item',0 from hunt where hits<kills")
+  execute("insert into panel select 32,'Correct kills   −'||step,'Cannot go below successful kills',0 from hunt where kills>hits")
+  execute("insert into panel select 33,'Correct successes   −1','Keep the kill count',0 from hunt where hits>0")
+  execute("insert into panel select 20000+item,'Review source evidence','See historical context and caveats',item from hunt")
+}
+fn field_action(k:i32) {
+  if k>=34 && k<=39 {
+    record_write("update earnings set gross=case %d when 34 then min(999999999,gross+step) when 35 then max(0,gross-step) else gross end where pid=(select pid from active)",k)
+    record_write("update earnings set cost=case %d when 36 then min(999999999,cost+step) when 37 then max(0,cost-step) else cost end where pid=(select pid from active)",k)
+    if k==38 { execute("update earnings set minutes=case minutes when 5 then 10 when 10 then 15 when 15 then 30 when 30 then 60 when 60 then 120 else 5 end where pid=(select pid from active)") }
+    if k==39 { execute("update earnings set step=case step when 1000000 then 1 else step*10 end where pid=(select pid from active)") }
+  }
+  if k==27 { execute("update plan set mode=1-mode") }
+  if k==28 { execute("update plan set minutes=case minutes when 15 then 30 when 30 then 60 when 60 then 120 when 120 then 240 else 15 end") }
+  if k==29 { execute("update plan set step=case step when 1000 then 1 else step*10 end") }
+  if k>=30 && k<=33 {
+    record_write("insert or replace into observations select (select pid from active),goods,mob,case action when 30 then min(999999999,kills+step) when 32 then max(hits,kills-step) else kills end,case action when 31 then min(kills,hits+1) when 33 then max(0,hits-1) else hits end from hunt cross join (select %d action)",k)
+  }
+}
+fn field_panel() {
+  if tool_screen==44 {
+    execute("insert or ignore into earnings select pid,0,0,30,1000 from active")
+    execute("insert into panel select 0,((gross-cost)*60/minutes)||' net mesos / hour','Session estimate · '||(gross-cost)||' after costs',0 from income")
+    execute("insert into panel select 3204,'Save run · '||coalesce((select title from basecamp),'Unassigned'),'Record and clear totals · '||minutes||' min',0 from income where gross+cost>0")
+    execute("insert into panel select 38,minutes||' minutes','Cycle measured time',0 from income")
+    execute("insert into panel select 39,'Step   '||step,'Tap to cycle from 1 to 1 million',0 from income")
+    execute("insert into panel select 34,'Gross   '||gross||'   +','Mesos and resale value collected',0 from income")
+    execute("insert into panel select 35,'Reduce gross   −'||step,'Correct your earnings',0 from income")
+    execute("insert into panel select 36,'Expenses   '||cost||'   +','Potions, travel and supplies',0 from income")
+    execute("insert into panel select 37,'Reduce costs   −'||step,'Correct your expenses',0 from income")
+  }
+  if tool_screen==40 {
+    execute("insert into panel select 42,'My collection',count(*)||' marked · tap entries to toggle',0 from closet where owned")
+    execute("insert into panel select 170000+n,kind||case when letter='' then '' else '  ·  '||letter end,sum(owned)||' / '||count(*)||' collected',0 from closet group by n order by n")
+  }
+  if tool_screen==42 || (tool_screen>=170000 && tool_screen<180000) {
+    record_write("insert into panel select 180000+id,case owned when 1 then '✓ ' else '' end||title,'#'||code||' · '||detail,0 from closet where case when %d=42 then owned else n=(select id from focus) end order by title,code",tool_screen)
+  }
+  if tool_screen==41 {
+    execute("insert into panel select 4,'Shopping targets',count(*)||' needed · '||sum(not exists(select 1 from targets t where t.item=s.id))||' without reported sources',0 from stock s where want>have group by 'targets'")
+    execute("insert into panel select 4,'Add your first target','Set an item quantity on your shopping list',0 where not exists(select 1 from stock where want>have)")
+    execute("insert into panel select 10000+m.id,m.title,count(distinct t.item)||' targets · '||group_concat(distinct t.title),m.id from targets t join links l on l.dst=t.enemy and l.kind='Monster' join index_cards m on m.id=l.src and m.section='Maps' group by m.id order by count(distinct t.item) desc,m.title,m.code")
+  }
+  if tool_screen==43 {
+    execute("insert into panel select 160000+n,goods_name,enemy_name||' · '||hits||' / '||kills,item from logbook where kills>0 order by goods_name,enemy_name")
+    execute("insert into panel select 8,'Log a hunt','Choose an item, then a reported source',0 where not exists(select 1 from logbook where kills>0)")
+  }
+  if tool_screen>=160000 && tool_screen<170000 { odds_panel() }
+  if tool_screen>=190000 { local_panel() }
+}

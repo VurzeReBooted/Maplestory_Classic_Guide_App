@@ -1,0 +1,36 @@
+// Style only the leading phrase. Offsets are byte lengths in UTF-8.
+var accent_len:i32=0
+fn begins(line:*u8,key:*u8) -> bool {
+  var i:i32=0
+  while key[i]!=0 {
+    if line[i]!=key[i] { return false }
+    i+=1
+  }
+  accent_len=i
+  return true
+}
+fn emphasis(line:*u8,n:i32,first:bool,after_gap:bool) -> i32 {
+  accent_len=n
+  if n==0 { return 0 }
+  if begins(line,"Estimated drop") || begins(line,"Live drop odds") || begins(line,"Requires") || begins(line,"Requirements") || begins(line,"Target is restricted") || begins(line,"Check prerequisite") {
+    return 3
+  }
+  if begins(line,"Rewards") || begins(line,"Stats:") || begins(line,"Base EXP") || begins(line,"HP   ") || begins(line,"Level   ") || begins(line,"Change    ") || begins(line,"After requirements") || begins(line,"Objectives and gates") {
+    if n<=42 { accent_len=n }
+    return 2
+  }
+  if begins(line,"Class skills") || begins(line,"Build choices") || begins(line,"Quest stops") || begins(line,"Stats by level") || begins(line,"Skill prerequisites") || begins(line,"Client record") || begins(line,"Recipes and quest") || begins(line,"Map evidence") || begins(line,"Drops   ") || begins(line,"Item and drop reports") || begins(line,"Enemy / map reference") {
+    accent_len=n
+    return 1
+  }
+  if begins(line,"NPC maps") || begins(line,"Quest Contact") || begins(line,"Region ") || begins(line,"Type:") || begins(line,"Effect ") || begins(line,"Current    ") || begins(line,"Target      ") || begins(line,"Use:") { return 4 }
+  if (first && n<=118) || (after_gap && n<=44 && line[0]!=35 && line[0]<128 && line[n-1]!=46) {
+    accent_len=n
+    return 4
+  }
+  if begins(line,"Lv ") {
+    while accent_len<n && line[accent_len]>=48 && line[accent_len]<=57 { accent_len+=1 }
+    return 4
+  }
+  return 0
+}

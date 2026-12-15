@@ -1,0 +1,175 @@
+import "rules.vz"
+
+var build_choice:*u8=null
+var stat_choice:*u8=null
+var tier_choice:*u8=null
+var mob_choice:*u8=null
+var specials:*u8=null
+var run_name:*u8=null
+var tiers:[i32;3]=[0;3]
+var monsters:[i32;150]=[0;150]
+
+// Upgrade all R21 characters atomically. Preserve the original current-job SP
+// field for old profiles, then store a separate budget for each skill tier.
+fn migrate(path:*u8,existing:bool) {
+  let version=number("pragma user_version")
+  if version>22 { atlas_error("These profiles require a newer version of the guide.") }
+  if version<22 {
+    if existing {
+      write_sql(sqlite3_mprintf("vacuum main into '%q.before-r22-%lld'",path,g_get_real_time()))
+    }
+    execute("begin immediate")
+    execute("alter table profiles add column tier integer default 0; alter table profiles add column build integer default 0; alter table profiles add column spare integer default 0; alter table profiles add column aprate integer default 5")
+    execute("alter table profiles add column special integer default 1; alter table profiles add column mob integer default 2; alter table profiles add column runname text default ''; alter table runs add column title text default ''; alter table rank add column priority integer default 1000")
+    execute("create table budgets(pid integer, job integer, points integer,primary key(pid,job)); insert into budgets select id,job,sp from profiles")
+    execute("update profiles set tier=job,spare=case job/100 when 2 then 2 when 3 then 1 when 4 then 3 else 0 end,build=case when job=0 then 1 else 0 end")
+    execute("pragma user_version=22; commit")
+  }
+  shared_rules()
+}
+fn choose_tier(code:i32) {
+  write_sql(sqlite3_mprintf("update profiles set tier=%d,sp=coalesce((select points from budgets where pid=profiles.id and job=%d),0) where id=%d",code,code,person))
+}
+fn changed_tier(w:*u8,arg:*u8) {
+  if busy { return }
+  let i=gtk_combo_box_get_active(w)
+  if i<0 || i>=3 { return }
+  choose_tier(tiers[i])
+  load_person()
+}
+fn fill_choices() {
+  gtk_combo_box_text_remove_all(build_choice)
+  let builds=query("select title from builds join me using(job) order by slot")
+  while sqlite3_step(builds)==100 { gtk_combo_box_text_append_text(build_choice,col(builds,0)) }
+  sqlite3_finalize(builds)
+  gtk_combo_box_text_remove_all(tier_choice)
+  let jobs_list=query("select code,name from available order by code desc")
+  var i:i32=0
+  let tier=number("select tier from me")
+  while sqlite3_step(jobs_list)==100 {
+    tiers[i]=sqlite3_column_int(jobs_list,0)
+    gtk_combo_box_text_append_text(tier_choice,col(jobs_list,1))
+    if tiers[i]==tier { gtk_combo_box_set_active(tier_choice,i) }
+    i+=1
+  }
+  sqlite3_finalize(jobs_list)
+  let data=query("select build,spare,aprate,special,runname,mob,mins from me")
+  if sqlite3_step(data)!=100 { atlas_error("Missing planner settings.") }
+  gtk_combo_box_set_active(build_choice,sqlite3_column_int(data,0))
+  gtk_combo_box_set_active(stat_choice,sqlite3_column_int(data,1))
+  gtk_spin_button_set_value(fields[14],sqlite3_column_int(data,2) as f64)
+  gtk_combo_box_set_active(specials,sqlite3_column_int(data,3))
+  gtk_entry_set_text(run_name,col(data,4))
+  gtk_spin_button_set_value(fields[10],sqlite3_column_double(data,6))
+  let mob=sqlite3_column_int(data,5)
+  i=0
+  while i<150 && monsters[i]!=mob { i+=1 }
+  if i<150 { gtk_combo_box_set_active(mob_choice,i) }
+  sqlite3_finalize(data)
+}
+fn save_options() {
+  let mob=gtk_combo_box_get_active(mob_choice)
+  if mob<0 || mob>=150 { atlas_error("Select a training monster.") }
+  write_sql(sqlite3_mprintf("update profiles set build=%d,spare=%d,aprate=%d,special=%d,runname=%Q,mob=%d,mins=%.2f where id=%d",gtk_combo_box_get_active(build_choice),gtk_combo_box_get_active(stat_choice),value(14),gtk_combo_box_get_active(specials),gtk_entry_get_text(run_name),monsters[mob],gtk_spin_button_get_value(fields[10]),person))
+  execute("insert or replace into budgets select id,tier,sp from me; commit")
+}
+fn apply_goals(suggest:bool) {
+  execute("begin immediate; update rank set goal=0,priority=1000 where pid=(select id from me) and code in (select code from skill_list)")
+  if suggest {
+    execute("insert or replace into rank(pid,code,learned,goal,priority) select m.id,s.code,s.learned,s.cap,p.position from recommended p join skill_list s using(code) cross join me m")
+  }
+  execute("commit")
+}
+fn change_goals(w:*u8,arg:*u8) {
+  apply_goals(arg!=null)
+  render_skills()
+  sp_report()
+}
+fn prioritize(w:*u8,arg:*u8) {
+  let code=arg as i64 as i32
+  write_sql(sqlite3_mprintf("insert or replace into rank(pid,code,learned,goal,priority) select m.id,s.code,s.learned,s.goal,(select min(priority) from skill_list)-1 from skill_list s cross join me m where s.code=%d",code))
+  render_skills()
+  sp_report()
+}
+fn option_controls(panel:*u8) {
+  let line=row(panel)
+  pack(line,label("Build"),0)
+  build_choice=gtk_combo_box_text_new()
+  pack(line,build_choice,1)
+  signal(build_choice,"changed",save_profile as *u8,0)
+  pack(line,label("Spare AP"),0)
+  stat_choice=gtk_combo_box_text_new()
+  gtk_combo_box_text_append_text(stat_choice,"STR")
+  gtk_combo_box_text_append_text(stat_choice,"DEX")
+  gtk_combo_box_text_append_text(stat_choice,"INT")
+  gtk_combo_box_text_append_text(stat_choice,"LUK")
+  pack(line,stat_choice,0)
+  signal(stat_choice,"changed",save_profile as *u8,0)
+  spin(line,14,"AP per level",0,99)
+  specials=gtk_combo_box_text_new()
+  gtk_combo_box_text_append_text(specials,"Standard quest suggestions")
+  gtk_combo_box_text_append_text(specials,"Include event, citizenship and crafting quests")
+  pack(panel,specials,0)
+  signal(specials,"changed",save_profile as *u8,0)
+}
+fn training_options(panel:*u8) {
+  let line=row(panel)
+  mob_frame=box(1,0)
+  pack(line,mob_frame,0)
+  mob_choice=gtk_combo_box_text_new()
+  let st=query("select m.code,printf('Lv %d   %s   ·   %d EXP',m.lv,r.title,m.xp) from monsters m join atlas.records r on r.section='Bestiary' and r.code=m.code order by m.lv,m.code")
+  var i:i32=0
+  while sqlite3_step(st)==100 {
+    if i>=150 { atlas_error("Unexpected monster count.") }
+    monsters[i]=sqlite3_column_int(st,0)
+    gtk_combo_box_text_append_text(mob_choice,col(st,1))
+    i+=1
+  }
+  sqlite3_finalize(st)
+  pack(line,mob_choice,1)
+  run_name=gtk_entry_new()
+  gtk_entry_set_max_length(run_name,50)
+  gtk_entry_set_placeholder_text(run_name,"Run name or monster name")
+  pack(line,run_name,1)
+  signal(run_name,"changed",save_profile as *u8,0)
+  signal(mob_choice,"changed",save_profile as *u8,0)
+}
+
+fn confirmed(w:*u8,message:*u8) -> bool {
+  let dialog=gtk_message_dialog_new(gtk_widget_get_toplevel(w),3,1,4,"%s",message)
+  let answer=gtk_dialog_run(dialog)
+  gtk_widget_destroy(dialog)
+  return answer == -8
+}
+fn forget_person(w:*u8,arg:*u8) {
+  if !confirmed(w,"Remove this character and its progress? Export a backup first if you want to keep it.") { return }
+  execute("begin immediate")
+  write_sql(sqlite3_mprintf("delete from reading where pid=%d",person))
+  write_sql(sqlite3_mprintf("delete from supply where pid=%d",person))
+  write_sql(sqlite3_mprintf("delete from origin where pid=%d",person))
+  write_sql(sqlite3_mprintf("delete from milestones where pid=%d",person))
+  write_sql(sqlite3_mprintf("delete from explored where pid=%d",person))
+  write_sql(sqlite3_mprintf("delete from outings where pid=%d",person))
+  write_sql(sqlite3_mprintf("delete from market where pid=%d",person))
+  write_sql(sqlite3_mprintf("delete from waypoints where pid=%d",person))
+  write_sql(sqlite3_mprintf("delete from profiles where id=%d",person))
+  execute("delete from progress where pid not in (select id from profiles); delete from rank where pid not in (select id from profiles); delete from runs where pid not in (select id from profiles); delete from budgets where pid not in (select id from profiles)")
+  if number("select count(*) from profiles")==0 { execute("insert into profiles default values") }
+  execute("update active set pid=(select min(id) from profiles); commit")
+  person=number("select id from me")
+  load_person()
+}
+var history:*u8=null
+fn forget_run(w:*u8,arg:*u8) {
+  let n=gtk_combo_box_get_active(history)
+  if n<0 || !confirmed(w,"Forget the selected training run?") { return }
+  write_sql(sqlite3_mprintf("delete from runs where id=(select id from runs where pid=%d order by id desc limit 1 offset %d)",person,n))
+  report()
+}
+fn show_history() {
+  gtk_combo_box_text_remove_all(history)
+  let st=query("select printf('%s   ·   %d EXP/h   ·   %d mesos/h',coalesce(nullif(title,''),'Training'),rate,cost) from runs where pid=(select id from me) order by id desc limit 12")
+  while sqlite3_step(st)==100 { gtk_combo_box_text_append_text(history,col(st,0)) }
+  sqlite3_finalize(st)
+  gtk_combo_box_set_active(history,0)
+}

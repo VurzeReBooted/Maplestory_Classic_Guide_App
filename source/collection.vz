@@ -1,0 +1,22 @@
+// Keep personal lists in the profile store. Record IDs can change between
+// snapshots, so retain the catalog section and code, never the row number.
+fn setup_collection() {
+  execute("create table if not exists reading(seq integer primary key,pid integer not null,kind integer not null,section text not null,code integer not null,unique(pid,kind,section,code))")
+  execute("create temp view shelf as select r.id as rid,b.kind,b.seq from reading b join atlas.records r on r.section=b.section and r.code=b.code where b.pid=(select pid from active where id=1)")
+  execute("create temp table titles as select id,replace(replace(replace(replace(replace(replace(lower(title),' ',''),'-',''),'/',''),char(39),''),'’',''),'.','') as folded from atlas.records")
+  execute("create unique index titles_id on titles(id)")
+}
+fn remember_record(id:i32) {
+  record_write("insert or replace into reading(pid,kind,section,code) select (select pid from active),1,section,code from atlas.records where id=%d",id)
+  execute("delete from reading where kind=1 and pid=(select pid from active) and seq not in (select seq from reading where kind=1 and pid=(select pid from active) order by seq desc limit 20)")
+}
+fn save_record(id:i32,on:bool) {
+  if on {
+    record_write("insert or ignore into reading(pid,kind,section,code) select (select pid from active),0,section,code from atlas.records where id=%d",id)
+  } else {
+    record_write("delete from reading where seq in (select seq from shelf where kind=0 and rid=%d)",id)
+  }
+}
+fn clear_recent() {
+  execute("delete from reading where kind=1 and pid=(select pid from active)")
+}

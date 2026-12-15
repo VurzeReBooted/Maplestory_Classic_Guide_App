@@ -1,0 +1,20 @@
+# R06 job path provenance
+
+Player pages are entirely offline. These source references are for maintainers and are not shipped as clickable links in the player UI.
+
+- Live advancement structure: Nexon Grand Launch notes (46506) and December v3.0 notes (49578). The class tree lists 1 Beginner, 4 first-job families, 10 live second jobs; third-job previews are not playable here.
+- Warrior first-job SP alternatives: NiaMeowDB Warrior Class Guide, December 10, https://meowdb.com/msclassic/guides/warrior-class-guide (accuracy and mobbing sections). Fighter’s sword/axe distinction: https://meowdb.com/msclassic/guides/fighter-class-guide. Community SP example endpoints: https://maplescanner.com/classic/gms/en/build/fighter/ , https://maplescanner.com/classic/gms/en/build/page/ , https://maplescanner.com/classic/gms/en/build/spearman/ . Party-priority notes are strategic alternatives, not universal skill builds.
+- Bowman first-job allocations: https://meowdb.com/msclassic/guides/bowman-class-guide ; Hunter and Crossbowman examples: https://maplescanner.com/classic/gms/en/build/hunter/ and https://maplescanner.com/classic/gms/en/build/crossbowman/ .
+- Beginner challenges: public community leaderboards at https://classicrank.com/perma-beginners and https://classicrank.com/islanders ; not separate jobs.
+- Magician AP and equipment tradeoffs: https://mapleclassic.guide/classes/magician , https://sixpath.wiki/guides/mage-variants and https://metacw.com/price-check/1372005 . Base LUK is an early challenge, not an endorsed endgame route. I/L area-first is a reported playstyle, not a consensus recommendation; see https://www.reddit.com/r/MSClassicWorld/comments/1ychygr/lightning_before_ice/ . F/P order and Cleric support/mobility: https://meowdb.com/msclassic/guides/fp-wizard-class-guide , https://sixpath.wiki/guides/fire-poison and https://meowdb.com/msclassic/guides/cleric-class-guide .
+- Thief: https://henesys.gg/guides/pro/low-dex-max-damage-sin-guide and https://sixpath.wiki/guides/thief-variants ; Bandit reset/no-reset https://msclassic.app/en/guides/classes/thief/bandit and https://ms-classic.com/guides/bandit-guide ; STR dagger https://mesolens.app/guides/classes/bandit-str/ .
+- Where multiple options are given, the choice depends on owned gear, training targets and reset costs. No data was imported from the MSCW Guidebook.
+
+## R20 route methodology
+
+The v3.0 snapshot in [World data](WORLD-DATA.md) provides skill prerequisites and caps, quest gates, contacts, NPC maps, objective types and client placements. The catalog entries provide weapon restrictions and attack figures. For each trial monster the guide selects the first placement with the largest recorded spawn count. This is a reproducible selection rule, not an EXP benchmark. The two choices per range, skill priorities, grouping suggestions and quest itineraries are editorial recommendations. Counts include shared early paths.
+
+- The STR Bandit and Sindit alternatives use the [community STR dagger discussion](https://mesolens.app/guides/classes/bandit-str/) and the pinned weapon records. STR is an equipment requirement in this route. The catalog lists Korean Fan with a LUK gate only. Armor requirements must be checked independently.
+- The Spearman alternatives follow the pinned eight skills for job 130. The earlier Hyper Body recommendation has been removed because no such second-job skill appears in the snapshot.
+- The level 30 chains use IDs 20000–20003, 20100–20103, 20200–20203 and 20300–20303. Quest 1001 has no listed level and follows 1000. Quest 80117 is absent and stays unlisted. A displayed minimum does not waive earlier conditions.
+- Adventure planning covers levels 1–100 as a guide range. No additional advancement, verified level cap, new high-level quest or optimal monster rate is inferred. The 41+ party suggestion follows the December [Hearth and Hollow notes](https://www.nexon.com/maplestory/news/update/49578/updated-12-9-december-update-hearth-and-hollow-patch-notes).

@@ -1,0 +1,432 @@
+// These checks run only against the temporary in-memory profile store.
+fn check_transfer() {
+  if number("select count(*) from builds")!=32 { atlas_error("Missing builds") }
+  if number("select count(*) from picks p left join atlas.skills s on p.code=s.code and p.job=s.job where s.code is null")!=0 { atlas_error("Bad recommendation") }
+  let all_builds=query("select job,slot from builds order by job,slot")
+  while sqlite3_step(all_builds)==100 {
+    let job=sqlite3_column_int(all_builds,0)
+    write_sql(sqlite3_mprintf("update profiles set job=%d,tier=%d,build=%d,sp=9 where id=%d",job,job,sqlite3_column_int(all_builds,1),person))
+    apply_goals(true)
+    if number("select count(*) from skill_plan")==0 || number("select sum(spend) from skill_plan")>9 { atlas_error("Preset budget") }
+  }
+  sqlite3_finalize(all_builds)
+  let sample="{\"version\":1,\"character\":{\"name\":\"Panda's Bandit\",\"level\":30,\"job\":420,\"tier\":400,\"states\":{\"1000\":2},\"budgets\":{\"400\":7,\"420\":4},\"build\":\"Sindit\",\"primary\":\"STR\",\"apRate\":3,\"goal\":32,\"special\":false,\"priority\":{\"400\":[4001003,4000001]},\"targets\":{\"4001003\":10,\"4000001\":20},\"ranks\":{\"4000001\":2},\"gain\":100,\"minutes\":2.5,\"mob\":13,\"runName\":\"Mushrooms\",\"runs\":[{\"name\":\"Subway\",\"rate\":2300,\"cost\":40}]}}"
+  if !restore(sample) { atlas_error("R20 import") }
+  var count:i32=0
+  while count<2 {
+    if number("select count(*) from ap_plan where job=420 and tier=400 and sp=7 and build=2 and spare=0 and budget=6 and special=0")!=1 { atlas_error("Preset import") }
+    if number("select count(*) from pace where rate=2400 and runname='Mushrooms' and mob=13")!=1 { atlas_error("Training import") }
+    if number("select count(*) from runs join me on pid=me.id where title='Subway' and rate=2300")!=1 { atlas_error("Training history") }
+    if number("select count(*) from skill_list where code=4000001 and learned=2 and priority=1")!=1 { atlas_error("Priority import") }
+    choose_tier(420)
+    if number("select sp from me")!=4 { atlas_error("Tier budget") }
+    choose_tier(400)
+    if count==0 {
+      save_record(7,true)
+      remember_record(4)
+      execute("insert or replace into supply select pid,(select code from stock limit 1),4,7 from active")
+      execute("insert into observations select pid,1092002,13,100,2 from active; insert into wardrobe select pid,kind,code from active,extra.catalog limit 1")
+      start_tools(70)
+      tools_action(91)
+      let st=backup_query()
+      if sqlite3_step(st)!=100 { atlas_error("Export") }
+      let copy=sqlite3_mprintf("%s",col(st,0))
+      sqlite3_finalize(st)
+      if !restore(copy) { atlas_error("Reimport") }
+      if number("select count(*) from closet where owned")!=1 || number("select count(*) from logbook where kills=100 and hits=2")!=1 { atlas_error("Field backup") }
+      if number("select count(*) from draft where i=1")!=1 { atlas_error("Lab JSON") }
+      if number("select count(*) from stock where have=4 and want=7")==0 { atlas_error("Supply backup") }
+      if number("select count(*) from shelf where kind=0 and rid=7")!=1 || number("select count(*) from shelf where kind=1")!=0 { atlas_error("Saved backup") }
+      sqlite3_free(copy)
+    }
+    count+=1
+  }
+  puts("PASS: 32 build presets, tier budgets, custom order, fractional runs and backup round trip")
+}
+fn check_widgets() {
+  gtk_combo_box_set_active(build_choice,2)
+  gtk_combo_box_set_active(stat_choice,1)
+  gtk_spin_button_set_value(fields[14],3.0)
+  gtk_spin_button_set_value(fields[7],4.0)
+  gtk_combo_box_set_active(tier_choice,1)
+  gtk_spin_button_set_value(fields[7],9.0)
+  change_goals(null,1 as i64 as *u8)
+  if number("select code from skill_list order by priority limit 1")!=4001003 { atlas_error("Sindit preset") }
+  prioritize(null,4000001 as i64 as *u8)
+  gtk_combo_box_set_active(tier_choice,0)
+  if value(7)!=4 { atlas_error("Tier restore") }
+  gtk_entry_set_text(run_name,"Panda route")
+  gtk_spin_button_set_value(fields[9],1250.0)
+  gtk_spin_button_set_value(fields[10],2.5)
+  log_run(null,null)
+  export_profile(null,null)
+  if number("select count(*) from runs where title='Panda route' and rate=30000")!=1 { atlas_error("Run save") }
+  if number("select count(*) from me where build=2 and spare=1 and aprate=3")!=1 { atlas_error("Widget save") }
+  puts("PASS: native preset, tier, priority, AP and training widgets")
+}
+fn check_shelf() {
+  save_record(7,true)
+  save_record(7,true)
+  var n:i32=1
+  while n<=23 { remember_record(n) n+=1 }
+  remember_record(7)
+  if number("select count(*) from shelf where kind=0")!=1 { atlas_error("Duplicate save") }
+  if number("select count(*) from shelf where kind=1")!=20 { atlas_error("History length") }
+  if number("select rid from shelf where kind=1 order by seq desc limit 1")!=7 { atlas_error("History order") }
+  clear_recent()
+  if number("select count(*) from shelf")!=1 { atlas_error("History cleanup") }
+  save_record(7,false)
+  if number("select count(*) from shelf")!=0 { atlas_error("Remove save") }
+  save_record(7,true)
+  remember_record(3)
+  puts("PASS: repeated saves, recent ordering, history limit and removal")
+}
+
+fn check_dashboard() {
+  execute("savepoint check_home")
+  if number("select count(distinct id) from hunting")!=241 { atlas_error("Incomplete hunting ranges") }
+  if number("select count(*) from dashboard where id>0")!=3 { atlas_error("Starter dashboard") }
+  let first=number("select id from dashboard where slot=2")
+  next_picks()
+  if number("select id from dashboard where slot=2")==first { atlas_error("Other picks did not rotate") }
+  execute("delete from rotation; update profiles set job=220,lv=17,intel=40,luk=10,worn=1372000")
+  if number("select count(*) from dashboard d join terrain t on d.id=t.id where slot=0 and high<=20 and island=0")!=1 { atlas_error("Training range") }
+  if number("select count(*) from dashboard d join armory a on a.id=d.id where d.slot=1 and a.stat='Magic attack' and amount>27")!=1 { atlas_error("Magic upgrade") }
+  execute("update profiles set target=1372002,intel=37,luk=8")
+  if number("select count(*) from dashboard d join atlas.records r on r.id=d.id where slot=1 and code=1372002 and extra='Short by 5 AP'")!=1 { atlas_error("Target deficits") }
+  execute("update profiles set target=0,worn=0,job=420,lv=30,str=30,dex=50,luk=70,build=0")
+  if number("select count(*) from dashboard d join armory a on a.id=d.id where d.slot=1 and a.slot=133 and a.dex=0 and a.str>0")!=1 { atlas_error("STR thief picks") }
+  execute("update profiles set build=1")
+  if number("select count(*) from dashboard d join armory a on a.id=d.id where d.slot=1 and a.slot=133 and a.str=0 and a.dex>0")!=1 { atlas_error("DEX thief picks") }
+  execute("insert into progress select 1,r.code,1 from (select * from journal_picks limit 1 offset 1) p join atlas.records r using(id)")
+  if number("select count(*) from dashboard d join atlas.records r using(id) join progress p using(code) where d.slot=2 and p.state=1")!=1 { atlas_error("Resume active quest") }
+  execute("update progress set state=2")
+  if number("select count(*) from dashboard d join atlas.records r using(id) join progress p using(code) where d.slot=2")!=0 { atlas_error("Completed quest returned") }
+  execute("update profiles set lv=200")
+  if number("select id from dashboard where slot=0")!=0 { atlas_error("Unmatched training fallback") }
+  execute("rollback to check_home; release check_home")
+  puts("PASS: dashboard training, gear, builds, quests, alternatives and fallbacks")
+}
+
+fn check_tools() {
+  check_lab()
+  check_journey()
+  var seen:i32=0
+  var npoints:i32=0
+  let rows=query("select id from regions order by id")
+  while step(rows) {
+    let rid=num(rows,0)
+    start_tools(190000+rid)
+    seen+=1
+    npoints+=pin_count
+    let count=pin_count
+    var split:i32=0
+    var k:i32=52
+    while k<=54 {
+      tools_action(k)
+      split+=pin_count
+      if pin_count>0 {
+        tools_action(56)
+        tools_action(55)
+        position_scene(362,222,0,0)
+        if spot_x[chosen]<0 || spot_x[chosen]>=362 || spot_y[chosen]<0 || spot_y[chosen]>=222 { atlas_error("Off screen") }
+      }
+      k+=1
+    }
+    if count!=split { atlas_error("Missing point") }
+  }
+  close_cursor(rows)
+  if seen!=396 || npoints!=10520 { atlas_error("Incomplete sweep") }
+  puts("PASS full sweep of 396 maps, 10520 positions and three layer totals")
+  if number("select count(*) from links where kind='Exit'")!=631 { atlas_error("Exit index") }
+  if number("select count(distinct recipe) from materials")!=380 { atlas_error("Recipe count") }
+  let town=number("select id from index_cards where section='Maps' and code=10001000")
+  let last=number("select id from index_cards where section='Maps' and code=10002000")
+  start_route(town)
+  if number("select count(*) from paths where steps>0")<20 { atlas_error("Empty map traversal") }
+  start_tools(10000+last)
+  if number("select count(*) from panel where note like 'Shortest path%'")<2 { atlas_error("Town route") }
+  if number("select count(*) from paths p where steps>0 and not exists(select 1 from links where src=p.via and dst=p.place and kind='Exit')")!=0 { atlas_error("Non-exit in path") }
+  tools_action(65)
+  tools_action(65)
+  start_tools(10000+town)
+  tools_action(65)
+  start_tools(64)
+  if number("select count(*) from trip")!=2 || number("select id from next_stop")!=last || number("select count(*) from panel where k>=190000")==0 { atlas_error("Itinerary") }
+  tools_action(67)
+  if number("select id from next_stop")!=town || number("select place from origin")!=last { atlas_error("Second leg") }
+  start_tools(10000+town) tools_action(66)
+  if number("select count(*) from trip")!=0 { atlas_error("Remove stop") }
+  start_tools(68)
+  if number("select count(*) from panel where art>0")==0 { atlas_error("Training map ranking") }
+  start_tools(60)
+  if number("select count(*) from panel")!=25 { atlas_error("Maple Island coverage") }
+  start_tools(190000+number("select id from regions where code=10001010"))
+  tools_action(54)
+  if pin_count<2 || pin_kind[0]!=3 { atlas_error("Monster layer") }
+  tools_action(57) tools_action(55)
+  position_scene(362,222,156,120)
+  if chosen!=1 || magnify!=2 || closest_pin(spot_x[1],spot_y[1],12)<0 { atlas_error("Marker focus") }
+  tools_action(53)
+  if pin_count!=4 || pin_kind[0]!=2 { atlas_error("Portal layer") }
+  tools_action(52)
+  start_tools(190000+town)
+  tools_action(52)
+  if pin_count!=12 || pin_kind[0]!=1 { atlas_error("Henesys NPC layer") }
+  if number("select count(*) from extra.points where kind='Monster'")!=8678 { atlas_error("Spawn records") }
+  puts("PASS: world regions, multi-stop travel, training density, local filters and zoom")
+  var i:i32=1
+  while i<=13 { start_tools(i) i+=1 }
+  let pan=number("select id from index_cards where section='Items' and code=1092002")
+  start_tools(90000+pan)
+  if number("select count(*) from panel where title='Green Mushroom'")!=1 { atlas_error("Drop match") }
+  tools_action(21)
+  if number("select k from speed")!=35 { atlas_error("Pace") }
+  tools_action(22)
+  if number("select count(*) from pairs")!=602 { atlas_error("Source pairing") }
+  if number("select count(*) from pairs where mob=49 and item=3119 and pct is null")!=1 { atlas_error("Conflicting odds") }
+  let pair=number("select n from pairs where goods=1092002 and mob=13")
+  start_tools(160000+pair)
+  if number("select count(*) from hunt where abs(rate-0.005)<0.000001")!=1 || number("select count(*) from chance where probability between 8.60 and 8.62")!=1 { atlas_error("Historical model") }
+  tools_action(27)
+  if number("select count(*) from chance")!=0 { atlas_error("Missing rate") }
+  tools_action(30) tools_action(31)
+  if number("select count(*) from hunt where rate=1 and kills=100")!=1 { atlas_error("Personal model") }
+  tools_action(32)
+  if number("select kills from hunt")!=1 { atlas_error("Kill floor") }
+  tools_action(33) tools_action(30) tools_action(31)
+  tools_action(28) tools_action(29)
+  start_tools(44)
+  tools_action(34) tools_action(34) tools_action(36)
+  if number("select (gross-cost)*60/minutes from income")!=2000 { atlas_error("Mesos per hour") }
+  start_tools(43)
+  if number("select count(*) from panel where k>160000")!=1 { atlas_error("Hunt log") }
+  start_tools(40)
+  if number("select count(*) from closet")!=3512 { atlas_error("Style catalog") }
+  tools_action(170001)
+  let style_id=number("select k from panel limit 1")
+  tools_action(style_id) tools_action(style_id) tools_action(style_id)
+  start_tools(42)
+  if number("select count(*) from closet where owned")!=1 { atlas_error("Style toggle") }
+  start_tools(190000+town)
+  if number("select count(*) from panel")<2 { atlas_error("Locations") }
+  if number("select count(*) from links l join index_cards r on l.dst=r.id where kind='Map' and r.code=10001020")!=1 { atlas_error("Hill map") }
+  start_tools(10000+pan)
+  tools_action(60000+pan)
+  start_tools(41)
+  if number("select count(*) from panel where art>0")<2 { atlas_error("Target comparison") }
+  start_tools(10000+pan)
+  tools_action(70000+pan)
+  tools_action(40000+pan)
+  tools_action(60000+pan)
+  if number("select count(*) from stock where code=1092002 and have=1 and want=1")!=1 { atlas_error("Stock") }
+  let recipe=number("select id from index_cards where section='Crafting' and code=1")
+  tools_action(80000+recipe)
+  tools_action(80000+recipe)
+  if number("select want from stock where code=4010000")!=10 { atlas_error("Recipe quantities") }
+  start_tools(140100)
+  if number("select count(*) from panel where note like '%Needs%'")==0 { atlas_error("Skill branches") }
+  let skill=number("select id from skill_status where code=1000000")
+  start_tools(10000+skill)
+  tools_action(100000+skill)
+  tools_action(110000+skill)
+  if number("select learned from skill_status where code=1000000")!=1 { atlas_error("Rank recording") }
+  save_record(7,true)
+  execute("insert into progress values(1,1000,2)")
+  execute("insert into runs(pid,rate,cost,title) values(1,600,40,'Test')")
+  if import_packet("MFA1/1,2,3,4,5,6/") { atlas_error("Incomplete transfer") }
+  start_tools(70)
+  tools_action(102) tools_action(4000+number("select id from equipment where code=1002000")) tools_action(113)
+  tools_action(76) tools_action(401) tools_action(115)
+  tools_action(80) tools_action(91) tools_action(83)
+  let packet=query("select data from packet")
+  if sqlite3_step(packet)!=100 { atlas_error("Packet") }
+  let raw=sqlite3_mprintf("%s",col(packet,0))
+  sqlite3_finalize(packet)
+  if !import_packet(raw) { atlas_error("Portable import") }
+  sqlite3_free(raw)
+  if number("select count(*) from draft where i=1 and element='Fire' and side='B'")!=1 || number("select count(*) from worn_set where used=1")!=1 { atlas_error("Lab clipboard") }
+  if number("select pid from active")!=2 || number("select count(*) from shelf where kind=0 and rid=7")!=1 || number("select want from stock where code=4010000")!=10 || number("select learned from skill_status where code=1000000")!=1 || number("select state from route where code=1000")!=2 || number("select rate from runs where pid=2")!=600 { atlas_error("Profile copy") }
+  if number("select count(*) from closet where owned")!=1 || number("select count(*) from logbook where kills=101 and hits=1")!=1 { atlas_error("Field transfer") }
+  puts("PASS: Pan Lid odds, hunt corrections, map joins, target maps, wardrobe and transfer")
+  execute("delete from attempts;delete from outfit;delete from plans;delete from tuning;delete from strategy;delete from quotes;delete from sequences;delete from barriers;delete from lab;delete from wardrobe; delete from observations; delete from reading; delete from profiles where id=2; update active set pid=1; delete from rank; delete from runs; delete from supply; delete from progress; delete from origin; delete from paths")
+  puts("PASS: world traversal, farming sources, recipe batches, skill branches and profile transfer")
+}
+fn check_lab() {
+  execute("create temp table original_player as select * from profiles")
+  execute("update profiles set lv=17,job=220,intel=60,luk=15,dex=4,str=4 where id=1")
+  start_tools(70)
+  if number("select count(*) from fitting where eligibility='Outlier'")!=6 { atlas_error("Outlier filter") }
+  if number("select count(*) from equipment")!=1240 || number("select count(*) from rack")!=10 { atlas_error("Equipment coverage") }
+  if number("select count(*) from sim.scrolls")!=218 || number("select count(*) from sim.foes")!=135 { atlas_error("Lab reference coverage") }
+  tools_action(101)
+  tools_action(4000+number("select id from equipment where code=1372000"))
+  tools_action(113)
+  if number("select count(*) from result where side='A' and magic=57 and accuracy=42 and bottom=49 and top=70 and hit=100")!=1 { atlas_error("Wand and Green Mushroom reference") }
+  start_tools(157) start_tools(158) start_tools(159) start_tools(160) start_tools(161) start_tools(162) start_tools(163) start_tools(164)
+  start_tools(70) tools_action(142) tools_action(144)
+  if number("select count(*) from panel")!=19 { atlas_error("Boss variants") }
+  tools_action(200+number("select n from sim.foes where code=700004"))
+  if tool_screen!=142 || number("select count(*) from race_here where hp=7420 and phmax=351 and mamax is null and margin is null and boss")!=1 { atlas_error("Mano attack bounds") }
+  tools_action(147) tools_action(153) tools_action(153) tools_action(153) tools_action(153) tools_action(155)
+  if number("select count(*) from race_here where margin=49 and reserve=100 and tolerance='Survive 1 hit'")!=1 { atlas_error("HP and MP budgets") }
+  start_tools(160)
+  let guard=1000+number("select id from available_wards where code=2001000")
+  tools_action(guard) tools_action(guard)
+  if number("select count(*) from race_here where redirect=80 and diverted=100 and worst=251 and safe_count=1")!=1 { atlas_error("Guard bounded by mana") }
+  let armor=1000+number("select id from available_wards where code=2001001")
+  tools_action(armor) tools_action(armor)
+  if number("select count(*) from race_here where armor=120 and resistance=120 and worst<251")!=1 { atlas_error("Armor ranks") }
+  tools_action(172)
+  start_tools(161)
+  tools_action(700+number("select rowid from sim.remedies where code=2000005"))
+  tools_action(176)
+  if number("select count(*) from dose where price=10 and restored_hp=200 and restored_mp=50 and raw_hp=400 and cooldown=30")!=1 { atlas_error("Potion cap and cost") }
+  tools_action(15) tools_action(173)
+  if number("select recovery from dose")!=50 { atlas_error("Mana efficiency") }
+  tools_action(173)
+  start_tools(142) tools_action(147)
+  tools_action(15) tools_action(143) tools_action(148)
+  if number("select count(*) from winners where gain>0")<1 || number("select count(*) from winners where gain<>buffer")!=0 { atlas_error("Survival swap") }
+  start_tools(157)
+  if number("select count(*) from proposed where fresh")<2 || number("select count(*) from wearing")!=1 { atlas_error("Non-destructive set preview") }
+  if number("select count(*) from bundles a join bundles b using(test) join equipment e on e.code=a.code where (a.slot=5 and b.slot in (3,4)) or (a.slot=1 and e.bulky and b.slot=8)")!=0 { atlas_error("Conflicting sets") }
+  tools_action(164)
+  let expected_margin=number("select margin from champion")
+  tools_action(165)
+  if number("select margin from race_here")!=expected_margin || number("select count(*) from wearing")<2 { atlas_error("Confirmed full set") }
+  execute("delete from outfit;insert into outfit values(1,'A',1,1372000)")
+  start_tools(143)
+  execute("create temp table winning_swap as select id,buffer from winners order by rowid limit 1")
+  tools_action(4000+number("select id from winning_swap")) tools_action(113)
+  start_tools(142)
+  if number("select count(*) from race_here where margin=49+(select buffer from winning_swap)")!=1 { atlas_error("Optimizer prediction") }
+  execute("delete from outfit where slot<>1;drop table winning_swap")
+  start_tools(143) tools_action(148)
+  if number("select count(*) from swaps_ranked")!=number("select count(*) from swaps") { atlas_error("Swap accounting") }
+  start_tools(144) tools_action(200+number("select n from sim.foes where code=700000"))
+  if number("select count(*) from race_here where hp=34440 and mamax=817 and worst=mamax and margin<0")!=1 { atlas_error("Mushmom magic") }
+  start_tools(72) tools_action(200+number("select n from sim.foes where code=13"))
+  start_tools(70)
+  tools_action(120) tools_action(121)
+  if number("select count(*) from moves")!=4 { atlas_error("Ice Lightning attacks") }
+  tools_action(1000+number("select id from moves where code=2001003")) tools_action(126)
+  if number("select count(*) from current_attack where force_value=65 and lines=2 and active_mastery=10 and mp=20 and dps=bottom+top")!=1 { atlas_error("Magic Claw") }
+  start_tools(142) tools_action(145) tools_action(146) tools_action(1000+number("select id from moves where code=2001002")) tools_action(149)
+  if number("select count(*) from race_here where repeats=2 and period=3000 and damage_sum>per_cast and rounds>0 and spent>20 and follow_rank=1")!=1 { atlas_error("Skill rotation") }
+  if number("select count(*) from race where side='B' and follow=0 and pool is null")!=1 { atlas_error("Advisor isolation") }
+  start_tools(158) tools_action(166) tools_action(1000+number("select id from moves where code=2201003"))
+  tools_action(166) tools_action(169) tools_action(15)
+  tools_action(167) tools_action(1000+number("select id from moves where code=2201004"))
+  if number("select count(*) from race_here where casts=6 and period=6000 and spent=(select sum(mp) from cast_order)")!=1 { atlas_error("Extended sequence") }
+  tools_action(167) tools_action(179)
+  if number("select count(*) from cast_order where pos=3 and skill=2201004")!=1 { atlas_error("Reorder rotation") }
+  tools_action(180) tools_action(171)
+  if number("select count(*) from cast_order")!=3 { atlas_error("Remove attack") }
+  start_tools(160) tools_action(guard)
+  start_tools(163)
+  if number("select count(*) from panel where k>=20000")<1 { atlas_error("Progression links") }
+  start_tools(120)
+  tools_action(123) tools_action(140) tools_action(140)
+  if number("select count(*) from current_attack where cycle=2000 and dps=per_cast/2")!=1 { atlas_error("Timing") }
+  tools_action(15) tools_action(122) tools_action(129) tools_action(131) tools_action(134)
+  if number("select count(*) from current_attack where rate=5 and extra=5 and magic>57 and per_cast>bottom+top")!=1 { atlas_error("Combat modifiers") }
+  execute("delete from parcels;insert into parcels select * from lab_rows;delete from tuning;delete from strategy;delete from quotes;delete from sequences;delete from barriers;delete from outfit;delete from plans;delete from lab")
+  load_lab() simulate()
+  if number("select count(*) from current_attack where move=2001003 and stage=20 and ms=2000 and crit=5 and bonus=5 and med=5")!=1 { atlas_error("Combat transfer") }
+  if number("select count(*) from tactics where follow=2001002 and repeats=2 and health=400 and mana=100")!=1 { atlas_error("Strategy transfer") }
+  if number("select count(*) from sequences where skill=2201003 and times=2")!=1 || number("select count(*) from barriers where tier=1")!=1 || number("select count(*) from quotes where price=10")!=1 { atlas_error("Expansion transfer") }
+  execute("delete from barriers;delete from sequences;delete from quotes")
+  puts("PASS: full sets, guard, armor, sequence editing, potion efficiency, progression and transfer")
+  tools_action(136)
+  execute("update profiles set job=210 where id=1")
+  start_tools(120) tools_action(121) tools_action(1000+number("select id from moves where code=2101003")) tools_action(126)
+  if number("select count(*) from current_attack where dot=50 and duration=3 and probability=100 and over_time>0 and dps=per_cast/2")!=1 { atlas_error("Fire Arrow") }
+  tools_action(121) tools_action(1000+number("select id from moves where code=2101004")) tools_action(126)
+  if number("select count(*) from current_attack where dot=40 and probability=75 and duration=5 and over_time=0 and force_value=90 and dps=0")!=1 { atlas_error("Poison immunity and potency") }
+  execute("update profiles set job=110 where id=1")
+  start_tools(120) tools_action(121) tools_action(1000+number("select id from moves where code=1101005")) tools_action(141)
+  if number("select count(*) from current_attack where cycle=2000 and ms=1000 and spell=0")!=1 { atlas_error("Rush cooldown") }
+  start_tools(145) tools_action(146) tools_action(1000+number("select id from moves where code=1001001")) tools_action(123) tools_action(139) tools_action(15)
+  if number("select count(*) from race_here where period=2000 and ms=500 and repeats=2")!=1 { atlas_error("Cooldown wait") }
+  start_tools(120)
+  puts("PASS: boss variants, incoming hits, HP margin, equipment trials, rotation budget and saved strategy")
+  tools_action(121) tools_action(128)
+  execute("update profiles set job=220 where id=1")
+  puts("PASS: ranked attacks, criticals, timing, buffs, transfer, DoT, immunity and cooldown")
+  start_tools(70)
+  tools_action(116)
+  if number("select count(*) from wearing where side='B' and code=1372000")!=1 || number("select count(*) from panel where k=116")!=0 { atlas_error("Copy to empty build") }
+  tools_action(101) tools_action(111) tools_action(15) tools_action(80)
+  start_tools(73)
+  tools_action(83) tools_action(83) tools_action(83) tools_action(83)
+  if number("select count(*) from result where side='A' and response='Immune' and top=0")!=1 { atlas_error("Poison immunity") }
+  tools_action(80) tools_action(91) tools_action(85)
+  if number("select intel from me")!=60 || number("select bi from draft")!=61 { atlas_error("Stat isolation") }
+  start_tools(70)
+  tools_action(102)
+  tools_action(4000+number("select id from equipment where code=1002000"))
+  tools_action(113)
+  tools_action(76)
+  tools_action(404)
+  if number("select count(*) from odds where destroyed>98 and flawless<0.001")!=1 { atlas_error("Chaos risk") }
+  trial_roll(80,49) simulate()
+  if number("select broken from piece")!=1 { atlas_error("Scroll destruction") }
+  trial_roll(0,0)
+  if number("select count(*) from attempts")!=1 { atlas_error("Destroyed gear was usable") }
+  tools_action(114)
+  trial_roll(80,50) simulate()
+  if number("select broken from piece")!=0 || number("select used from piece")!=1 { atlas_error("Scroll failure") }
+  tools_action(114)
+  start_tools(76) tools_action(401) tools_action(115)
+  if number("select val from totals where side='B' and stat='Accuracy'")!=1 { atlas_error("Scroll gain") }
+  if number("select count(*) from wearing")!=1 || number("select count(*) from worn_set")!=2 { atlas_error("Build isolation") }
+  start_tools(71) start_tools(72) tools_action(213)
+  start_tools(75)
+  start_tools(70)
+  tools_action(103) tools_action(4000+number("select min(id) from equipment where slot=3")) tools_action(113)
+  tools_action(4000+number("select min(id) from equipment where slot=5")) tools_action(113)
+  if number("select count(*) from wearing where slot=3")!=0 { atlas_error("Overall conflict") }
+  tools_action(4000+number("select min(id) from equipment where slot=8")) tools_action(113)
+  tools_action(4000+number("select min(id) from equipment where bulky")) tools_action(113)
+  if number("select count(*) from wearing where slot=8")!=0 { atlas_error("Shield conflict") }
+  execute("delete from attempts;delete from outfit;delete from lab;delete from plans;delete from tuning;delete from strategy;delete from quotes;delete from sequences;delete from barriers;delete from profiles;insert into profiles select * from original_player;drop table original_player")
+  puts("PASS: A/B gear, reference damage, accuracy, immunity, scroll risk, failed rolls and slot conflicts")
+}
+fn check_journey() {
+  execute("savepoint journey_test")
+  start_tools(3000)
+  if number("select count(*) from panel")!=6 { atlas_error("Journey entry") }
+  start_tools(3001) start_tools(3002) start_tools(3003) start_tools(3004) start_tools(3005) start_tools(3006) start_tools(3007) start_tools(3008) start_tools(3009) start_tools(3010) start_tools(3011)
+  if number("select count(*) from story")!=267 || number("select count(*) from series_totals")!=75 { atlas_error("Chain index") }
+  start_tools(4100+number("select chain from story where code=1000 limit 1"))
+  tools_action(4200+number("select id from tasks where code=1001"))
+  if number("select count(*) from requirements where required=2 and state=0")!=1 { atlas_error("Prerequisite walk") }
+  tools_action(4200+number("select id from tasks where code=1000"))
+  tools_action(3202) tools_action(3202) tools_action(15)
+  if number("select count(*) from requirements where state=required")!=1 { atlas_error("Quest update") }
+  start_route(number("select id from regions where code=10001000"))
+  start_tools(3001) tools_action(3201)
+  let destination=number("select place from paths where steps=2 limit 1")
+  tools_action(3251+destination)
+  tools_action(3200)
+  if number("select count(*) from footsteps where steps=1")!=1 || number("select count(*) from discoveries where visited")!=1 { atlas_error("Exit navigation") }
+  start_tools(44) tools_action(34) tools_action(34) tools_action(36) tools_action(3204)
+  if number("select sum(net)*60/sum(minutes) from ledger")!=2000 || number("select gross from income")!=0 { atlas_error("Profit ledger") }
+  start_tools(4701)
+  if number("select count(*) from work_order where cash is null and shortfall=5 and fees=100")!=1 { atlas_error("Unknown costs") }
+  tools_action(5100+number("select id from stock where code=4010000")) tools_action(3210) tools_action(15)
+  if number("select cash from work_order")!=600 { atlas_error("Ingredient cost") }
+  tools_action(3206) tools_action(3209)
+  if number("select want from stock where code=4010000")!=10 { atlas_error("Craft batch") }
+  start_tools(9200+number("select gid from sets_done where label='Chairs'"))
+  tools_action(3214)
+  if number("select count(*) from stock s join grouped g using(id) join facets using(gid) where label='Chairs' and want=1")!=66 { atlas_error("Set checklist") }
+  start_tools(3006) tools_action(3215) tools_action(3215) tools_action(3007)
+  if number("select count(*) from history_log")!=2 { atlas_error("Timeline") }
+  execute("delete from parcels;insert into parcels select * from lab_rows;delete from explored;delete from market;delete from milestones;delete from outings;delete from origin;delete from waypoints")
+  restore_journey()
+  if number("select count(*) from history_log")!=2 || number("select count(*) from ledger")!=1 || number("select count(*) from trip")!=1 || number("select count(*) from discoveries where visited")!=1 || number("select count(*) from basecamp")!=1 || number("select price from market where code=4010000")!=100 { atlas_error("Journey transfer") }
+  execute("rollback to journey_test;release journey_test")
+  puts("PASS: navigation, chains, net mesos, recipe pricing, completion, timeline and transfer")
+}

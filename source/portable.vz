@@ -1,0 +1,60 @@
+// Numeric clipboard format shared by the preview clients. Never execute text
+// from the clipboard. Only bounded, parsed integers enter the staging table.
+fn portable_setup() {
+  execute("create temp table parcels(t int,a int,b int,c int,d int,e int)")
+  lab_transport()
+  execute("create temp view outgoing as select 1 t,job a,lv b,goal c,tier d,build e from me union all select 2,str,dex,intel,luk,ap from me union all select 3,sp,worn,target,spare,aprate from me union all select 4,remaining,gain,cast(round(mins*100) as int),questxp,perkill from me union all select 5,cost,special,mob,0,0 from me union all select 6,code,state,0,0,0 from progress where pid=(select id from me) union all select 7,code,learned,goal,priority,0 from rank where pid=(select id from me) union all select 8,job,points,0,0,0 from budgets where pid=(select id from me) union all select 9,code,owned,wanted,0,0 from supply where pid=(select id from me) union all select 10,rid,0,0,0,0 from (select * from shelf where kind=0 order by seq) union all select 11,rate,cost,0,0,0 from (select * from runs where pid=(select id from me) order by id) union all select 12,item,mob,kills,hits,0 from observations where pid=(select id from me) and kills>0 union all select 13,code,case kind when 'Hair' then 1 when 'Faces' then 2 else 3 end,0,0,0 from closet where owned union all select * from lab_rows")
+  execute("create temp view packet as select 'MFA1/'||group_concat(printf('%d,%d,%d,%d,%d,%d',t,a,b,c,d,e),'/')||'/0,'||count(*)||',0,0,0,0/' as data from outgoing")
+}
+fn parse_packet(raw:*u8) -> bool {
+  if raw==null { return false }
+  let prefix:*u8="MFA1/"
+  var i:i32=0
+  while i<5 { if raw[i]!=prefix[i] { return false } i+=1 }
+  execute("delete from parcels")
+  var v:[i32;6]=[0;6]
+  var n:i32=0
+  while n<12000 && i<440000 {
+    var j:i32=0
+    while j<6 {
+      var sign:i32=1
+      if raw[i]==45 { sign= -1 i+=1 }
+      var r:i64=0
+      let start=i
+      while raw[i]>=48 && raw[i]<=57 {
+        r=r*10+(raw[i] as i64)-48
+        if r>2147483647 || i-start>10 { return false }
+        i+=1
+      }
+      if start==i || (j<5 && raw[i]!=44) || (j==5 && raw[i]!=47) { return false }
+      v[j]=(r as i32)*sign
+      if v[j]<0 && !(j==4 && v[0]==7) { return false }
+      i+=1 j+=1
+    }
+    if v[0]==0 { return raw[i]==0 && v[1]==n && n>=5 }
+    if v[0]>31 { return false }
+    stage_row(&v[0])
+    n+=1
+  }
+  return false
+}
+fn import_packet(raw:*u8) -> bool {
+  if !parse_packet(raw) { return false }
+  if total("select count(*) from parcels where t between 1 and 5")!=5 || total("select count(distinct t) from parcels where t between 1 and 5")!=5 { return false }
+  if total("select count(*) from parcels p join builds j on j.job=p.a and j.slot=p.e where p.t=1 and p.b between 1 and 200 and p.c between 1 and 200 and p.d in (0,p.a,p.a/100*100)")!=1 { return false }
+  if total("select count(*) from parcels where (t=2 and max(a,b,c,d,e)>99999) or (t=3 and (a>9999 or d>3 or e>100)) or (t=4 and c=0) or (t=5 and (b>1 or c not in (select code from monsters))) or (t=6 and b>2) or (t=9 and max(b,c)>999999) or (t=12 and (d>c or c>999999999)) or (t=13 and b not between 1 and 3)")!=0 { return false }
+  execute("begin immediate")
+  execute("insert into profiles(job,lv,goal,tier,build,str,dex,intel,luk,ap,sp,worn,target,spare,aprate,remaining,gain,mins,questxp,perkill,cost,special,mob) select x.a,x.b,x.c,x.d,x.e,y.a,y.b,y.c,y.d,y.e,z.a,z.b,z.c,z.d,z.e,q.a,q.b,q.c/100.0,q.d,q.e,r.a,r.b,r.c from parcels x,parcels y,parcels z,parcels q,parcels r where x.t=1 and y.t=2 and z.t=3 and q.t=4 and r.t=5")
+  execute("update active set pid=(select max(id) from profiles) where id=1")
+  execute("insert or ignore into progress select m.id,p.a,p.b from parcels p cross join me m join atlas.quest q on q.code=p.a where p.t=6")
+  execute("insert or ignore into rank select m.id,p.a,min(p.b,s.cap),min(p.c,s.cap),p.d from parcels p cross join me m join atlas.skills s on s.code=p.a where p.t=7")
+  execute("insert or ignore into budgets select m.id,p.a,min(p.b,9999) from parcels p cross join me m join atlas.jobs j on j.code=p.a where p.t=8")
+  execute("insert or ignore into supply select m.id,p.a,p.b,p.c from parcels p cross join me m join index_cards r on r.section='Items' and r.code=p.a where p.t=9")
+  execute("insert or ignore into reading(pid,kind,section,code) select m.id,0,r.section,r.code from parcels p cross join me m join index_cards r on r.id=p.a where p.t=10 order by p.rowid")
+  execute("insert into runs(pid,rate,cost,title) select m.id,p.a,p.b,m.class from parcels p cross join me m where p.t=11 order by p.rowid")
+  execute("insert or ignore into observations select m.id,p.a,p.b,p.c,p.d from parcels p cross join me m join pairs l on l.goods=p.a and l.mob=p.b where p.t=12")
+  execute("insert or ignore into wardrobe select m.id,c.kind,c.code from parcels p cross join me m join extra.catalog c on c.code=p.a and p.b=case c.kind when 'Hair' then 1 when 'Faces' then 2 else 3 end where p.t=13")
+  load_lab()
+  execute("commit")
+  return true
+}

@@ -1,0 +1,141 @@
+// Shared local map state. Map-space coordinates stay intact in the list.
+// The snapshot omits minimap crop offsets, so the overlay is approximate.
+var layer:i32=0
+var magnify:i32=1
+var chosen:i32=0
+var local_id:i32=0
+var pin_count:i32=0
+var pin_x:[i32;128]=[0;128]
+var pin_y:[i32;128]=[0;128]
+var pin_kind:[i32;128]=[0;128]
+var spot_x:[i32;128]=[0;128]
+var spot_y:[i32;128]=[0;128]
+var left_edge:i32=0
+var top_edge:i32=0
+var scene_w:i32=0
+var scene_h:i32=0
+var range_w:i32=0
+var range_h:i32=0
+var min_y:i32=0
+fn atlas_setup() {
+  execute("create temp table pins(seq integer primary key,kind text,x int,y int,title text,record int,label text)")
+  execute("create temp view local_points as select p.*,case p.kind when 'NPC' then 1 when 'Portal' then 2 else 3 end band from extra.points p join here h on h.section='Maps' and h.code=p.map")
+  execute("create temp view regions as select r.*,d.region,d.street,d.town,case d.region when 'Maple Island' then 60 when 'Victoria Island' then 61 when 'Event' then 62 else 63 end area from index_cards r join extra.districts d on d.code=r.code where r.section='Maps'")
+}
+fn local_panel() {
+  let id=tool_screen-190000
+  if local_id!=id { local_id=id layer=0 magnify=1 chosen=0 }
+  execute("delete from pins")
+  record_write("insert into pins(kind,x,y,title,record,label) select p.kind,p.x,p.y,coalesce(r.title,case when p.kind='Portal' then 'Portal '||p.label else p.kind||' #'||p.dest end),coalesce(r.id,0),p.label from local_points p left join index_cards r on r.code=p.dest and r.section=case p.kind when 'NPC' then 'NPCs' when 'Portal' then 'Maps' else 'Bestiary' end where p.band=coalesce(nullif(%d,0),p.band) order by p.band,p.x,p.y,p.dest,p.label",layer)
+  pin_count=0
+  let st=query("select x,y,case kind when 'NPC' then 1 when 'Portal' then 2 else 3 end from pins order by seq")
+  while pin_count<128 && step(st) {
+    pin_x[pin_count]=num(st,0) pin_y[pin_count]=num(st,1) pin_kind[pin_count]=num(st,2)
+    pin_count+=1
+  }
+  close_cursor(st)
+  if chosen>=pin_count { chosen=0 }
+  min_y=total("select min(0,coalesce(min(y),0)) from local_points")
+  range_w=total("select coalesce(max(x),0)+16 from local_points")
+  range_h=total("select coalesce(max(y),0)+16 from local_points")-min_y
+  record_write("insert into panel select case when record=0 then 0 else 10000+record end,title,kind||'  ·  X '||x||'   Y '||y||case when record>0 then '  ·  Open' else '  ·  No linked entry' end,record from pins where seq=%d",chosen+1)
+  execute("insert into panel select 10000+id,title,'Route and field links · #'||code,id from here")
+  execute("insert into panel select 51,'No markers in this layer','Show all points',0 where not exists(select 1 from pins)")
+  execute("insert into panel select 999+seq,title,kind||'  ·  X '||x||'   Y '||y||case when kind='Portal' then '  ·  '||label else '' end,record from pins order by seq")
+}
+fn adjust_map(k:i32) {
+  if k>=51 && k<=54 { layer=k-51 chosen=0 }
+  if k==55 { magnify*=2 if magnify>4 { magnify=1 } }
+  if k==56 && pin_count>0 { chosen=(chosen+pin_count-1)%pin_count }
+  if k==57 && pin_count>0 { chosen=(chosen+1)%pin_count }
+  if k>=1000 && k<1000+pin_count { chosen=k-1000 }
+  tool_offset=0
+}
+fn position_scene(w:i32,h:i32,pw:i32,ph:i32) {
+  var iw=pw var ih=ph
+  var wide=range_w
+  var tall=range_h
+  if iw>0 && ih>0 {
+    if iw*16>wide { wide=iw*16 }
+    if ih*16>tall { tall=ih*16 }
+  } else { iw=wide ih=tall }
+  scene_w=w-24 scene_h=scene_w*ih/iw
+  if scene_h>h-24 { scene_h=h-24 scene_w=scene_h*iw/ih }
+  if scene_w<1 { scene_w=1 }
+  if scene_h<1 { scene_h=1 }
+  scene_w*=magnify scene_h*=magnify
+  left_edge=(w-scene_w)/2 top_edge=(h-scene_h)/2
+  if pin_count>0 {
+    if scene_w>w {
+      left_edge=w/2-pin_x[chosen]*scene_w/wide
+      if left_edge>10 { left_edge=10 }
+      if left_edge<w-scene_w-10 { left_edge=w-scene_w-10 }
+    }
+    if scene_h>h {
+      top_edge=h/2-(pin_y[chosen]-min_y)*scene_h/tall
+      if top_edge>10 { top_edge=10 }
+      if top_edge<h-scene_h-10 { top_edge=h-scene_h-10 }
+    }
+  }
+  var i:i32=0
+  while i<pin_count {
+    spot_x[i]=left_edge+pin_x[i]*scene_w/wide
+    spot_y[i]=top_edge+(pin_y[i]-min_y)*scene_h/tall
+    i+=1
+  }
+}
+fn zoom_text() -> *u8 {
+  if magnify==2 { return "2x" }
+  if magnify==4 { return "4x" }
+  return "1x"
+}
+fn closest_pin(x:i32,y:i32,r:i32) -> i32 {
+  var best:i32= -1
+  var d=r*r+1
+  var i:i32=0
+  while i<pin_count {
+    let dx=x-spot_x[i] let dy=y-spot_y[i]
+    let dist=dx*dx+dy*dy
+    if dist<d { d=dist best=i }
+    i+=1
+  }
+  return best
+}
+// Save map codes, not row numbers. Only the active leg is routed. Never infer
+// a transport link or mark a player as having travelled without their input.
+fn setup_trips() {
+  execute("create table if not exists waypoints(seq integer primary key,pid int,code int,unique(pid,code))")
+  execute("create temp view trip as select w.seq,r.id,r.title,r.code from waypoints w join regions r on r.code=w.code where w.pid=(select pid from active)")
+  execute("create temp view next_stop as select * from trip order by seq limit 1")
+}
+fn trip_links() {
+  execute("insert into panel select 65,'Add to trip','Append this stop to your character’s route',0 where not exists(select 1 from trip where id=(select id from here))")
+  execute("insert into panel select 66,'Remove from trip','Leave other stops unchanged',0 where exists(select 1 from trip where id=(select id from here))")
+  execute("insert into panel select 64,'My trip',count(*)||' stops · view the current leg',0 from trip group by 'route'")
+}
+fn trip_panel() {
+  execute("insert into panel select 2,'Choose a starting point','Select a town or map, then Start here',0 where not exists(select 1 from origin where pid=(select pid from active))")
+  execute("insert into panel select 2,'Add destinations','Open each map and use Add to trip',0 where not exists(select 1 from trip)")
+  execute("insert into panel select 10000+r.id,'From  '||r.title,'Current starting point',r.id from origin o join index_cards r on o.place=r.id where o.pid=(select pid from active)")
+  execute("insert into panel select 10000+t.id,'Next  '||t.title,coalesce(p.steps||' exits · shortest listed path','No listed path from current start'),t.id from next_stop t left join paths p on p.place=t.id")
+  execute("insert into panel select 67,'I arrived','Use this stop as the start of the next leg',0 from next_stop")
+  execute("insert into panel with recursive leg(place,steps,via) as (select * from paths where place=(select id from next_stop) union all select p.* from paths p join leg l on p.place=l.via) select 190000+r.id,'Step '||l.steps||'  ·  '||r.title,'View local map and portal positions',r.id from leg l join regions r on r.id=l.place where steps>0 order by steps")
+  execute("insert into panel select 10000+id,title,'Later stop · open to remove',id from trip where seq>(select seq from next_stop) order by seq")
+}
+fn trip_action(k:i32) {
+  if k==65 { execute("insert or ignore into waypoints(pid,code) select (select pid from active),code from here where section='Maps'") }
+  if k==66 { execute("delete from waypoints where pid=(select pid from active) and code=(select code from here where section='Maps')") }
+  if k==67 {
+    let id=total("select coalesce(max(id),0) from next_stop")
+    if id>0 {
+      start_route(id)
+      execute("delete from waypoints where seq=(select seq from next_stop)")
+    }
+  }
+  tool_offset=0
+}
+fn training_atlas() {
+  execute("insert into panel select 2,'Training near Lv '||lv,'Within 3 levels · positions, not spawn speed',0 from me")
+  execute("insert into panel select 190000+r.id,r.title,sum(abs(b.lv-m.lv)<=3)||' / '||count(*)||' near level · Lv '||min(b.lv)||'–'||max(b.lv),r.id from extra.points p join regions r on r.code=p.map join monsters b on b.code=p.dest cross join me m where p.kind='Monster' and r.area in (60,61) and b.xp>0 group by r.id having sum(abs(b.lv-m.lv)<=3)>0 order by sum(abs(b.lv-m.lv)<=3) desc,max(b.lv),r.title")
+  execute("insert into panel select 10,'No matches near your level','Explore all maps instead',0 where not exists(select 1 from panel where art>0)")
+}

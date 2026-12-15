@@ -1,0 +1,50 @@
+// The source has named exits, not geographic coordinates. Preserve direction
+// and use section + numeric ID for every jump. "Return" is not an exit.
+fn build_connections() {
+  execute("create temp table index_cards as select id,section,code,title from atlas.records")
+  execute("create unique index card_id on index_cards(id)")
+  execute("create unique index card_code on index_cards(section,code)")
+  execute("create temp table links(src int,dst int,kind text,primary key(src,dst,kind)) without rowid")
+  execute("create temp table tokens as with recursive lines(id,section,line,tail) as (select id,section,'',body||char(10) from atlas.records where section in ('Maps','NPCs','Items','Quests','Crafting','Quest chains','Item notes','Bestiary','Drop evidence','World systems','Bosses and quests') union all select id,section,substr(tail,1,instr(tail,char(10))-1),substr(tail,instr(tail,char(10))+1) from lines where tail<>''), refs(id,section,line,before_id,tail) as (select id,section,line,substr(line,1,instr(line,'#')-1),substr(line,instr(line,'#')+1) from lines where instr(line,'#')>0 union all select id,section,line,substr(tail,1,instr(tail,'#')-1),substr(tail,instr(tail,'#')+1) from refs where instr(tail,'#')>0) select id,section,line,before_id,cast(tail as integer) code,tail from refs where tail glob '[0-9]*'")
+  execute("create index tok on tokens(section,code)")
+  execute("insert or ignore into links select t.id,r.id,case when t.line like 'Exits %' then 'Exit' when t.line like 'Return %' then 'Return' when t.line like 'Enemies %' then 'Monster' else 'NPC' end from tokens t join index_cards r on r.code=t.code and r.section=case when t.line like 'Exits %' or t.line like 'Return %' then 'Maps' when t.line like 'Enemies %' then 'Bestiary' when t.line like 'NPCs %' then 'NPCs' end where t.section='Maps' and t.id<>r.id")
+  execute("insert or ignore into links select t.id,r.id,r.section from tokens t join index_cards r on r.code=t.code and r.section=case when t.line like 'Locations %' then 'Maps' when t.line like 'Quests %' then 'Quests' end where t.section='NPCs'")
+  execute("insert or ignore into links select t.id,r.id,r.section from tokens t join index_cards r on r.code=t.code where t.id<>r.id and t.section in ('Quests','Quest chains','Bosses and quests','Item notes','World systems','Drop evidence') and r.section in ('Quests','NPCs','Maps','Bestiary','Items') and lower(substr(trim(before_id),-length(r.title)))=lower(r.title)")
+  execute("insert or ignore into links select t.id,r.id,'Reported source' from tokens t join index_cards r on r.section='Bestiary' and r.code=t.code where t.section='Items' and (lower(substr(trim(before_id),-length(r.title)))=lower(r.title) or lower(substr(tail,length(t.code)+2,length(r.title)))=lower(r.title)) and t.line not like '%quest reward%'")
+  execute("insert or ignore into links select t.id,r.id,'Quest' from tokens t join index_cards r on r.section='Quests' and r.code=t.code where t.section='Items' and lower(substr(trim(before_id),-length(r.title)))=lower(r.title)")
+  execute("insert or ignore into links select t.id,r.id,'Drop report' from tokens t join index_cards r on r.section='Items' and r.code=t.code where t.section='Bestiary' and lower(substr(trim(before_id),-length(r.title)))=lower(r.title)")
+  execute("insert or ignore into links select dst,src,'Reported source' from links where kind='Drop report'")
+  execute("create temp table materials as select t.id recipe,r.id item,cast(substr(t.tail,instr(t.tail,'×')+1) as int) qty from tokens t join index_cards r on r.section='Items' and r.code=t.code where t.section='Crafting' and line like 'Ingredients %' and instr(t.tail,'×')>0")
+  execute("insert or ignore into links select recipe,item,'Ingredient' from materials")
+  execute("insert or ignore into links select t.id,r.id,'Makes' from tokens t join index_cards r on r.section='Items' and r.code=t.code where t.section='Crafting' and t.before_id like '%Item '")
+  execute("insert or ignore into links select r.id,m.id,'Map' from index_cards r join index_cards m on trim(m.title)=trim(r.title) and m.section='Maps' where r.section='Hunting grounds' and exists(select 1 from links x where x.src=m.id and x.kind='Monster')")
+  execute("insert or ignore into links select h.id,m.id,'Monster' from hunting h join index_cards m on m.section='Bestiary' and m.code=h.code")
+  execute("insert or ignore into links select a.id,b.id,'Skill' from atlas.skills s join index_cards a on a.section='Class guides' and a.code=s.job join index_cards b on b.section='Skills' and b.code=s.code")
+  execute("insert or ignore into links select a.id,b.id,'Requires rank '||n.rank from atlas.needs n join index_cards a on a.section='Skills' and a.code=n.code join index_cards b on b.section='Skills' and b.code=n.prereq")
+  execute("insert or ignore into links select a.id,b.id,'Prerequisite' from atlas.gates g join index_cards a on a.section='Quests' and a.code=g.code join index_cards b on b.section='Quests' and b.code=g.prereq")
+  execute("insert or ignore into links select a.id,b.id,'Class' from index_cards a join index_cards b on b.section='Class guides' and b.title=replace(replace(a.title,'Wizard (Fire/Poison)','Fire / Poison'),'Wizard (Ice/Lightning)','Ice / Lightning') where a.section='Class comparisons'")
+  execute("create index reverse_links on links(dst,src)")
+  execute("create temp view connections as select src,dst,kind from links union all select l.dst,l.src,case l.kind when 'Exit' then 'Incoming only' when 'Reported source' then 'Reported drop' when 'Makes' then 'Recipe' when 'Ingredient' then 'Used in' else r.section end from links l join index_cards r on r.id=l.src where l.kind<>'Return' and not exists(select 1 from links b where b.src=l.dst and b.dst=l.src)")
+  execute("create temp table legacy as select distinct id item,code mob,cast(substr(line,instr(line,'Estimated reference: ')+21) as real) pct from tokens where section='Items' and line like '%Estimated reference: %'")
+  execute("drop table tokens")
+  execute("create table if not exists origin(pid integer primary key,place int)")
+  execute("create temp table paths(place integer primary key,steps int,via int)")
+}
+fn start_route(id:i32) {
+  record_write("insert or replace into origin select (select pid from active),id from index_cards where section='Maps' and id=%d",id)
+  plot_route()
+}
+fn plot_route() {
+  execute("delete from paths")
+  execute("insert into paths select place,0,null from origin where pid=(select pid from active)")
+  var stepno:i32=0
+  while stepno<396 {
+    record_write("insert or ignore into paths select l.dst,p.steps+1,min(p.place) from paths p join links l on l.src=p.place and l.kind='Exit' where p.steps=%d group by l.dst",stepno)
+    if total("select changes()")==0 { return }
+    stepno+=1
+  }
+}
+fn locate_hubs() {
+  execute("create temp table hubs(code integer primary key,x int,y int)")
+  execute("insert into hubs values(10,6,23),(1010,130,19),(60,252,23),(10004000,137,65),(10003000,10,111),(10002000,253,108),(10005000,134,121),(10000000,12,162),(10001000,147,177),(10007000,254,202)")
+}

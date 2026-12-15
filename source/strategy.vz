@@ -1,0 +1,130 @@
+// Reuse the combat calculation for both baseline builds, skill choices
+// and eligible gear swaps. Only the selected build gets hypothetical swaps.
+fn strategy_setup() {
+  execute("create table if not exists strategy(pid int,side text,health int default 0,mana int default 0,follow int default 0,repeats int default 1,goal_mode int default 0,increment int default 100,primary key(pid,side))")
+  execute("create temp view tactics as select * from strategy join editing using(pid,side)")
+  execute("create temp table variants(side text,test int,preset int,replacement text,unarmed int,primary key(side,test))")
+  execute("create temp table trial_stats(side text,test int,stat text,val int)")
+  execute("create index trial_key on trial_stats(side,test)")
+  execute("create temp table swaps(id int primary key,slot int,code int,subtype text,bulky int)")
+  execute("create temp table losses(id int,slot int,primary key(id,slot))")
+}
+fn prepare_variants() {
+  execute("insert or ignore into strategy(pid,side) select pid,side from drafts")
+  execute("delete from variants")
+  execute("delete from trial_stats")
+  execute("delete from swaps")
+  execute("delete from losses")
+  execute("insert into variants select side,0,null,null,0 from drafts")
+  execute("insert into trial_stats select side,0,stat,val from totals")
+  if tool_screen>=142 && tool_screen<=164 {
+    execute("insert into variants select d.side,-s.id,s.code,null,0 from drafts d cross join moves s")
+    execute("insert into trial_stats select v.side,v.test,t.stat,t.val from variants v join totals t using(side) where v.test<0")
+  }
+  if tool_screen==142 || tool_screen==143 || tool_screen==157 || tool_screen==164 {
+    execute("insert into swaps select f.id,f.slot,f.code,f.subtype,f.bulky from fitting f where f.eligibility='Ready' and (f.slot<>1 or case (select job from draft) when 0 then f.code/10000=130 when 100 then f.code/10000 in (130,131,132,140,141,142,143,144) when 110 then f.code/10000 in (130,131,140,141) when 120 then f.code/10000 in (130,132,140,142) when 130 then f.code/10000 in (143,144) when 300 then f.code/10000 in (145,146) when 310 then f.code/10000=145 when 320 then f.code/10000=146 when 400 then f.code/10000 in (133,147) when 410 then f.code/10000=147 when 420 then f.code/10000=133 else f.code/10000 in (137,138) end) and not exists(select 1 from wearing w where w.code=f.code and not broken)")
+    execute("delete from swaps where slot=1 and exists(select 1 from tuning u join editing using(pid,side) join moves m on m.code=u.skill where (m.code in (4001003,4101002) and swaps.subtype<>'Claw') or (m.code in (4001002,4201003) and swaps.subtype<>'Dagger'))")
+    execute("insert into losses select f.id,w.slot from swaps f join wearing w on w.slot=f.slot or (f.slot=5 and w.slot in (3,4)) or (w.slot=5 and f.slot in (3,4)) or (f.slot=1 and f.bulky and w.slot=8) or (f.slot=8 and w.slot=1 and w.bulky)")
+    execute("insert into variants select e.side,f.id,null,case when f.slot=1 then f.subtype end,exists(select 1 from losses l where l.id=f.id and l.slot=1) from swaps f cross join editing e")
+    execute("insert into trial_stats select a.side,f.id,a.stat,a.amount from swaps f cross join addends a where a.side=(select side from editing) and not exists(select 1 from losses l where l.id=f.id and l.slot=a.slot)")
+    execute("insert into trial_stats select e.side,f.id,r.stat,r.amount from swaps f join ratings r on f.code=r.code cross join editing e")
+  }
+}
+fn tactics_setup() {
+  execute("create temp view danger as select e.*,g.health,g.mana,g.goal_mode,g.follow,g.repeats,case when g.health>0 then g.health+gear_hp end pool,case when g.mana>0 then g.mana+gear_mp end reserve,th.boss,th.physical,th.magical,w.mitigation,w.blessing,w.redirect,w.upkeep,mdef+w.mag resistance,cast(max(0,pdef+w.flat-coalesce((select pad from sim.techniques where code=1101004 and tier=e.rage),0))*(100+w.pct)/100 as int) armor from estimates e join active_wards w using(side) join strategy g using(pid,side) cross join threats_here th")
+  execute("create temp view threats_here as select t.* from sim.threats t join editing l on l.enemy=t.code")
+  execute("create temp view impacts as select d.*,max(1,min(50000000,cast(((1.2*physical)*(1.0-armor/(armor+2*(1.2*physical)+300))-armor/25.0-lv/10.0)*(100-mitigation)/100.0*(100-blessing)/100.0 as int))) phmin,max(1,min(50000000,cast(((1.4*physical)*(1.0-armor/(armor+2*(1.4*physical)+300))-armor/25.0-lv/10.0)*(100-mitigation)/100.0*(100-blessing)/100.0 as int))) phmax,max(1,min(50000000,cast(((1.2*magical)*(1.0-resistance/(resistance+2*(1.2*magical)+300))-resistance/25.0-lv/10.0)*(100-blessing)/100.0 as int))) mamin,max(1,min(50000000,cast(((1.4*magical)*(1.0-resistance/(resistance+2*(1.4*magical)+300))-resistance/25.0-lv/10.0)*(100-blessing)/100.0 as int))) mamax from danger d")
+  execute("create temp view raw_hits as select i.*,case when phmax is null then mamax when mamax is null then phmax else max(phmax,mamax) end raw_max from impacts i")
+  execute("create temp view safety as select r.*,min(coalesce(reserve,0),raw_max*redirect/100) diverted,raw_max-min(coalesce(reserve,0),raw_max*redirect/100) worst,min((pool-1)/(raw_max-raw_max*redirect/100),(pool-1+coalesce(reserve,0))/raw_max) safe_count from raw_hits r")
+  execute("create temp view survival as select s.*,pool-worst margin,case when worst is null then 'No attack data' when pool is null then 'Set base HP' when pool<=worst then printf('Need %d more HP',worst+1-pool) else printf('Survive %d hit%s',safe_count,case when safe_count=1 then '' else 's' end) end tolerance from safety s")
+  execute("create temp view live_build as select * from survival where test=0 and side=(select side from editing)")
+  execute("create temp view chains as select b.*,f.title follow_name,f.tier follow_rank,f.learned follow_learned,case when t.complete then t.total_damage end damage_sum,t.duration_ms period,t.total_mp spent,t.total_hp spent_hp,t.casts from survival b join total_cycle t using(side) left join blocks f on f.side=b.side and f.pos=2 where b.test=0")
+  execute("create temp view race as select c.*,damage_sum*1000.0/period sustained,case when damage_sum>0 then cast(hp/damage_sum as int)+(hp>cast(hp/damage_sum as int)*damage_sum) end rounds from chains c")
+  execute("create temp view race_here as select * from race where side=(select side from editing)")
+  execute("create temp view swaps_ranked as select f.id,f.slot,f.code,e.title,b.goal_mode,a.dps-b.dps increase,a.margin-b.margin buffer, case b.goal_mode when 0 then a.dps-b.dps else a.margin-b.margin end gain from swaps f join equipment e on e.id=f.id join survival a on a.test=f.id join live_build b on a.side=b.side")
+  execute("create temp table winners as select * from swaps_ranked limit 0")
+  execute("create temp view alternatives as select -test id,ability,stage,move,dps,learned,mp,affinity from estimates where test<0 and side=(select side from editing)")
+}
+fn strategy_panel() {
+  if tool_screen==142 || tool_screen==143 || tool_screen==157 || tool_screen==164 {
+    execute("delete from winners")
+    execute("insert into winners select * from swaps_ranked where gain>0 order by gain desc,id")
+  }
+  if tool_screen==142 {
+    execute("insert into panel select 144,v.title||' · '||v.hp||' HP','Choose boss · Lv '||v.lv||' · #'||v.code,v.id from victim v")
+    execute("insert into panel select 145,'Rotation · '||case when sustained is null then 'Unknown' else printf('%.1f DPS',sustained) end,ability||' · '||casts||' casts per cycle',0 from race_here")
+    execute("insert into panel select 147,'Survival · '||tolerance,'Build '||side||' · Set HP and MP · Incoming hits',0 from race_here")
+    execute("insert into panel select 143,'Optimize equipment',(select count(*) from swaps)||' eligible swaps · '||case goal_mode when 0 then 'Direct DPS' else 'HP margin' end,0 from race_here")
+    execute("insert into panel values(163,'My progression','Next steps for this character',0),(157,'Full set preview','Compare complete equipment combinations',0),(158,'Rotation editor','Order attacks and edit repeats',0),(160,'Defensive skills','Preview ranks and MP protection',0),(161,'Potion efficiency','Recovery and purchase costs',0)")
+    execute("insert into panel select 80,'Editing build '||side,'Switch A / B · preview before equipping',0 from race_here")
+    execute("insert into panel select 0,side||' · '||case when sustained is null then 'Missing stats' when sustained=0 then 'No damage' else printf('~%.1f s to clear',hp/sustained) end,case when rounds is null then 'Check hit chance and element' else rounds||' cycles · '||coalesce((rounds*spent)||' MP','MP unknown')||' · '||tolerance end,0 from race order by side")
+    execute("insert into panel select 0,'Faster build · '||side,printf('%.1f rotation DPS · one target',sustained),0 from race r where sustained>(select sustained from race where side<>r.side)")
+    execute("insert into panel select 0,'More HP after a hit · '||side,printf('%+d HP after worst listed hit',margin),0 from race r where margin>(select margin from race where side<>r.side)")
+    execute("insert into panel select 1000+id,'Try '||ability,printf('Rank %d · %.1f DPS · learned',stage,dps),id from alternatives where learned>0 and dps>(select dps from race_here) order by dps desc,id limit 1")
+    execute("insert into panel select 4000+id,title,case goal_mode when 0 then printf('+%.2f DPS',increase) else printf('+%d HP margin',buffer) end||' · '||(select name from sockets where n=w.slot)||case when goal_mode=0 and buffer<0 then printf(' · %d HP margin',buffer) when goal_mode=1 and increase<0 then printf(' · %.1f DPS',increase) else ' · Preview' end,id from winners w where rowid in (select min(rowid) from winners group by slot) order by rowid limit 1")
+    execute("insert into panel select 147,'Check your MP supply',(spent*rounds-reserve)||' more MP for full cycles',0 from race_here where spent*rounds>reserve")
+    execute("insert into panel select 120,affinity||' · '||response,case when hit is null then 'Hit unknown' else printf('Hit %.1f%%',hit) end||' · Review primary attack',0 from race_here")
+    execute("insert into panel select 147,'HP cost exceeds supply',printf('Need %d more HP before enemy hits',1+spent_hp*rounds-pool),0 from race_here where spent_hp*rounds>=pool")
+    execute("insert into panel values(72,'All monsters','Choose any target for this comparison',0)")
+  }
+  if tool_screen==143 {
+    execute("insert into panel values(157,'Optimize full set','Preview compatible upgrades together',0)")
+    execute("insert into panel select 148,case goal_mode when 0 then 'Goal · Direct DPS' else 'Goal · HP margin' end,'Switch goal · best gain per slot',0 from race_here")
+    execute("insert into panel select 147,'Build '||side||' · '||pace,coalesce('Worst hit leaves '||margin||' HP','Enter base HP for survival gains'),0 from race_here")
+    execute("insert into panel select 0,'No higher score','Try another goal or check requirements',0 from race_here where not exists(select 1 from winners) and (goal_mode=0 or margin is not null)")
+    execute("insert into panel select 4000+id,title,case goal_mode when 0 then printf('+%.2f DPS',increase) else printf('+%d HP margin',buffer) end||' · '||(select name from sockets where n=w.slot)||case when goal_mode=0 and buffer<0 then printf(' · %d HP margin',buffer) when goal_mode=1 and increase<0 then printf(' · %.1f DPS',increase) else ' · Preview' end,id from winners w where rowid in (select min(rowid) from winners group by slot) order by rowid")
+    execute("insert into panel values(0,'One swap at a time','Includes scroll losses and conflicting slots. Recheck after equipping.',0)")
+  }
+  if tool_screen==144 {
+    execute("insert into panel select 200+f.n,r.title||' · Lv '||f.lv,'#'||f.code||' · '||f.hp||' HP · DEF '||f.def||' / '||f.mdef,r.id from sim.foes f join sim.threats b using(code) join index_cards r on r.code=f.code and r.section='Bestiary' where b.boss=1 order by f.lv,f.hp,f.code")
+  }
+  if tool_screen==145 {
+    execute("insert into panel values(158,'Edit full sequence','Add, replace or clear attacks',0)")
+    execute("insert into panel select 120,'First · '||ability,'Adjust rank, buffs and timing · '||ms||' ms',0 from race_here")
+    execute("insert into panel select 146,coalesce('Then · '||follow_name||' × '||repeats,'Add a second skill'),case when move=0 then 'Choose a ranked first skill' when follow_name is null then 'Pick a different class attack' when follow_learned=0 then 'Preview rank 1 · unlearned' else 'Learned rank '||follow_rank end,0 from race_here")
+    execute("insert into panel select 149,'Follow-up +1','Repeat up to nine times',0 from race_here where follow_name is not null")
+    execute("insert into panel select 150,'Follow-up −1','Minimum one cast',0 from race_here where follow_name is not null")
+    execute("insert into panel select 0,case when sustained is null then 'DPS unknown' else printf('%.1f direct DPS',sustained) end,period||' ms per cycle · '||case when damage_sum is null then 'Missing stats' else printf('%.1f damage',damage_sum) end,0 from race_here")
+    execute("insert into panel select 147,coalesce(spent||' MP · '||spent_hp||' HP per cycle','Manual costs unknown'),case when spent>0 and reserve is not null then (reserve/spent)||' cycles on full MP' else 'Set base MP for capacity' end,0 from race_here")
+    execute("insert into panel select 0,'Target · '||hp||' HP',case when rounds is null then 'No clear estimate' else printf('~%.1f s · %d full cycles budgeted',hp/sustained,rounds) end,0 from race_here")
+    execute("insert into panel values(0,'Timing assumptions','Same input time per skill. Cooldown waits included. Direct hits only.',0)")
+    execute("insert into panel select 1000+id,ability||' · '||stage,case when learned=0 then 'Preview' else 'Learned' end||' · '||coalesce(round(dps,1)||' DPS','Unknown')||' · Use first',id from alternatives order by learned>0 desc,dps desc,id")
+  }
+  if tool_screen==146 {
+    execute("insert into panel values(151,'Single attack','Remove the follow-up',0)")
+    execute("insert into panel select 120,'Select a first skill','Manual attacks have no known cost',0 from race_here where move=0")
+    execute("insert into panel select 1000+id,ability||' · '||stage,case when learned=0 then 'Preview' else 'Learned' end||' · '||mp||' MP · '||affinity,id from alternatives where move<>(select move from race_here) and move not in (select skill from sequences join editing using(pid,side)) and (select move from race_here)>0 order by learned>0 desc,dps desc,id")
+  }
+  if tool_screen==147 {
+    execute("insert into panel values(160,'Defensive skills','Tune mitigation and MP protection',0)")
+    execute("insert into panel select 0,'Build '||side||' · '||tolerance,coalesce('HP '||pool,'HP unset')||' · '||coalesce('MP '||reserve,'MP unset')||' · Includes gear',0 from race_here")
+    execute("insert into panel select 152,'Step · '||(select increment from tactics),'Cycle 1, 10, 100 or 1000 · enter unbuffed base',0 from race_here")
+    execute("insert into panel select 153,'Base HP · '||health||' +','Gear +'||gear_hp||' · Add step',0 from race_here")
+    execute("insert into panel select 154,'Base HP −','Subtract step · zero clears HP',0 from race_here")
+    execute("insert into panel select 155,'Base MP · '||mana||' +','Gear +'||gear_mp||' · Add step',0 from race_here")
+    execute("insert into panel select 156,'Base MP −','Subtract step · zero clears MP',0 from race_here")
+    execute("insert into panel select 0,'Physical · '||coalesce(phmin||'–'||phmax,'Unknown'),'DEF '||armor||' · '||coalesce('Need '||(phmax-min(coalesce(reserve,0),phmax*redirect/100)+1)||' HP for one hit','Attack stat unavailable'),0 from race_here")
+    execute("insert into panel select 0,'Magic · '||coalesce(mamin||'–'||mamax,'Unknown'),'DEF '||resistance||' · '||coalesce('Need '||(mamax-min(coalesce(reserve,0),mamax*redirect/100)+1)||' HP for one hit','Attack stat unavailable'),0 from race_here")
+    execute("insert into panel select 0,'Full cycles before depletion',coalesce((reserve/nullif(spent,0))||' by MP','MP unknown')||' · '||case when spent_hp=0 then 'No HP cost' else coalesce(((pool-1)/spent_hp)||' by HP','HP unknown') end,0 from race_here")
+    execute("insert into panel values(0,'Worst listed hit','Landed hits at full MP. No healing or concurrent casts. Check missing attacks.',0)")
+  }
+}
+fn strategy_action(k:i32) {
+  if k>=142 && k<=147 { lab_go(k) }
+  if k==148 { execute("update strategy set goal_mode=1-goal_mode where (pid,side) in (select pid,side from editing)") }
+  if k==149 { execute("update strategy set repeats=min(9,repeats+1) where (pid,side) in (select pid,side from editing)") }
+  if k==150 { execute("update strategy set repeats=max(1,repeats-1) where (pid,side) in (select pid,side from editing)") }
+  if k==151 { execute("delete from sequences where (pid,side) in (select pid,side from editing)") execute("update strategy set follow=0,repeats=1 where (pid,side) in (select pid,side from editing)") }
+  if k==153 { execute("update strategy set health=min(99999,health+(select increment from tactics)) where (pid,side) in (select pid,side from editing)") }
+  if k==154 { execute("update strategy set health=max(0,health-(select increment from tactics)) where (pid,side) in (select pid,side from editing)") }
+  if k==155 { execute("update strategy set mana=min(99999,mana+(select increment from tactics)) where (pid,side) in (select pid,side from editing)") }
+  if k==156 { execute("update strategy set mana=max(0,mana-(select increment from tactics)) where (pid,side) in (select pid,side from editing)") }
+  if k==152 { execute("update strategy set increment=case increment when 1 then 10 when 10 then 100 when 100 then 1000 else 1 end where (pid,side) in (select pid,side from editing)") }
+  if k>=2000 && k<3000 {
+    record_write("update strategy set follow=(select code from moves where id=%d) where (pid,side) in (select pid,side from editing)",k-1000)
+  }
+  if k==151 || k>=2000 {
+    if tool_level>0 { tool_level-=1 }
+    tool_screen=145 tool_offset=0
+  }
+}

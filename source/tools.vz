@@ -1,0 +1,261 @@
+import "journey.vz"
+import "simulator.vz"
+import "atlas.vz"
+import "fieldwork.vz"
+import "portable.vz"
+import "connections.vz"
+var tool_screen:i32=1
+var tool_offset:i32=0
+var tool_level:i32=0
+var tool_history:[i32;80]=[0;80]
+var tool_offsets:[i32;80]=[0;80]
+var night:bool=false
+var reading_size:i32=0
+fn setup_tools() {
+  build_connections()
+  locate_hubs()
+
+  execute("create table if not exists supply(pid int,code int,owned int default 0,wanted int default 0,primary key(pid,code))")
+  execute("create table if not exists preferences(key text primary key,value int)")
+  night=total("select count(*) from preferences where key='dark' and value=1")>0
+  reading_size=total("select coalesce(max(value),0) from preferences where key='type'")
+  execute("create temp table panel(k int,title text,note text,art int)")
+  execute("create temp table focus(id int)")
+  execute("create temp view here as select r.* from index_cards r join focus f using(id)")
+  execute("create temp view stock as select r.id,r.code,r.title,coalesce(s.owned,0) have,coalesce(s.wanted,0) want from index_cards r left join supply s on s.pid=(select pid from active) and s.code=r.code where r.section='Items'")
+  execute("create temp view skill_status as select r.id,s.code,s.job,r.title,s.cap,coalesce(k.learned,0) learned,coalesce(k.goal,0) goal from atlas.skills s join index_cards r on r.section='Skills' and r.code=s.code left join rank k on k.pid=(select pid from active) and k.code=s.code")
+  execute("create temp view badges as select 'First steps' title,'Complete quests' hint,count(*) value,1 target from progress where state=2 and pid=(select pid from active) union all select 'Story keeper','Complete quests',count(*),25 from progress where state=2 and pid=(select pid from active) union all select 'Chair collector','Own distinct chairs',count(*),10 from stock where have>0 and code/10000=301 union all select 'Curator','Own distinct items',count(*),50 from stock where have>0 union all select 'Field researcher','Save guides',count(*),10 from shelf where kind=0 union all select 'Practice makes perfect','Max skills',count(*),3 from skill_status where learned>=cap and cap>0 union all select 'Consistent training','Log training runs',count(*),5 from runs where pid=(select pid from active) union all select 'Second wind','Reach level 30',lv,30 from me union all select 'Centurion','Reach level 100',lv,100 from me")
+  execute("create temp table farm_speed(pid int primary key,kills int)")
+  execute("create temp view speed as select coalesce((select kills from farm_speed where pid=m.id),30) k from me m")
+  execute("create temp view sources as select l.src item,l.dst enemy,b.title,b.code,m.lv,m.xp from links l join index_cards b on b.id=l.dst left join monsters m on m.code=b.code where l.kind='Reported source'")
+  field_setup()
+  atlas_setup()
+  setup_trips()
+  sim_setup()
+  journey_setup()
+  portable_setup()
+}
+fn rowset(sql:*u8) { execute(sql) }
+fn tool_label() -> *u8 {
+  if tool_screen>=3000 && tool_screen<10000 { return journey_title() }
+  if ((tool_screen>=70 && tool_screen<=79) || (tool_screen>=120 && tool_screen<=123) || (tool_screen>=142 && tool_screen<=147) || (tool_screen>=157 && tool_screen<=164)) { return sim_title() }
+  if tool_screen==1 { return "Field tools" }
+  if tool_screen==2 { return "World map" }
+  if tool_screen==3 {
+    execute("insert into panel values(3005,'Completion tracker','Find missing items by set',0)") return "Collection" }
+  if tool_screen==4 { return "Shopping list" }
+  if tool_screen==5 { return "Skill trees" }
+  if tool_screen==6 { return "Achievements" }
+  if tool_screen==7 { return "Reading settings" }
+  if tool_screen==8 {
+    execute("insert into panel values(3003,'Farm profits','Compare saved runs and market estimates',0)") return "Farming assistant" }
+  if tool_screen==9 { return "Character transfer" }
+  if tool_screen>=60 && tool_screen<=63 { return "Region maps" }
+  if tool_screen==64 { return "My trip" }
+  if tool_screen==68 { return "Training maps" }
+  if tool_screen==10 { return "All maps" }
+  if tool_screen==11 { return "All items" }
+  if tool_screen==12 { return "Recipes" }
+  if tool_screen==13 { return "Owned items" }
+  if tool_screen==40 { return "Style & shop" }
+  if tool_screen==41 { return "Target maps" }
+  if tool_screen==42 { return "My collection" }
+  if tool_screen==44 { return "Mesos calculator" }
+  if tool_screen==43 { return "Hunt log" }
+  if tool_screen>=190000 { return "Local atlas" }
+  if tool_screen>=170000 { return "Style & shop" }
+  if tool_screen>=160000 { return "Drop calculator" }
+  if tool_screen>=150000 { return "Collection group" }
+  if tool_screen>=140000 { return "Skill tree" }
+  if tool_screen>=90000 { return "Farm comparison" }
+  return "Field links"
+}
+fn menu_panel() {
+  execute("insert into panel values(2,'World map','Explore exits and plan a route',0),(8,'Farming assistant','Compare sources and EXP per hour',0),(3,'Collection','Track owned items and sets',0),(4,'Shopping list','Items, materials and quantities',0),(12,'Recipe book','Add ingredients in one tap',0),(5,'Skill trees','Prerequisites and target ranks',0),(6,'Achievements','Personal goals across this profile',0),(7,'Reading settings','Color theme and guide text size',0),(9,'Character transfer','Copy a profile between installations',0)")
+}
+fn map_panel() {
+  execute("insert into panel select 64,'My trip',count(*)||' stops · plan one leg at a time',0 from trip")
+  execute("insert into panel select 68,'Training near Lv '||lv,'Rank maps by matching monster positions',0 from me")
+  execute("insert into panel select 10,'All 396 maps',coalesce('Route from '||(select title from origin join index_cards on place=id where pid=(select pid from active)),'Select a map, then choose Start here'),0")
+  execute("insert into panel select area,case area when 63 then 'Other areas' else region end,count(*)||' maps · '||sum(town)||' town records',0 from regions group by area order by area")
+  execute("insert into panel select 10000+r.id,r.title,case when p.steps is null then case when r.code<10000000 then 'Maple Island' else 'Victoria and nearby towns' end else p.steps||' exits from start' end,r.id from index_cards r left join paths p on r.id=p.place where r.section='Maps' and r.code in (10,60,1010,10000000,10001000,10002000,10003000,10004000,10005000,10007000) order by r.code")
+}
+fn location_panel() {
+  execute("insert into panel select 30000+id,'Start here',coalesce('Current start · '||(select title from origin join index_cards on place=id where pid=(select pid from active)),'Shortest route by listed exits'),0 from here")
+  execute("insert into panel select 190000+id,'Explore local map',(select count(*) from local_points)||' points · NPCs, portals and monsters',id from here")
+  trip_links()
+    execute("insert into panel values(3001,'Navigate from current start','Follow exits and track visits',0)")
+  execute("insert into panel select distinct 160000+p.n,b.title,t.title||' · Shopping target',b.id from targets t join links l on l.dst=t.enemy and l.kind='Monster' join index_cards b on b.id=t.enemy join pairs p on p.enemy=t.enemy and p.item=t.item where l.src=(select id from here)")
+  execute("insert into panel select 2,'Choose destination',case when exists(select 1 from paths where place=(select id from here)) then 'Follow arrows below or select another map' else 'No route from start in listed exits' end,0 where exists(select 1 from paths)")
+  execute("insert into panel with recursive trail(place,steps,via) as (select * from paths where place=(select id from here) union all select p.* from paths p join trail t on p.place=t.via) select 10000+r.id,case t.steps when 0 then 'Start  ' else '→ '||t.steps||'   ' end||r.title,'Shortest path · exit links only',r.id from trail t join index_cards r on r.id=t.place order by steps")
+}
+fn item_panel() {
+  execute("insert into panel select 4000+id,'Try in Character lab','Preview gear before equipping',id from here where code in (select code from equipment)")
+  execute("insert into panel select 90000+s.id,'Find farming sources',count(f.enemy)||' reported monsters · check evidence',0 from stock s left join sources f on f.item=s.id where s.id=(select id from here) group by s.id")
+  execute("insert into panel select 40000+id,'Owned   '||have||'     +1','Add one to your collection',0 from stock where id=(select id from here)")
+  execute("insert into panel select 50000+id,'Owned   −1','Remove one copy',0 from stock where id=(select id from here) and have>0")
+  execute("insert into panel select 60000+id,'List target   '||want||'     +1',max(0,want-have)||' still needed',0 from stock where id=(select id from here)")
+  execute("insert into panel select 70000+id,'List target   −1','Reduce target by one',0 from stock where id=(select id from here) and want>0")
+  execute("insert into panel select 130000+id,'Remove from shopping list','Keep owned quantity',0 from stock where id=(select id from here) and want>0")
+}
+fn skill_panel() {
+  execute("insert into panel select 100000+s.id,case when s.goal=s.cap then 'Clear max target' else 'Aim for rank '||s.cap end,'Learned '||s.learned||' · Goal '||s.goal||' · Cap '||s.cap,0 from skill_status s where s.id=(select id from here)")
+  execute("insert into panel select 110000+s.id,'Learned rank   +1','Record a rank already earned',0 from skill_status s where s.id=(select id from here) and learned<cap and not exists(select 1 from atlas.needs n join skill_status p on p.code=n.prereq where n.code=s.code and p.learned<n.rank)")
+  execute("insert into panel select 120000+s.id,'Learned rank   −1','Correct a recorded rank',0 from skill_status s where s.id=(select id from here) and learned>0 and not exists(select 1 from atlas.needs n join skill_status d on d.code=n.code where n.prereq=s.code and d.learned>0 and n.rank>=s.learned)")
+  execute("insert into panel select 140000+job,'View full tree','Check prerequisites before allocating SP',0 from skill_status where id=(select id from here)")
+}
+fn inspect_panel() {
+  execute("insert into panel select 20000+id,title,section||'  #'||code||'    ·    Open guide',id from here")
+  if total("select count(*) from here where section='Maps'")>0 { location_panel() }
+  if total("select count(*) from here where section='Items'")>0 { item_panel() }
+  if total("select count(*) from here where section='Skills'")>0 { skill_panel() }
+  execute("insert into panel select 3199,case section when 'Items' then 'Market value and recipes' when 'Crafting' then 'Compare craft costs' else 'Plan quest steps' end,'Open Journey planner',id from here where section in ('Quests','Quest chains','Items','Crafting')")
+  execute("insert into panel select 80000+id,'Add recipe materials','One batch · adds to current targets',0 from here where section='Crafting'")
+  execute("insert into panel select 4,'Check shopping list','Review missing quantities',0 from here where section in ('Crafting','Items')")
+  execute("insert into panel select 10000+r.id,case when l.kind='Exit' then '→  ' else '' end||r.title,l.kind||'  ·  #'||r.code,r.id from connections l join index_cards r on l.dst=r.id where l.src=(select id from here) order by case l.kind when 'Exit' then 0 when 'Monster' then 1 when 'NPC' then 2 when 'Reported source' then 3 else 4 end,l.kind,r.title")
+  execute("insert into panel select 0,'No verified links','Open the guide for the available evidence.',0 where not exists(select 1 from connections where src=(select id from here))")
+}
+fn farm_panel() {
+  execute("insert into panel select 21,k||' kills / minute   +5','Assumed pace · tap to raise',0 from speed")
+  execute("insert into panel values(22,'Slower pace   −5','Minimum 5 kills per minute',0)")
+  execute("insert into panel select 0,title,'Base EXP only · drop odds may be unknown',id from here")
+  execute("insert into panel select 160000+p.n,f.title,coalesce((xp*k*60)||' EXP/h','EXP unknown')||' · Odds and log',f.enemy from sources f join pairs p on p.item=f.item and p.enemy=f.enemy cross join speed where f.item=(select id from here) order by xp desc,f.title")
+  execute("insert into panel select 0,'No documented monster source','Check recipes, quests or shops.',0 where not exists(select 1 from sources where item=(select id from here))")
+}
+fn tree_panel() {
+  record_write("insert into panel with recursive branch(code,depth,path) as (select s.code,0,cast(s.code as text) from atlas.skills s where s.job=%d and not exists(select 1 from atlas.needs n join atlas.skills p on p.code=n.prereq where n.code=s.code and p.job=s.job) union all select n.code,b.depth+1,b.path||'.'||n.code from branch b join atlas.needs n on n.prereq=b.code join atlas.skills q on q.code=n.code join atlas.skills p on p.code=b.code and q.job=p.job where depth<12) select 10000+s.id,case b.depth when 0 then '' when 1 then '↳  ' else '    ↳  ' end||s.title,s.learned||'/'||s.cap||'  ·  Goal '||s.goal||coalesce('  ·  Needs '||(select group_concat(p.title||' '||n.rank,', ') from atlas.needs n join skill_status p on p.code=n.prereq where n.code=s.code),'  ·  Base'),s.id from branch b join skill_status s on s.code=b.code order by b.path",tool_screen-140000)
+}
+var transfer_status:i32=0
+fn populate_tools() {
+  execute("delete from panel")
+  execute("delete from focus")
+  record_write("insert into focus values(%d)",tool_screen%10000)
+  field_panel()
+  if tool_screen>=3000 && tool_screen<10000 { journey_panel() }
+  if ((tool_screen>=70 && tool_screen<=79) || (tool_screen>=120 && tool_screen<=123) || (tool_screen>=142 && tool_screen<=147) || (tool_screen>=157 && tool_screen<=164)) { lab_panel() }
+  if tool_screen==1 { menu_panel() }
+  if tool_screen==2 { map_panel() }
+  if tool_screen==64 { trip_panel() execute("insert into panel values(3001,'Navigate','Follow the next exit',0)") }
+  if tool_screen==68 { training_atlas() }
+  if tool_screen==3 {
+    execute("insert into panel values(3005,'Completion tracker','Find missing items by set',0)")
+    execute("insert into panel values(40,'Style & shop','Hair, faces and Cash Shop · snapshot only',0)")
+    execute("insert into panel select 13,'Owned items',count(*)||' of 2451 item IDs · '||coalesce(sum(have),0)||' copies',0 from stock where have>0")
+    execute("insert into panel values(11,'Add an item','Or choose Links on any item guide',0)")
+    execute("insert into panel select 150000+g.gid,f.label,sum(s.have>0)||' / '||count(*)||' owned',0 from grouped g join facets f using(gid) join stock s using(id) where g.section='Items' group by g.gid order by g.gid")
+  }
+  if tool_screen==4 {
+    execute("insert into panel values(41,'Find shared maps','Compare farming locations for missing items',0)")
+    execute("insert into panel select 11,'Add from catalog',coalesce(sum(max(0,want-have)),0)||' copies left to collect',0 from stock where want>0")
+    execute("insert into panel values(12,'Add recipe ingredients','One batch at a time',0)")
+    execute("insert into panel select 10000+id,title,case when have>=want then 'Complete' else 'Need '||(want-have) end||'  ·  '||have||' owned / '||want||' target',id from stock where want>0 order by have>=want,title")
+  }
+  if tool_screen==5 {
+    execute("insert into panel select 140000+j.code,j.name,count(s.code)||' skills  ·  '||sum(s.learned)||' ranks recorded',r.id from atlas.jobs j join skill_status s on s.job=j.code join index_cards r on r.section='Class guides' and r.code=j.code group by j.code order by j.code=(select job from me) desc,j.code")
+  }
+  if tool_screen==6 {
+    execute("insert into panel select 0,sum(value>=target)||' / '||count(*)||' milestones','Tracked here for this character',0 from badges")
+    execute("insert into panel select 0,case when value>=target then '★  ' else '☆  ' end||title,hint||'    '||min(value,target)||' / '||target,0 from badges order by value>=target desc,title")
+  }
+  if tool_screen==7 {
+    execute("insert into panel select 23,case coalesce((select value from preferences where key='dark'),0) when 1 then 'Dark theme' else 'Light theme' end,'Switch theme',0")
+    execute("insert into panel select 24,'Guide size   '||coalesce((select value+1 from preferences where key='type'),1)||' / 3','Cycle normal, large and extra large',0")
+  }
+  if tool_screen==8 {
+    execute("insert into panel values(3003,'Farm profits','Compare saved runs and market estimates',0)")
+    execute("insert into panel values(41,'Find shared maps','Group shopping targets by reported sources',0),(43,'My hunt log','Successful kills by item and monster',0),(44,'Mesos calculator','Net earnings after potions and travel',0)")
+    execute("insert into panel select 90000+s.id,s.title,count(*)||' sources  ·  '||case when s.want>s.have then 'On your list' else 'Compare EXP' end,s.id from stock s join sources f on f.item=s.id group by s.id order by s.want>s.have desc,s.title='Pan Lid' desc,count(*) desc,s.title")
+  }
+  if tool_screen==9 {
+    execute("insert into panel values(25,'Copy transfer code','Save privately before uninstalling',0),(26,'Import from clipboard','Creates a separate character',0)")
+    if transfer_status==1 { execute("insert into panel values(0,'Copied','Keep the full code in a private note.',0)") }
+    if transfer_status==2 { execute("insert into panel values(0,'Imported a new profile','Your previous profile is unchanged.',0)") }
+    if transfer_status==3 { execute("insert into panel values(0,'Could not transfer','Check the clipboard and full code.',0)") }
+  }
+  if tool_screen>=60 && tool_screen<=63 {
+    record_write("insert into panel select 10000+r.id,r.title,coalesce(r.street,'')||'  ·  #'||r.code||coalesce('  ·  '||p.steps||' exits',''),r.id from regions r left join paths p on p.place=r.id where area=%d order by town desc,r.title,r.code",tool_screen)
+  }
+  if tool_screen==10 {
+    execute("insert into panel select 10000+r.id,r.title,case when p.steps is not null then p.steps||' exits  ·  ' else '' end||'#'||r.code,r.id from index_cards r left join paths p on p.place=r.id where r.section='Maps' order by r.title")
+  }
+  if tool_screen==11 || tool_screen==13 || (tool_screen>=150000 && tool_screen<160000) {
+    if tool_screen>=150000 {
+      record_write("insert into panel select 10000+s.id,s.title,s.have||' owned  ·  #'||s.code,s.id from stock s join grouped g using(id) where g.gid=%d order by s.title",tool_screen-150000)
+    } else {
+      record_write("insert into panel select 10000+id,title,have||' owned  ·  #'||code,id from stock where have>0 or %d=11 order by title",tool_screen)
+    }
+  }
+  if tool_screen==12 { execute("insert into panel values(3004,'Craft planner','Choose quantities and compare prices',0)") execute("insert into panel select 10000+id,title,'Recipe #'||code,id from index_cards where section='Crafting' order by title") }
+  if tool_screen>=10000 && tool_screen<20000 { inspect_panel() }
+  if tool_screen>=90000 && tool_screen<100000 { farm_panel() }
+  if tool_screen>=140000 && tool_screen<150000 { tree_panel() }
+  if total("select count(*) from panel")==0 { execute("insert into panel values(0,'Nothing here yet','Use Links on an item to add it.',0)") }
+  if tool_offset>=total("select count(*) from panel") { tool_offset=0 }
+}
+fn change_stock(cmd:i32,id:i32) {
+  if cmd==8 {
+    record_write("insert or replace into supply(pid,code,owned,wanted) select (select pid from active),s.code,s.have,min(999999,s.want+sum(m.qty)) from materials m join stock s on s.id=m.item where recipe=%d group by s.id",id)
+    return
+  }
+  record_write("insert or ignore into supply(pid,code) select (select pid from active),code from stock where id=%d",id)
+  if cmd==4 { record_write("update supply set owned=min(999999,owned+1) where pid=(select pid from active) and code=(select code from stock where id=%d)",id) }
+  if cmd==5 { record_write("update supply set owned=max(0,owned-1) where pid=(select pid from active) and code=(select code from stock where id=%d)",id) }
+  if cmd==6 { record_write("update supply set wanted=min(999999,wanted+1) where pid=(select pid from active) and code=(select code from stock where id=%d)",id) }
+  if cmd==7 { record_write("update supply set wanted=max(0,wanted-1) where pid=(select pid from active) and code=(select code from stock where id=%d)",id) }
+  if cmd==13 { record_write("update supply set wanted=0 where pid=(select pid from active) and code=(select code from stock where id=%d)",id) }
+}
+fn change_skill(cmd:i32,id:i32) {
+  record_write("insert or ignore into rank(pid,code,learned,goal) select (select pid from active),code,0,0 from skill_status where id=%d",id)
+  if cmd==10 { record_write("update rank set goal=case when goal=(select cap from atlas.skills where code=rank.code) then 0 else (select cap from atlas.skills where code=rank.code) end where pid=(select pid from active) and code=(select code from skill_status where id=%d)",id) }
+  if cmd==11 { record_write("update rank set learned=min(learned+1,(select cap from atlas.skills where code=rank.code)) where pid=(select pid from active) and code=(select code from skill_status where id=%d)",id) }
+  if cmd==12 { record_write("update rank set learned=max(0,learned-1) where pid=(select pid from active) and code=(select code from skill_status where id=%d)",id) }
+}
+fn start_tools(k:i32) {
+  local_id=0
+  tool_screen=k tool_level=0 tool_offset=0 transfer_status=0
+  plot_route()
+  populate_tools()
+}
+fn tools_action(k:i32) {
+  let cmd=k/10000
+  let id=k%10000
+  if k==3199 || (k>=3200 && k<4100) { journey_action(k) }
+  else if tool_screen>=10000 && tool_screen<20000 && k>=4000 && k<9000 { simulate() lab_action(k) }
+  else if ((tool_screen>=70 && tool_screen<=79) || (tool_screen>=120 && tool_screen<=123) || (tool_screen>=142 && tool_screen<=147) || (tool_screen>=157 && tool_screen<=164)) && k>=80 && k<9000 { lab_action(k) }
+  else if tool_screen>=190000 && ((k>=51 && k<=57) || (k>=1000 && k<1128)) { adjust_map(k) }
+  else if k>=65 && k<=67 { trip_action(k) }
+  else if k==15 {
+    if tool_level>0 { tool_level-=1 tool_screen=tool_history[tool_level] tool_offset=tool_offsets[tool_level] }
+  } else if k==16 { tool_offset+=12 }
+  else if k==17 { if tool_offset>=12 { tool_offset-=12 } }
+  else if k==21 { execute("insert or replace into farm_speed select (select pid from active),min(600,k+5) from speed") }
+  else if k==22 { execute("insert or replace into farm_speed select (select pid from active),max(5,k-5) from speed") }
+  else if k==23 {
+    night=!night
+    record_write("insert or replace into preferences values('dark',%d)",night as i32)
+  } else if k==24 {
+    reading_size=(reading_size+1)%3
+    record_write("insert or replace into preferences values('type',%d)",reading_size)
+  } else if k==25 || k==26 { transfer_status=move_character(k) }
+  else if k>=27 && k<=39 { field_action(k) }
+  else if cmd==18 {
+    execute("delete from focus")
+    record_write("insert into focus values(%d)",id)
+    if total("select owned from closet where id=(select id from focus)")>0 {
+      execute("delete from wardrobe where pid=(select pid from active) and code=(select code from closet where id=(select id from focus)) and kind=(select kind from closet where id=(select id from focus))")
+    } else {
+      execute("insert into wardrobe select (select pid from active),kind,code from closet where id=(select id from focus)")
+    }
+  }
+  else if cmd==3 { start_route(id) }
+  else if cmd>=10 && cmd<=12 { change_skill(cmd,id) }
+  else if (cmd>=4 && cmd<=7) || cmd==13 { change_stock(cmd,id) }
+  else {
+    if tool_level<80 {
+      tool_history[tool_level]=tool_screen tool_offsets[tool_level]=tool_offset tool_level+=1
+    }
+    tool_screen=k tool_offset=0
+    if cmd==8 { change_stock(cmd,id) tool_screen=4 }
+  }
+  populate_tools()
+}

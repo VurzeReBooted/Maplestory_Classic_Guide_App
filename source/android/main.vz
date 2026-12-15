@@ -1,0 +1,118 @@
+import "store.vz"
+import "platform.vz"
+import "paint.vz"
+import "pages.vz"
+
+fn draw() {
+  if surface==null { return }
+  frame_push()
+  var args:[i64;2]=[0;2]
+  canvas=object(surface,"lockCanvas","(Landroid/graphics/Rect;)Landroid/graphics/Canvas;",&args[0])
+  if canvas!=null {
+    let w=jint(canvas,"getWidth","()I",null)
+    let h=jint(canvas,"getHeight","()I",null)
+    if w>0 && h>0 {
+      height=h*width/w-52
+      scale=(w as f32)/(width as f32)
+      args[0]=bits(scale) args[1]=args[0]
+      call(canvas,"scale","(FF)V",&args[0])
+      hits=0
+      rect(0,0,width,height+2,0,paper)
+      render()
+    }
+    args[0]=canvas as i64
+    call(surface,"unlockCanvasAndPost","(Landroid/graphics/Canvas;)V",&args[0])
+    canvas=null
+  }
+  frame_pop()
+}
+fn created(a:*u8,w:*u8) {
+  release(surface)
+  let s=ANativeWindow_toSurface(env,w)
+  surface=keep(s)
+  drop(s)
+  draw()
+}
+fn redraw(a:*u8,w:*u8) { draw() }
+fn lost(a:*u8,w:*u8) { release(surface) surface=null }
+var down:i32=0
+var origin:i32=0
+var dragging:bool=false
+fn touch(e:*u8) -> bool {
+  let action=AMotionEvent_getAction(e)
+  let x=(AMotionEvent_getX(e,0)/scale) as i32
+  let y=(AMotionEvent_getY(e,0)/scale) as i32
+  if action==0 { down=y origin=scroll_y dragging=false }
+  if action==2 {
+    if down-y>7 || y-down>7 { dragging=true }
+    if dragging {
+      scroll_y=origin+down-y
+      if scroll_y>extent-height { scroll_y=extent-height }
+      if scroll_y<0 { scroll_y=0 }
+      return true
+    }
+  }
+  if action==1 && !dragging {
+    var i=hits
+    while i>0 {
+      i-=5
+      if x>=buttons[i+1] && y>=buttons[i+2] && x<buttons[i+3] && y<buttons[i+4] {
+        if buttons[i]==1000999 {
+          let marker=closest_pin(x-14,y-scene_top,18)
+          if marker>=0 { activate(1001000+marker) }
+          return true
+        }
+        activate(buttons[i])
+        return true
+      }
+    }
+  }
+  return false
+}
+fn input(fd:i32,events:i32,q:*u8) -> i32 {
+  frame_push()
+  var e:*u8=null
+  var dirty:bool=false
+  while AInputQueue_getEvent(q,&e)>=0 {
+    if AInputQueue_preDispatchEvent(q,e)==0 {
+      var handled:i32=0
+      if AInputEvent_getType(e)==2 {
+        handled=1
+        if touch(e) { dirty=true }
+      } else if AInputEvent_getType(e)==1 && AKeyEvent_getKeyCode(e)==4 && page!=0 {
+        handled=1
+        if AKeyEvent_getAction(e)==1 { activate(9) dirty=true }
+      }
+      AInputQueue_finishEvent(q,e,handled)
+    }
+  }
+  if dirty { draw() }
+  frame_pop()
+  return 1
+}
+fn attach(a:*u8,q:*u8) { AInputQueue_attachLooper(q,ALooper_forThread(),-1,input as *u8,q) }
+fn detach(a:*u8,q:*u8) { AInputQueue_detachLooper(q) }
+fn destroy(a:*u8) {
+  call(db,"close","()V",null)
+  release_thumbs()
+  release(styled) styled=null cached_id=-1
+  release(island_image) island_image=null
+  release(db) release(clip) release(paint) release(face) release(bold) release(serif) release(bitmap)
+  var i:i32=0
+  while i<16 { release(photos[i]) photos[i]=null i+=1 }
+  lost(a,null)
+}
+export fn ANativeActivity_onCreate(a:**u8,b:*u8,c:i64) {
+  activity=a env=a[2] jni=(env as ***u8)[0]
+  let cb=a[0] as **u8
+  cb[5]=destroy as *u8 cb[7]=created as *u8 cb[8]=redraw as *u8 cb[9]=redraw as *u8
+  cb[10]=lost as *u8 cb[11]=attach as *u8 cb[12]=detach as *u8
+  frame_push()
+  var flags:i64=3
+  paint=keep(construct("android/text/TextPaint","(I)V",&flags))
+  clip=keep(construct("android/graphics/Path","()V",null))
+  face=typeface("sans-serif",0) bold=typeface("sans-serif",1) serif=typeface("serif",1)
+  bitmap=keep(cls("android/graphics/BitmapFactory"))
+  init_db()
+  frame_pop()
+}

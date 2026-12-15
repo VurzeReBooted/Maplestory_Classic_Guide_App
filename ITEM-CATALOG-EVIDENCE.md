@@ -1,0 +1,11 @@
+# R07 full client item catalog
+Source: OSMS Data Explorer public v1 snapshot, commit b33d3dcee1329d7a7bd091209a06219784a629d4, client 02576acaad3c1500e01ac72bb0418b0f2f822b36, Dec 9 2026 19:02:58 UTC.
+Data from [OSMS Data Explorer](https://osmsdataexplorer.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Pinned manifest](https://github.com/ohmi69/osms_datamine_dashboard/blob/b33d3dcee1329d7a7bd091209a06219784a629d4/data/api/v1/meta.json) and [project dataset license](https://github.com/ohmi69/osms_datamine_dashboard/blob/b33d3dcee1329d7a7bd091209a06219784a629d4/data/api/v1/LICENSE). License applies to OSMS structure and derived relationships; underlying MapleStory game material is Nexon's and is not covered by it.
+
+The atlas adapts identifying names, numerical facts, categories and explicit ID relationships. It does not include the site's presentation, original game descriptions, sprites, art or binaries. Player UI is entirely offline, with no outbound references. Requirements displayed as absent are not inferred; the item catalog is client-only, not proof of live availability.
+- items.json SHA-256 d4c60f2bc88f452427f7ac04c668e8bd8e91d4e317050a718114a755b9fbd059 (2,451 unique IDs)
+- recipes.json SHA-256 1a7a995ee302b38ceb2a562712b925be799873b5d41b4b41c1034564df96021e (380 recipes)
+- quests.json SHA-256 95b01a4e2dcf9e56a4da44c4b21731e5d0ad4a190378042cdf8e69696c98622a (433 quest records)
+- npcs.json SHA-256 7fa9c340e8a1133eb26f0f7208c56b5374f508ed5de13ab72e420de2865670ad (319 NPC records)
+
+2,451 catalog entries: 231 weapons, 1,009 armor/accessories, 253 consumables, 218 scrolls, 435 materials/miscellaneous, 305 setup. Joined 975 distinct recipe or quest acquisition rows across 654 item IDs and 1,483 usage rows across 314 IDs. Preserved class-conditional reward choices, quest starting items, and random reward labels separately. No quest reward probability, scroll failure penalties, live shop prices, boss drops, or live monster odds inferred. 59 unique name matches carry curated usage notes; ambiguous names are not joined. The separate Item guide preserves all 63 curated entries and all 66 existing enemy evidence rows. The Bestiary retains all 135 snapshot enemy IDs. MSCW Guidebook was not imported.

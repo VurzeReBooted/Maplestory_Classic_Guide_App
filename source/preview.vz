@@ -1,0 +1,98 @@
+// Run on an isolated in-memory profile store during native UI checks.
+var frame:i32=0
+fn capture(win:*u8) -> i32 {
+  let width=gtk_widget_get_allocated_width(win)
+  let height=gtk_widget_get_allocated_height(win)
+  let im=gdk_pixbuf_get_from_window(gtk_widget_get_window(win),0,0,width,height)
+  let path=sqlite3_mprintf("native-%d.jpg",frame)
+  if im==null || gdk_pixbuf_save(im,path,"jpeg",null,"quality","91",null)==0 { atlas_error("Capture failed.") }
+  g_object_unref(im)
+  sqlite3_free(path)
+  frame+=1
+  if frame==1 { navigate(null,1 as i64 as *u8) }
+  else if frame==2 { jump_record(7) }
+  else if frame==3 {
+    navigate(null,4 as i64 as *u8)
+    filter_jobs(null,2 as i64 as *u8)
+    gtk_window_resize(win,1040,760)
+  }
+  else if frame==4 { open_group(null,12 as i64 as *u8) gtk_combo_box_set_active(group_box,1) }
+  else if frame==5 { toggle_saved(null,null) jump_record(7) toggle_saved(null,null) navigate(null,29 as i64 as *u8) }
+  else if frame==6 { execute("update profiles set job=220,tier=220,lv=17,goal=30,intel=60,luk=15,worn=1372000") load_person() navigate(null,4 as i64 as *u8) }
+  else if frame==7 { launch_tools(null,2 as i64 as *u8) }
+  else if frame==8 { launch_tools(null,1 as i64 as *u8) }
+  else if frame==9 { use_tool(null,7 as i64 as *u8) use_tool(null,23 as i64 as *u8) }
+  else if frame==10 { launch_tools(null,(160000+number("select n from pairs where goods=1092002 and mob=13")) as i64 as *u8) }
+  else if frame==11 { launch_tools(null,40 as i64 as *u8) }
+  else if frame==12 { launch_tools(null,(190000+number("select id from regions where code=10001010")) as i64 as *u8) }
+  else if frame==13 { use_tool(null,54 as i64 as *u8) use_tool(null,55 as i64 as *u8) }
+  else if frame==14 { launch_tools(null,68 as i64 as *u8) }
+  else if frame==15 {
+    start_tools(70)
+    tools_action(4000+number("select id from equipment where code=1372000")) tools_action(113)
+    tools_action(4000+number("select id from equipment where code=1002000")) tools_action(113)
+    launch_tools(null,70 as i64 as *u8)
+  }
+  else if frame==16 { use_tool(null,71 as i64 as *u8) }
+  else if frame==17 { launch_tools(null,76 as i64 as *u8) use_tool(null,404 as i64 as *u8) }
+  else if frame==18 { launch_tools(null,120 as i64 as *u8) use_tool(null,121 as i64 as *u8) use_tool(null,(1000+number("select id from moves where code=2001003")) as i64 as *u8) use_tool(null,126 as i64 as *u8) }
+  else if frame==19 { use_tool(null,122 as i64 as *u8) }
+  else if frame==20 { execute("update lab set enemy=700004;update strategy set health=400,mana=600,follow=2001002 where side='A'") launch_tools(null,142 as i64 as *u8) }
+  else if frame==21 { use_tool(null,145 as i64 as *u8) }
+  else if frame==22 { launch_tools(null,147 as i64 as *u8) }
+  else if frame==23 { launch_tools(null,143 as i64 as *u8) use_tool(null,148 as i64 as *u8) }
+  else if frame==24 { launch_tools(null,157 as i64 as *u8) }
+  else if frame==25 { execute("insert into sequences select pid,side,3,2201003,2 from editing") launch_tools(null,158 as i64 as *u8) }
+  else if frame==26 { launch_tools(null,160 as i64 as *u8) use_tool(null,(1000+number("select id from available_wards where code=2001000")) as i64 as *u8) }
+  else if frame==27 { launch_tools(null,161 as i64 as *u8) }
+  else if frame==28 { launch_tools(null,163 as i64 as *u8) }
+  else if frame==29 { launch_tools(null,3000 as i64 as *u8) }
+  else if frame==30 { start_route(number("select id from regions where code=10001000")) execute("insert or ignore into waypoints(pid,code) select pid,10002000 from active") launch_tools(null,3001 as i64 as *u8) }
+  else if frame==31 { launch_tools(null,3002 as i64 as *u8) }
+  else if frame==32 { launch_tools(null,4701 as i64 as *u8) }
+  else if frame==33 { launch_tools(null,3005 as i64 as *u8) }
+  else if frame==34 { launch_tools(null,3006 as i64 as *u8) use_tool(null,3215 as i64 as *u8) }
+  else if frame==35 { launch_tools(null,3003 as i64 as *u8) }
+  else { gtk_main_quit() return 0 }
+  return 1
+}
+fn gallery_checks() {
+  let suggested=destination[0]
+  open_pick(null,null)
+  if selected==0 || selected!=suggested { atlas_error("Dashboard link") }
+  clear_recent()
+  navigate(null,4 as i64 as *u8)
+  if gtk_notebook_get_current_page(book)!=4 { atlas_error("Home screen") }
+  open_group(null,12 as i64 as *u8)
+  gtk_combo_box_set_active(group_box,1)
+  if shown!=40 || number("select count(*) from facets where gid=1 and label='Chairs'")!=1 { atlas_error("Chair group") }
+  turn(null,40 as i64 as *u8)
+  if shown!=26 { atlas_error("Chair pagination") }
+  gtk_entry_set_text(search,"Relaxer")
+  reset_list(null,null)
+  if shown==0 || shown>=26 || offset!=0 { atlas_error("Group search") }
+  navigate(null,4 as i64 as *u8)
+  filter_jobs(null,4 as i64 as *u8)
+  if gtk_widget_get_visible(advanced[1])!=0 || gtk_widget_get_visible(advanced[9])==0 { atlas_error("Thief filter") }
+  filter_jobs(null,null)
+  click_cover(null,7 as i64 as *u8)
+  if selected!=7 { atlas_error("Class card") }
+  if gtk_style_context_has_class(gtk_widget_get_style_context(rails[4]),"current")==0 || gtk_style_context_has_class(gtk_widget_get_style_context(result_buttons[6]),"current")==0 { atlas_error("Class selection highlight") }
+  toggle_saved(null,null)
+  navigate(null,29 as i64 as *u8)
+  if shown!=1 || selected!=7 || !is_saved { atlas_error("Saved list") }
+  toggle_saved(null,null)
+  if shown!=0 || selected!=0 { atlas_error("Empty saved list") }
+  navigate(null,30 as i64 as *u8)
+  if selected!=7 { atlas_error("Recent list") }
+  gtk_entry_set_text(global_find,"ice lightning")
+  find_any(null,null)
+  if selected!=7 { atlas_error("Punctuation search") }
+  puts("PASS: Saved, Recent and punctuation-insensitive lookup")
+  gtk_entry_set_text(global_find,"Green Mushroom")
+  find_any(null,null)
+  if shown==0 { atlas_error("Global search") }
+  navigate(null,40 as i64 as *u8)
+  if selected!=1 { atlas_error("Resume job") }
+  puts("PASS: home, family filters, illustrated class navigation, search and profile shortcut")
+}

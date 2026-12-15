@@ -1,0 +1,169 @@
+var tool_return:i32=0
+var tool_record:i32=0
+var tool_before:i32=0
+var tool_scroll:i32=0
+var tool_position:i32=0
+var island_image:*u8=null
+var scene_top:i32=0
+fn phone_map(y:i32) {
+  crop(14,y,362,242,16)
+  image(island_image,14,y,362,242,false)
+  restore_canvas()
+  let pins=query("select r.id,r.title,h.x,h.y from hubs h join index_cards r on h.code=r.code and r.section='Maps'")
+  while step(pins) {
+    let x=num(pins,2)+14
+    let top=num(pins,3)+y
+    rect(x,top+2,102,26,13,-15255000)
+    rect(x,top,102,26,13,-2114)
+    jtext(col(pins,1),x+8,top+17,12,-15713499,1)
+    target(1010000+num(pins,0),x,top-7,102,40)
+  }
+  close_cursor(pins)
+}
+fn filter_pill(n:i32,s:*u8,x:i32,y:i32,w:i32) {
+  if layer==n { pill(1000051+n,s,x,y,w,pine,white) }
+  else { pill(1000051+n,s,x,y,w,white,pine) }
+}
+fn phone_dot(i:i32,active:bool) {
+  let x=14+spot_x[i]
+  let y=scene_top+spot_y[i]
+  if active { rect(x-9,y-9,18,18,9,-2114) }
+  var tint:i32= -15320
+  if pin_kind[i]==2 { tint= -13703425 }
+  if pin_kind[i]==3 { tint= -41369 }
+  rect(x-5,y-5,10,10,5,-15713499)
+  rect(x-3,y-3,6,6,3,tint)
+}
+fn phone_local(y:i32) {
+  let title=query("select title from here")
+  if step(title) { jtext(col(title,0),16,y+15,14,pine,1) }
+  close_cursor(title)
+  filter_pill(0,"All",14,y+26,56)
+  filter_pill(1,"NPCs",76,y+26,72)
+  filter_pill(2,"Portals",154,y+26,90)
+  filter_pill(3,"Monsters",250,y+26,126)
+  scene_top=y+71
+  let im=thumbnail(local_id)
+  var iw:i32=0 var ih:i32=0
+  if im!=null { iw=jint(im,"getWidth","()I",null) ih=jint(im,"getHeight","()I",null) }
+  position_scene(362,222,iw,ih)
+  crop(14,scene_top,362,222,14)
+  rect(14,scene_top,362,222,0,-14853293)
+  if im!=null { image(im,14+left_edge,scene_top+top_edge,scene_w,scene_h,true) }
+  var i:i32=0
+  while i<pin_count { if i!=chosen { phone_dot(i,false) } i+=1 }
+  if pin_count>0 { phone_dot(chosen,true) }
+  restore_canvas()
+  target(1000999,14,scene_top,362,222)
+  if im==null { text("Coordinate plot  ·  No minimap available",16,y+310,12,muted,1) }
+  else { text("Approx.  ·  Gold NPCs / Blue portals / Red monsters",16,y+310,12,muted,1) }
+  pill(1000055,zoom_text(),14,y+321,62,amber,black)
+  pill(1000056,"< Prev",84,y+321,82,white,pine)
+  var pos:i32=0
+  if pin_count>0 { pos=chosen+1 }
+  snprintf(&textbuf[0],4096,"%d / %d",pos,pin_count)
+  text(&textbuf[0],183,y+344,14,pine,1)
+  pill(1000057,"Next >",285,y+321,91,white,pine)
+}
+fn phone_tools() {
+  var y=13-scroll_y
+  pill(9,"< Back",14,y,87,pine,white)
+  pill(1000018,"All tools",268,y,108,amber,black)
+  heading(tool_label(),y+49)
+  y+=100
+  if tool_screen==1 { pill(1000070,"Lab",105,13-scroll_y,83,pine,white) pill(1003000,"Journey",190,13-scroll_y,76,pine,white) }
+  if tool_screen==70 { pill(1000120,"Combat",104,13-scroll_y,78,pine,white) pill(1000142,"Advisor",185,13-scroll_y,80,pine,white) }
+  if tool_screen==2 {
+    text("Choose a town or browse by region",16,y+13,13,muted,1)
+    phone_map(y+26)
+    y+=282
+  }
+  if tool_screen==70 { phone_rack(y) y+=263 }
+  if tool_screen>=190000 { phone_local(y) y+=368 }
+  let count=scalar("select count(*) from panel")
+  snprintf(&sqlbuf[0],4096,"select k,title,note,art from panel order by rowid limit 12 offset %d",tool_offset)
+  let c=query(&sqlbuf[0])
+  while step(c) {
+    if y+81>0 && y<height {
+      let k=num(c,0)
+      let id=num(c,3)
+      rect(14,y,362,79,13,white)
+      var x:i32=28
+      if id>0 {
+        let im=thumbnail(id)
+        if im!=null {
+          crop(23,y+13,53,53,10)
+          image(im,23,y+13,53,53,id>15)
+          restore_canvas()
+          x=86
+        }
+      }
+      if x==28 { rect(18,y+15,4,49,2,amber) }
+      crop(x,y+1,349-x,76,0)
+      jtext(col(c,1),x,y+26,15,pine,1)
+      paragraph(col(c,2),x,y+34,348-x,13,muted)
+      restore_canvas()
+      if k!=0 {
+        text(">",354,y+45,17,pine,1)
+        target(1000000+k,14,y,362,79)
+      }
+    }
+    y+=86
+  }
+  close_cursor(c)
+  if tool_offset>0 { pill(1000017,"Previous",16,y,112,white,pine) }
+  snprintf(&textbuf[0],4096,"%d / %d",tool_offset/12+1,(count+11)/12)
+  text(&textbuf[0],165,y+24,14,pine,1)
+  if tool_offset+12<count { pill(1000016,"Next >",257,y,116,pine,white) }
+  extent=y+132+scroll_y
+}
+fn browse_tools(k:i32) {
+  tool_return=page tool_scroll=scroll_y tool_before=previous tool_record=selected tool_position=position
+  start_tools(k)
+  page=11 scroll_y=0
+}
+fn tool_input(k:i32) {
+  if k==18 { start_tools(1) scroll_y=0 return }
+  if k==15 && tool_level==0 {
+    page=tool_return scroll_y=tool_scroll previous=tool_before selected=tool_record position=tool_position
+    if page==4 {
+      snprintf(&sqlbuf[0],4096,"select count(*) from shelf where kind=0 and rid=%d",selected)
+      saved_now=scalar(&sqlbuf[0])>0
+    }
+    return
+  }
+  if k>=20000 && k<30000 {
+    activate(1000+k-20000)
+    return
+  }
+  tools_action(k)
+  if k==3202 || k==3203 { picks_dirty=true }
+  if k==23 { release(styled) styled=null cached_id= -1 }
+  if k==26 && transfer_status==2 { tool_return=0 tool_scroll=0 }
+  if (k<10000 && ((k<27 || k>39) && (k<81 || k>98) && (k<124 || k>141 || k==128) && (k<148 || k>156 || k==151) && (k<169 || k>178 || k==171))) || k/10000==1 || k/10000==8 || k/10000==9 || (k/10000>=14 && k/10000!=18) { scroll_y=0 }
+}
+
+fn phone_rack(y:i32) {
+  rect(14,y,362,251,18,pine)
+  crop(114,y+12,162,194,14)
+  image(photos[lab_portrait()],114,y+12,162,194,false)
+  restore_canvas()
+  snprintf(&textbuf[0],4096,"BUILD %s   ·   Lv %d",lab_side(),scalar("select lv from me"))
+  text(&textbuf[0],133,y+232,14,white,1)
+  let c=query("select n,name,art,broken from rack order by n")
+  while step(c) {
+    let n=num(c,0)
+    var x:i32=21
+    if n>5 { x=282 }
+    let t=y+6+(n-1)%5*48
+    rect(x,t,87,45,9,white)
+    let artid=num(c,2)
+    if num(c,3)>0 { text("Broken",x+14,t+26,13,muted,1) }
+    else if artid>0 {
+      image(thumbnail(artid),x+29,t+1,29,28,true)
+      jtext(col(c,1),x+12,t+41,11,pine,1)
+    } else { jtext(col(c,1),x+12,t+27,13,pine,1) }
+    target(1000100+n,x,t,87,45)
+  }
+  close_cursor(c)
+}
