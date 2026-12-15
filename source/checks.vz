@@ -91,7 +91,7 @@ fn check_dashboard() {
   if number("select count(*) from dashboard d join armory a on a.id=d.id where d.slot=1 and a.slot=133 and a.dex=0 and a.str>0")!=1 { atlas_error("STR thief picks") }
   execute("update profiles set build=1")
   if number("select count(*) from dashboard d join armory a on a.id=d.id where d.slot=1 and a.slot=133 and a.str=0 and a.dex>0")!=1 { atlas_error("DEX thief picks") }
-  execute("insert into progress select 1,r.code,1 from journal_picks p join atlas.records r using(id) where p.pos=2")
+  execute("insert into progress select 1,r.code,1 from (select * from journal_picks limit 1 offset 1) p join atlas.records r using(id)")
   if number("select count(*) from dashboard d join atlas.records r using(id) join progress p using(code) where d.slot=2 and p.state=1")!=1 { atlas_error("Resume active quest") }
   execute("update progress set state=2")
   if number("select count(*) from dashboard d join atlas.records r using(id) join progress p using(code) where d.slot=2")!=0 { atlas_error("Completed quest returned") }

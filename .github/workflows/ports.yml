@@ -22,8 +22,8 @@ jobs:
         run: |
           set -eo pipefail
           mkdir -p Atlas/data
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/f64e4e20e2c8eb4a47455145d97b94d2f77d891a" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
-          echo "eec3fcb55c374ad200d517eff521c0be794015496224caa725c831c3c9f84aaa  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/7128082e257a94aecc8daf927b07e86e15924f16" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
+          echo "9fefdad23a6b63ec7e90afa9f81a19fbf780f04d15f0299d62edd82c6be0201f  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
           cp data/canopy.jpg data/*.tsv Atlas/data/
           cp *.md Atlas/
       - uses: msys2/setup-msys2@v2
@@ -118,10 +118,10 @@ jobs:
           grep -E 'atlas.db|canopy.jpg' SHA256SUMS | sha256sum -c -
           cp atlas.db data/canopy.jpg *.md assets/
           cp data/*.tsv assets/data/
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/308b6563f07562087e4449d67b3e8680f13abc14" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
-          echo "a8da83c84649f59fcb6ab572dc4874dceb406916db629dbc53adc2fd04e76834  lib/arm64-v8a/libatlas.so" | sha256sum -c -
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/2c6811b995c26cf9d668e6afb3679a20914aa1ca" --jq .content | base64 -d > lib/x86_64/libatlas.so
-          echo "313d7ce3e430803a020cd9607f23265b505e5fa38dff43910223b30b492f1d85  lib/x86_64/libatlas.so" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/b603cf3d7b24f17212190a59ff1648586ec9abdf" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
+          echo "1232a08096099a0e4d3730aaa62ecad762c6e63116f3211ec89aa4a54d8c5d8b  lib/arm64-v8a/libatlas.so" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/61de8b04df773c29d594795cdfcf9afb1c96e03c" --jq .content | base64 -d > lib/x86_64/libatlas.so
+          echo "c9ecef6512c7247f7f1483b682e0ac3159807609e2b8a86f8975b7e7673f4cf7  lib/x86_64/libatlas.so" | sha256sum -c -
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
           aapt package -f -M packaging/AndroidManifest.xml -I "$ANDROID_HOME/platforms/android-35/android.jar" -S packaging/res -A assets -F unsigned.apk
           zip -q -r unsigned.apk lib
@@ -165,7 +165,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/d075ece3784d97d383ee72bac3a9b3775a94edec" --jq .content | base64 -d > maple-field-atlas
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/caeda96fed861df67635da53bd1a3a85084ed0b6" --jq .content | base64 -d > maple-field-atlas
           chmod +x maple-field-atlas
           cat data/atlas.xz.* | xz -dc >atlas.db
           package="Maple-Field-Atlas-$VERSION-Linux-x86_64.run"
