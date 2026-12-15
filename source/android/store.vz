@@ -5,7 +5,7 @@ import "../rules.vz"
 var sqlbuf:[u8;4096]=[0;4096]
 fn init_db() {
   var dir:[u8;1024]=[0;1024]
-  snprintf(&dir[0],1024,"%s/atlas-r33.db",activity[4])
+  snprintf(&dir[0],1024,"%s/atlas-r34.db",activity[4])
   copy_asset("atlas.db",&dir[0])
   snprintf(&sqlbuf[0],4096,"ATTACH DATABASE '%s' AS atlas",&dir[0])
   snprintf(&dir[0],1024,"%s/profiles.sqlite",activity[4])
@@ -14,11 +14,11 @@ fn init_db() {
   db=keep(factory(cls("android/database/sqlite/SQLiteDatabase"),"openOrCreateDatabase","(Ljava/lang/String;Landroid/database/sqlite/SQLiteDatabase$CursorFactory;)Landroid/database/sqlite/SQLiteDatabase;",&a[0]))
   if db==null { error("Cannot open profiles") }
   execute(&sqlbuf[0])
-  snprintf(&dir[0],1024,"%s/extra-r33.db",activity[4])
+  snprintf(&dir[0],1024,"%s/extra-r34.db",activity[4])
   copy_asset("data/extra.db",&dir[0])
   snprintf(&sqlbuf[0],4096,"ATTACH DATABASE '%s' AS extra",&dir[0])
   execute(&sqlbuf[0])
-  snprintf(&dir[0],1024,"%s/sim-r33.db",activity[4])
+  snprintf(&dir[0],1024,"%s/sim-r34.db",activity[4])
   copy_asset("data/sim.db",&dir[0])
   snprintf(&sqlbuf[0],4096,"ATTACH DATABASE '%s' AS sim",&dir[0])
   execute(&sqlbuf[0])
@@ -39,7 +39,7 @@ fn init_db() {
   copy_asset("canopy.jpg",&dir[0])
   a[0]=string_utf(&dir[0]) as i64
   photos[0]=keep(factory(bitmap,"decodeFile","(Ljava/lang/String;)Landroid/graphics/Bitmap;",&a[0]))
-  snprintf(&dir[0],1024,"%s/world-r33.jpg",activity[4])
+  snprintf(&dir[0],1024,"%s/world-r34.jpg",activity[4])
   copy_asset("data/world.jpg",&dir[0])
   a[0]=string_utf(&dir[0]) as i64
   island_image=keep(factory(bitmap,"decodeFile","(Ljava/lang/String;)Landroid/graphics/Bitmap;",&a[0]))

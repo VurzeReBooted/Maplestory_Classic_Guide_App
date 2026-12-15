@@ -1,0 +1,181 @@
+// Shared build planning. Preview rows live only in this connection.
+fn expansion_setup() {
+  execute("create table if not exists sequences(pid int,side text,pos int,skill int,times int,primary key(pid,side,pos),unique(pid,side,skill))")
+  execute("create table if not exists barriers(pid int,side text,code int,tier int,primary key(pid,side,code))")
+  execute("create table if not exists quotes(pid int,code int,price int,primary key(pid,code))")
+  execute("create temp table controls(pos int,missing int,resource int,potion int,tick int)")
+  execute("insert into controls values(3,50,0,2000000,10)")
+  execute("create temp table blocks(side text,pos int,skill int,title text,tier int,learned int,times int,damage real,mp int,hp int,ms int,cycle int,primary key(side,pos))")
+  execute("create temp table positions(pos int primary key)")
+  execute("insert into positions values(3),(4),(5)")
+  execute("create temp table active_wards(side text primary key,flat int,mag int,pct int,mitigation int,blessing int,redirect int,upkeep int)")
+  execute("create temp table options(test int primary key,body int,hands int)")
+  execute("insert into options select 10000+10*a.n+b.n,a.n,b.n from (select 0 n union all select 1 union all select 2) a cross join (select 0 n union all select 1 union all select 2 union all select 3 union all select 4) b")
+  execute("create temp table set_candidates(kind int primary key,id int,slot int,code int,bulky int)")
+  execute("create temp table bundles(test int,slot int,code int,fresh int,primary key(test,slot))")
+  execute("create temp table champion(test int,dps real,margin int,gain real)")
+  execute("create temp view available_wards as select s.*,coalesce(b.tier,0) selected_rank from skill_status s cross join draft d left join barriers b on b.pid=d.pid and b.side=d.side and b.code=s.code where s.job in (d.job,d.job/100*100) and exists(select 1 from sim.wards w where w.code=s.code)")
+  execute("create temp view cast_order as select * from blocks where side=(select side from editing)")
+  execute("create temp view total_cycle as select side,sum(damage) total_damage,count(damage)=count(*) complete,sum(mp) total_mp,sum(hp) total_hp,max(sum(ms+(times-1)*cycle),max(times*cycle)) duration_ms,sum(times) casts from blocks group by side")
+}
+fn refresh_wards() {
+  execute("delete from active_wards")
+  execute("insert into active_wards select d.side,coalesce(sum(w.wd),0),coalesce(sum(w.md),0),coalesce(sum(w.wd_pct),0), coalesce(sum(case when w.code=2301002 then w.x end),0),coalesce(sum(case when w.code=2301003 then w.y end),0), coalesce(sum(case when w.code=2001000 then w.x end),0),coalesce(sum(w.cost),0) from drafts d left join barriers b using(pid,side) left join sim.wards w on w.code=b.code and w.tier=b.tier and w.code/10000 in (d.job,d.job/100*100) group by d.side")
+}
+fn refresh_blocks() {
+  execute("delete from blocks")
+  execute("insert into blocks select side,1,move,ability,stage,learned,1,per_cast,mp,hp_cost,ms,cycle from performance")
+  execute("insert into blocks select f.side,2,f.move,f.ability,f.stage,f.learned,g.repeats,f.per_cast*g.repeats,f.mp*g.repeats,f.hp_cost*g.repeats,f.ms,f.cycle from estimates f join strategy g using(pid,side) join performance p using(pid,side) where f.test<0 and g.follow=f.move and p.move>0 and p.move<>f.move")
+  execute("insert into blocks select f.side,q.pos,f.move,f.ability,f.stage,f.learned,q.times,f.per_cast*q.times,f.mp*q.times,f.hp_cost*q.times,f.ms,f.cycle from estimates f join sequences q using(pid,side) join performance p using(pid,side) where f.test<0 and f.move=q.skill and p.move>0 and f.move<>p.move and not exists(select 1 from blocks b where b.side=f.side and b.pos=2 and b.skill=q.skill)")
+}
+// Evaluate compatible body and hand combinations with all other upgrades together.
+// Unchanged items retain their scroll stats. New items start clean.
+fn preview_sets() {
+  execute("delete from champion")
+  execute("delete from set_candidates")
+  execute("delete from bundles")
+  execute("insert or ignore into set_candidates select case when r.slot=1 and f.bulky then 11 else r.slot end,r.id,r.slot,r.code,f.bulky from swaps_ranked r join swaps f on f.id=r.id where r.gain>0 or (r.slot in (1,3,4,5,8) and r.gain is not null) order by r.gain desc,coalesce(r.increase,0) desc,r.id")
+  execute("insert into bundles select o.test,p.slot,p.code,1 from options o join set_candidates p on p.slot not in (1,3,4,5,8) or (o.body=1 and p.slot=5) or (o.body=2 and p.slot in (3,4) and (exists(select 1 from wearing where slot=5) or exists(select 1 from swaps_ranked r where r.id=p.id and gain>0))) or (o.hands=4 and p.kind=1) or (o.hands=1 and p.kind=11) or (o.hands=2 and p.kind in (1,8)) or (o.hands=3 and p.kind=8 and not exists(select 1 from wearing where slot=1 and bulky))")
+  execute("insert into bundles select o.test,w.slot,w.code,0 from options o cross join wearing w where not exists( select 1 from bundles b join equipment e on e.code=b.code where b.test=o.test and (b.slot=w.slot or (b.slot=5 and w.slot in (3,4)) or (w.slot=5 and b.slot in (3,4)) or (b.slot=1 and e.bulky and w.slot=8) or (b.slot=8 and w.slot=1 and w.bulky)))")
+  execute("insert into variants select d.side,o.test,null,(select e.subtype from bundles b join equipment e on e.code=b.code where b.test=o.test and b.slot=1 and b.fresh),0 from options o cross join draft d where not exists(select 1 from wearing w where w.slot=1 and not exists(select 1 from bundles b where b.test=o.test and b.slot=1))")
+  execute("insert into trial_stats select a.side,b.test,a.stat,a.amount from bundles b join addends a using(slot) where b.fresh=0 and a.side=(select side from editing)")
+  execute("insert into trial_stats select d.side,b.test,r.stat,r.amount from bundles b join ratings r on r.code=b.code cross join draft d where b.fresh=1")
+  execute("delete from trial_stats where test between 1 and 9999")
+  execute("delete from variants where test between 1 and 9999")
+  evaluate_variants()
+  execute("insert into champion select a.test,a.dps,a.margin,case b.goal_mode when 0 then a.dps-b.dps else a.margin-b.margin end gain from survival a join live_build b using(side) where a.test>=10000 and gain>0 order by gain desc,coalesce(a.margin,0) desc,a.dps desc,(select count(*) from bundles z where z.test=a.test and z.fresh),a.test limit 1")
+}
+fn apply_set() {
+  if tool_screen!=164 || total("select count(*) from champion")!=1 { return }
+  execute("begin immediate")
+  execute("delete from attempts where (pid,side) in (select pid,side from editing) and slot not in (select slot from proposed where fresh=0)")
+  execute("delete from outfit where (pid,side) in (select pid,side from editing) and slot not in (select slot from proposed where fresh=0)")
+  execute("insert into outfit select d.pid,d.side,p.slot,p.code from proposed p cross join draft d where p.fresh=1")
+  execute("commit")
+  if tool_level>0 { tool_level-=1 }
+  tool_screen=157 tool_offset=0
+}
+fn supplies_setup() {
+  execute("create temp view proposed as select b.* from bundles b join champion c using(test)")
+  execute("create temp view catalogue as select r.*,i.id,q.price,x.resource,x.missing,b.pool,b.reserve, case when b.pool is null then 0 else min(b.pool-1,b.pool*x.missing/100) end lost_hp, coalesce(b.reserve*x.missing/100,0) lost_mp, r.hp_gain+coalesce(b.pool*r.hp_pct/100,0) raw_hp,r.mp_gain+coalesce(b.reserve*r.mp_pct/100,0) raw_mp from sim.remedies r join index_cards i on i.code=r.code and i.section='Items' cross join race_here b cross join controls x left join quotes q on q.pid=b.pid and q.code=r.code")
+  execute("create temp view doses as select c.*,min(raw_hp,lost_hp) restored_hp,min(raw_mp,lost_mp) restored_mp,case resource when 0 then min(raw_hp,lost_hp) else min(raw_mp,lost_mp) end recovery from catalogue c")
+  execute("create temp view dose as select d.* from doses d join controls x on x.potion=d.code")
+  execute("create temp view chosen_wards as select a.*,w.wd,w.md,w.wd_pct,w.x,w.y,w.cost from available_wards a left join sim.wards w on w.code=a.code and w.tier=a.selected_rank")
+}
+fn expansion_panel() {
+  if tool_screen==157 || tool_screen==164 {
+    preview_sets()
+    if tool_screen==157 { execute("insert into panel select 148,case goal_mode when 0 then 'Goal · Direct DPS' else 'Goal · HP margin' end,'Switch goal · one candidate per gear type',0 from race_here") }
+    execute("insert into panel select 147,'Set HP first','HP margin needs a base health value',0 from race_here where goal_mode=1 and pool is null")
+    execute("insert into panel select 0,'No better set found','Keep current gear or change the goal',0 from race_here where not exists(select 1 from champion) and (goal_mode=0 or pool is not null)")
+    execute("insert into panel select 0,'Build '||b.side||' · Set comparison',case when c.dps is null or b.dps is null then 'DPS unknown' else printf('%.1f → %.1f DPS',b.dps,c.dps) end||coalesce(' · HP margin '||b.margin||' → '||c.margin,''),0 from champion c cross join race_here b")
+    if tool_screen==157 {
+    execute("insert into panel select 164,'Review changes','Preview only · no equipment changed',0 from champion")
+    } else {
+    execute("insert into panel select 165,'Apply to build '||side,'Replaced gear loses all trial scrolls. Cannot undo.',0 from race_here cross join champion")
+    }
+    execute("insert into panel select 0,n.name||' · '||coalesce(e.title,'Remove'),case when b.fresh=0 then 'Keep · preserve scrolls' when b.code is null then 'Remove '||w.title||' · '||w.used||' rolls' else coalesce('Replace '||w.title||' · '||w.used||' rolls','Fill empty slot') end,coalesce(e.id,w.id) from sockets n left join proposed b on b.slot=n.n left join equipment e on e.code=b.code left join wearing w on w.slot=n.n where (b.code is not null or w.code is not null) and exists(select 1 from champion) order by coalesce(b.fresh,1) desc,n.n")
+    execute("insert into panel values(0,'Search scope','Tests compatible shortlists. Verify requirements before applying.',0)")
+  }
+  if tool_screen==158 {
+    execute("insert into panel select 0,case when sustained is null then 'Unknown DPS' else printf('%.1f direct DPS',sustained) end,period||' ms · '||casts||' casts · '||coalesce(spent||' MP','Manual'),0 from race_here")
+    execute("insert into panel select 120,'1 · '||ability,'Choose first attack, rank and timing',0 from race_here")
+    execute("insert into panel select 146,'2 · '||coalesce(follow_name||' × '||repeats,'Choose attack'),'Edit follow-up or reset to single attack',0 from race_here")
+    execute("insert into panel select 149,'Second skill +1','Repeat up to nine casts',0 from race_here where follow_name is not null")
+    execute("insert into panel select 150,'Second skill −1','Minimum one cast',0 from race_here where follow_name is not null")
+    execute("insert into panel select 163+p.pos,p.pos||' · '||coalesce(c.title||' × '||c.times,'Add skill'),case when c.skill is null then 'Choose a distinct attack' else case when c.learned=0 then 'Preview' else 'Learned' end||' rank '||c.tier||' · '||c.mp||' MP' end,0 from positions p left join cast_order c using(pos) order by p.pos")
+    execute("insert into panel select 161,'Check supplies',coalesce(spent||' MP · '||spent_hp||' HP per cycle','Use a ranked first attack'),0 from race_here")
+    execute("insert into panel values(0,'Order and timing','Empty or duplicate attacks are skipped. One interval applies to all casts.',0)")
+  }
+  if tool_screen==159 {
+    execute("insert into panel select 169,'Casts +1 · '||times,'Maximum nine',0 from cast_order where pos=(select pos from controls)")
+    execute("insert into panel select 170,'Casts −1','Minimum one',0 from cast_order where pos=(select pos from controls)")
+    execute("insert into panel select 179,'Move earlier','Swap with the preceding extra slot',0 from cast_order where pos=(select pos from controls) and pos>3")
+    execute("insert into panel select 180,'Move later','Swap with the next extra slot',0 from cast_order where pos=(select pos from controls) and pos<5")
+    execute("insert into panel select 171,'Clear slot '||pos,'Remove this step only',0 from controls")
+    execute("insert into panel select 120,'Choose first attack','Manual mode pauses extra skills',0 from race_here where move=0")
+    execute("insert into panel select 1000+id,ability||' · '||stage,case when learned=0 then 'Preview' else 'Learned' end||' · '||mp||' MP per cast',id from alternatives where (select move from race_here)>0 and move not in (select skill from cast_order) order by id")
+    execute("insert into panel select 0,'No unused attacks','Clear another slot to move a skill here',0 from race_here where move>0 and not exists(select 1 from alternatives where move not in (select skill from cast_order))")
+  }
+  if tool_screen==160 {
+    execute("insert into panel select 147,tolerance,coalesce('Worst hit · '||worst||' HP + '||diverted||' MP','Check monster stats'),0 from race_here")
+    execute("insert into panel select 0,'DEF '||armor||' · Magic DEF '||resistance,upkeep||' MP to activate · assumed already active',0 from race_here")
+    execute("insert into panel select 0,'Set MP for Magic Guard','No MP diversion until MP is set',0 from race_here where redirect>0 and reserve is null")
+    execute("insert into panel select 1000+id,title||case when selected_rank=0 then ' · Off' else ' · '||selected_rank||'/'||cap end,case when selected_rank=0 then 'Learned '||learned||' · preview rank' when code=2001000 then x||'% to MP' when code=2301002 then x||'% less physical damage' when code=2301003 then y||'% less damage' when code=1001000 then '+'||wd_pct||'% weapon DEF' else '+'||wd||' DEF · +'||md||' magic DEF' end,id from chosen_wards order by code")
+    execute("insert into panel select 0,'No supported skills','Check Warrior or Magician jobs',0 from race_here where not exists(select 1 from available_wards)")
+    execute("insert into panel values(172,'Clear defenses','Cycle each skill through learned, max and off. Unlearned starts at rank 1.',0)")
+    execute("insert into panel values(0,'MP is shared','Worst hits assume full MP after buff costs. Casting reduces protection.',0)")
+  }
+  if tool_screen==161 {
+    execute("insert into panel select 173,case resource when 0 then 'Rank by HP' else 'Rank by MP' end,'Switch resource · priced items first',0 from controls")
+    execute("insert into panel select 174,missing||'% missing','Cycle 25, 50, 75 or 100% · keep at least 1 HP',0 from controls")
+    execute("insert into panel select 147,coalesce(pool||' HP','Set HP')||' · '||coalesce(reserve||' MP','Set MP'),'Adjust the base pools. Enter prices per item.',0 from race_here")
+    execute("insert into panel select 700+r.rowid,d.title,d.recovery||case d.resource when 0 then ' HP' else ' MP' end||case when d.price is null then ' · Set price' else printf(' · %.2f per meso',1.0*d.recovery/d.price) end||case when d.cooldown>0 then ' · '||d.cooldown||'s' else '' end,d.id from doses d join sim.remedies r using(code) where d.recovery>0 order by d.price is not null desc,1.0*d.recovery/d.price desc,d.recovery desc,d.code")
+  }
+  if tool_screen==162 {
+    execute("insert into panel select 20000+id,title,'#'||code||' · '||case when cooldown>0 then cooldown||' s cooldown' else 'No listed cooldown' end,id from dose")
+    execute("insert into panel select 0,'Useful · '||restored_hp||' HP + '||restored_mp||' MP','Waste · '||(raw_hp-restored_hp)||' HP + '||(raw_mp-restored_mp)||' MP',0 from dose")
+    execute("insert into panel select 175,'Price step · '||tick,'Cycle 1, 10, 100 or 1000 mesos',0 from controls")
+    execute("insert into panel select 176,coalesce(price||' mesos','Price unset')||' +','Increase your purchase price',0 from dose")
+    execute("insert into panel values(177,'Price −','Reduce by step · zero removes price',0)")
+    execute("insert into panel select 0,printf('%.2f per meso',recovery*1.0/price),case resource when 0 then 'Useful HP' else 'Useful MP' end||' per meso at this deficit',0 from dose where price>0")
+    execute("insert into panel select 0,'MP budget · '||((need+restored_mp-1)/restored_mp)||' uses',coalesce(price*((need+restored_mp-1)/restored_mp)||' mesos','Set price')||' · assumes same recovery each time',0 from (select d.*,max(0,b.rounds*b.spent-b.reserve) need from dose d cross join race_here b) where restored_mp>0 and need>0")
+    execute("insert into panel values(178,'Clear price','Remove this quote from the profile',0)")
+  }
+  if tool_screen==163 {
+    execute("insert into panel select 0,'Level '||lv||' → '||goal,ap||' AP · '||sp||' SP · '||max(0,goal-lv)||' levels to goal',0 from me")
+    execute("insert into panel select 147,'Survive the next hit',(1-margin)||' more HP needed · check defenses',0 from race_here where margin<=0")
+    execute("insert into panel select 160,'Review defensive skills','Compare learned ranks against incoming hits',0 from race_here where exists(select 1 from available_wards where learned>0 and selected_rank=0)")
+    execute("insert into panel select 161,'Plan MP refills',(rounds*spent-reserve)||' MP short for this target',0 from race_here where rounds*spent>reserve")
+    execute("insert into panel select 20000+r.id,'Next · '||p.name,'Spend '||p.spend||' SP · rank '||p.base||' → '||(p.base+p.spend),r.id from skill_plan p join index_cards r on p.code=r.code and r.section='Skills' where p.spend>0 order by p.used limit 1")
+    execute("insert into panel select 20000+r.id,'Goal · '||r.title,case when not a.eligible then 'Check job restriction' else 'Lv '||a.minlv||' · '||(ds+dd+di+dl)||' AP required · '||budget||' projected' end,r.id from ap_plan a join index_cards r on a.target=r.code and r.section='Items'")
+    execute("insert into panel select 20000+id,'Train · '||title,reason||' · '||extra,id from training_picks limit 2")
+    execute("insert into panel select 20000+id,'Quest · '||title,reason||' · '||extra,id from journal_picks limit 2")
+    execute("insert into panel select 20000+id,'Gear · '||title,reason||' · '||extra,id from upgrade_picks limit 2")
+    execute("insert into panel select 157,'Review full set','Optimize for the current target',0 from race_here")
+  }
+}
+fn expansion_action(k:i32) {
+  if k>=157 && k<=164 { lab_go(k) }
+  if k==165 { apply_set() }
+  if k>=166 && k<=168 {
+    record_write("update controls set pos=%d",k-163)
+    lab_go(159)
+  }
+  if k==169 { execute("update sequences set times=min(9,times+1) where (pid,side,pos) in (select pid,side,pos from editing cross join controls)") }
+  if k==170 { execute("update sequences set times=max(1,times-1) where (pid,side,pos) in (select pid,side,pos from editing cross join controls)") }
+  if k==179 || k==180 {
+    execute("begin immediate")
+    record_write("update sequences set pos=case when pos=(select pos from controls) then 0 else -pos end where (pid,side) in (select pid,side from editing) and pos in (select pos from controls union all select pos+%d from controls)",2*k-359)
+    execute("update sequences set pos=(select pos from controls) where pos<0 and (pid,side) in (select pid,side from editing)")
+    record_write("update controls set pos=pos+%d",2*k-359)
+    execute("update sequences set pos=(select pos from controls) where pos=0 and (pid,side) in (select pid,side from editing)")
+    execute("commit")
+  }
+  if k==171 { execute("delete from sequences where (pid,side,pos) in (select pid,side,pos from editing cross join controls)") }
+  if tool_screen==159 && (k==171 || k>=2000) {
+    if k>=2000 {
+      record_write("insert or replace into sequences select d.pid,d.side,x.pos,m.code,1 from editing d cross join controls x cross join moves m where m.id=%d and m.code not in (select skill from cast_order)",k-1000)
+    }
+    if tool_level>0 { tool_level-=1 }
+    tool_screen=158 tool_offset=0
+  }
+  if k==172 { execute("delete from barriers where (pid,side) in (select pid,side from editing)") }
+  if tool_screen==160 && k>=2000 {
+    record_write("insert or replace into barriers select e.pid,e.side,w.code,case when w.selected_rank=0 then max(1,w.learned) when w.selected_rank<w.cap then w.cap else 0 end from editing e cross join available_wards w where w.id=%d",k-1000)
+    execute("delete from barriers where tier=0 and (pid,side) in (select pid,side from editing)")
+  }
+  if k==173 { execute("update controls set resource=1-resource") tool_offset=0 }
+  if k==174 { execute("update controls set missing=missing%100+25") tool_offset=0 }
+  if k>=700 && k<800 {
+    record_write("update controls set potion=(select code from sim.remedies where rowid=%d)",k-700)
+    lab_go(162)
+  }
+  if k==175 { execute("update controls set tick=case when tick=1000 then 1 else tick*10 end") }
+  if k==176 { execute("insert or replace into quotes select d.pid,x.potion,min(999999,coalesce(q.price,0)+x.tick) from editing d cross join controls x left join quotes q on q.pid=d.pid and q.code=x.potion") }
+  if k==177 {
+    execute("update quotes set price=max(0,price-(select tick from controls)) where pid=(select pid from editing) and code=(select potion from controls)")
+    execute("delete from quotes where price=0 and pid=(select pid from editing)")
+  }
+  if k==178 { execute("delete from quotes where pid=(select pid from editing) and code=(select potion from controls)") }
+}

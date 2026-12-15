@@ -1,4 +1,5 @@
 import "strategy.vz"
+import "expansion.vz"
 // Both plans follow the active profile. Only simulator tables are writable here.
 fn sim_setup() {
   execute("create table if not exists lab(pid integer primary key,side text default 'A',enemy int default 13,slot int default 1,step int default 1,filter int default 0,pick int default 0)")
@@ -39,7 +40,9 @@ fn sim_setup() {
   execute("create temp view chosen_scroll as select a.*,p.capacity-p.used remaining,p.broken from arsenal a cross join piece p where a.code=(select pick from editing)")
   execute("create temp view odds as with recursive trial(n,win,loss,safe,perfect,miss) as (select 0,success/100.0,(100-success)*ruin/10000.0,1.0,1.0,1.0 from chosen_scroll union all select n+1,win,loss,safe*(1-loss),perfect*win,miss*(1-win-loss) from trial where n<(select remaining from chosen_scroll)) select n,100*(1-safe) destroyed,100*perfect flawless,100*(safe-miss) surviving_win from trial where n=(select remaining from chosen_scroll)")
   sim_catalog()
+  expansion_setup()
   tactics_setup()
+  supplies_setup()
 }
 fn simulate() {
   execute("insert or ignore into lab(pid) select id from me")
@@ -47,7 +50,12 @@ fn simulate() {
   execute("insert or ignore into tuning(pid,side) select pid,side from drafts")
   execute("delete from totals")
   execute("insert into totals select side,stat,sum(amount) from addends group by side,stat")
+  refresh_wards()
   prepare_variants()
+  evaluate_variants()
+  if tool_screen>=142 && tool_screen<=164 { refresh_blocks() }
+}
+fn evaluate_variants() {
   execute("delete from result")
   execute("insert into result select h.*,case when invincible then 0 when eva is null then null when eva=0 or chance_base-eva>=25+gap*(lv/2.0+15) then 100.0 else 100*max(0.0,min(1.0,(1+spread-eva/chance_base)/(2*spread))) end,case when scale=0 then 0 else max(1,cast(scale*lo as int)) end,case when scale=0 then 0 else max(1,cast(scale*hi as int)) end from hit_model h")
 }
@@ -81,6 +89,14 @@ fn sim_title() -> *u8 {
   if tool_screen==145 { return "Skill rotation" }
   if tool_screen==146 { return "Follow-up skill" }
   if tool_screen==147 { return "Survival" }
+  if tool_screen==157 { return "Full set preview" }
+  if tool_screen==158 { return "Rotation editor" }
+  if tool_screen==159 { return "Edit rotation slot" }
+  if tool_screen==160 { return "Defensive skills" }
+  if tool_screen==161 { return "Potion efficiency" }
+  if tool_screen==162 { return "Price and recovery" }
+  if tool_screen==163 { return "Progression" }
+  if tool_screen==164 { return "Confirm equipment" }
   return "Character lab"
 }
 fn sim_summary() {
@@ -91,7 +107,7 @@ fn sim_summary() {
   execute("insert into panel select 72,title,'Target · Lv '||lv||' · '||hp||' HP',id from victim")
   execute("insert into panel select 73,'Stats and attack',case spell when 1 then 'Spell' else 'Physical' end||' · '||affinity||' · Mastery '||active_mastery,0 from result where side=(select side from editing)")
   execute("insert into panel select 100+w.slot,'Check '||w.title,'Hypothetical · '||f.eligibility||' requirement',w.id from wearing w join fitting f on f.code=w.code where not w.broken and f.eligibility<>'Ready'")
-  execute("insert into panel select 116,'Copy to empty build '||case side when 'A' then 'B' else 'A' end,'Duplicate settings, equipment and scrolls',0 from editing where not exists(select 1 from worn_set where side<>editing.side) and not exists(select 1 from strategy u where u.pid=editing.pid and u.side<>editing.side and (health+mana+follow+goal_mode>0 or repeats<>1)) and not exists(select 1 from tuning u where u.pid=editing.pid and u.side<>editing.side and (skill<>0 or ms<>1000 or crit+bonus+rage+med+bleed>0)) and not exists(select 1 from drafts p where p.side<>editing.side and (s<>0 or d<>0 or i<>0 or l<>0 or fame<>0 or mastery<>0 or power<>100 or element<>'Neutral' or mode<>0 or ammo<>0))")
+  execute("insert into panel select 116,'Copy to empty build '||case side when 'A' then 'B' else 'A' end,'Duplicate settings, equipment and scrolls',0 from editing where not exists(select 1 from worn_set where side<>editing.side) and not exists(select 1 from sequences q where q.pid=editing.pid and q.side<>editing.side) and not exists(select 1 from barriers q where q.pid=editing.pid and q.side<>editing.side) and not exists(select 1 from strategy u where u.pid=editing.pid and u.side<>editing.side and (health+mana+follow+goal_mode>0 or repeats<>1)) and not exists(select 1 from tuning u where u.pid=editing.pid and u.side<>editing.side and (skill<>0 or ms<>1000 or crit+bonus+rage+med+bleed>0)) and not exists(select 1 from drafts p where p.side<>editing.side and (s<>0 or d<>0 or i<>0 or l<>0 or fame<>0 or mastery<>0 or power<>100 or element<>'Neutral' or mode<>0 or ammo<>0))")
   execute("insert into panel values(75,'Upgrade picks','Rank ready gear for this character',0),(79,'Model notes','Estimates, restrictions and assumptions',0)")
 }
 fn compare_panel() {
@@ -192,6 +208,7 @@ fn lab_panel() {
     execute("insert into panel select 0,'Resource cost per minute',printf('%.1f MP · %.1f HP',mp*60000.0/cycle,hp_cost*60000.0/cycle),0 from current_attack where mp is not null")
   }
   if tool_screen>=142 && tool_screen<=147 { strategy_panel() }
+  if tool_screen>=157 && tool_screen<=164 { expansion_panel() }
   if tool_screen==70 { sim_summary() }
   if tool_screen==71 { compare_panel() }
   if tool_screen==72 {
@@ -219,6 +236,7 @@ fn trial_roll(win:i32,break_roll:i32) {
   record_write("insert into attempts(pid,side,slot,scroll,result) select e.pid,e.side,e.slot,c.code,case when rolls.r/100<success then 1 when rolls.r-100*(rolls.r/100)<ruin then -1 else 0 end from chosen_scroll c cross join editing e cross join (select %d r) rolls where c.remaining>0 and c.broken=0",win*100+break_roll)
 }
 fn lab_action(k:i32) {
+  if (k>=157 && k<=199) || (k>=700 && k<800) || ((tool_screen==159 || tool_screen==160) && k>=2000 && k<3000) { expansion_action(k) return }
   if (k>=142 && k<=156) || (tool_screen==146 && k>=2000 && k<3000) { strategy_action(k) return }
   if k>=120 && k<=123 { lab_go(k) }
   if k>=2000 && k<3000 {
@@ -275,6 +293,8 @@ fn lab_action(k:i32) {
     execute("begin immediate")
     execute("insert or replace into plans select pid,case side when 'A' then 'B' else 'A' end,s,d,i,l,fame,mastery,power,element,mode,ammo from draft")
     execute("insert or replace into strategy select pid,case side when 'A' then 'B' else 'A' end,health,mana,follow,repeats,goal_mode,increment from strategy join editing using(pid,side)")
+    execute("insert into sequences select pid,case side when 'A' then 'B' else 'A' end,pos,skill,times from sequences join editing using(pid,side)")
+    execute("insert into barriers select pid,case side when 'A' then 'B' else 'A' end,code,tier from barriers join editing using(pid,side)")
     execute("insert or replace into tuning select pid,case side when 'A' then 'B' else 'A' end,skill,tier,ms,crit,bonus,rage,med,bleed from tuning join editing using(pid,side)")
     execute("insert into outfit select pid,case side when 'A' then 'B' else 'A' end,slot,code from wearing")
     execute("insert into attempts(pid,side,slot,scroll,result) select pid,case side when 'A' then 'B' else 'A' end,slot,scroll,result from attempts where (pid,side) in (select pid,side from editing) order by seq")
@@ -326,10 +346,13 @@ fn lab_side() -> *u8 {
 fn lab_transport() {
   execute("create temp table elements(n int primary key,name text)")
   execute("insert into elements values(0,'Neutral'),(1,'Fire'),(2,'Ice'),(3,'Lightning'),(4,'Poison'),(5,'Holy')")
-  execute("create temp view lab_rows as select 14 t,side='B' a,enemy b,0 c,0 d,0 e from editing union all select 15,side='B',s+100000,d+100000,i+100000,l+100000 from drafts union all select 16,side='B',fame,mastery,power,n from drafts join elements on element=name union all select 17,side='B',mode,ammo,0,0 from drafts union all select 18,side='B',code,0,0,0 from worn_set union all select 19,side='B',slot,scroll,result+1,0 from (select * from attempts where pid=(select pid from active) order by seq) union all select 20,side='B',skill,tier,ms,crit from tuning where pid=(select pid from active) union all select 21,side='B',bonus,rage,med,bleed from tuning where pid=(select pid from active) union all select 22,side='B',health,mana,follow,repeats+10*goal_mode from strategy where pid=(select pid from active)")
-  execute("create temp view cargo as select rowid seq,case a when 1 then 'B' else 'A' end side,t,b,c,d,e from parcels where t between 14 and 22 and a in (0,1)")
+  execute("create temp view lab_rows as select 14 t,side='B' a,enemy b,0 c,0 d,0 e from editing union all select 15,side='B',s+100000,d+100000,i+100000,l+100000 from drafts union all select 16,side='B',fame,mastery,power,n from drafts join elements on element=name union all select 17,side='B',mode,ammo,0,0 from drafts union all select 18,side='B',code,0,0,0 from worn_set union all select 19,side='B',slot,scroll,result+1,0 from (select * from attempts where pid=(select pid from active) order by seq) union all select 20,side='B',skill,tier,ms,crit from tuning where pid=(select pid from active) union all select 21,side='B',bonus,rage,med,bleed from tuning where pid=(select pid from active) union all select 22,side='B',health,mana,follow,repeats+10*goal_mode from strategy where pid=(select pid from active) union all select 23,side='B',pos,skill,times,0 from sequences where pid=(select pid from active) union all select 24,side='B',code,tier,0,0 from barriers where pid=(select pid from active) union all select 25,0,code,price,0,0 from quotes where pid=(select pid from active)")
+  execute("create temp view cargo as select rowid seq,case a when 1 then 'B' else 'A' end side,t,b,c,d,e from parcels where t between 14 and 25 and a in (0,1)")
 }
 fn load_lab() {
+  execute("insert or ignore into sequences select m.id,p.side,p.b,p.c,p.d from me m,cargo p where p.t=23 and p.b between 3 and 5 and p.d between 1 and 9 and exists(select 1 from sim.techniques where code=p.c and potency>0)")
+  execute("insert or ignore into barriers select m.id,p.side,p.b,p.c from me m,cargo p join sim.wards w on p.b=w.code and p.c=w.tier where p.t=24")
+  execute("insert or ignore into quotes select m.id,p.b,p.c from me m,cargo p join sim.remedies r on r.code=p.b where p.t=25 and p.c between 1 and 999999")
   execute("insert or ignore into strategy(pid,side,health,mana,follow,repeats,goal_mode) select m.id,p.side,p.b,p.c,p.d,p.e%10,cast(p.e/10 as int) from me m,cargo p where p.t=22 and p.b between 0 and 99999 and p.c between 0 and 99999 and (p.d=0 or exists(select 1 from sim.techniques where code=p.d and potency>0)) and p.e between 1 and 19 and p.e%10>0")
   execute("insert or ignore into tuning select m.id,p.side,p.b,p.c,p.d,p.e,q.b,q.c,q.d,q.e from me m,cargo p join cargo q using(side) where p.t=20 and q.t=21 and ((p.b=0 and p.c=1) or exists(select 1 from sim.techniques where code=p.b and tier=p.c and potency>0)) and p.d between 100 and 10000 and p.e between 0 and 100 and q.b between 0 and 300 and q.c between 0 and 30 and q.d between 0 and 20 and q.e between 0 and 20")
   execute("insert or ignore into lab(pid,side,enemy) select m.id,p.side,p.b from me m,cargo p join sim.foes f on p.b=f.code where t=14")

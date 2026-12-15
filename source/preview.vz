@@ -41,6 +41,11 @@ fn capture(win:*u8) -> i32 {
   else if frame==21 { use_tool(null,145 as i64 as *u8) }
   else if frame==22 { launch_tools(null,147 as i64 as *u8) }
   else if frame==23 { launch_tools(null,143 as i64 as *u8) use_tool(null,148 as i64 as *u8) }
+  else if frame==24 { launch_tools(null,157 as i64 as *u8) }
+  else if frame==25 { execute("insert into sequences select pid,side,3,2201003,2 from editing") launch_tools(null,158 as i64 as *u8) }
+  else if frame==26 { launch_tools(null,160 as i64 as *u8) use_tool(null,(1000+number("select id from available_wards where code=2001000")) as i64 as *u8) }
+  else if frame==27 { launch_tools(null,161 as i64 as *u8) }
+  else if frame==28 { launch_tools(null,163 as i64 as *u8) }
   else { gtk_main_quit() return 0 }
   return 1
 }

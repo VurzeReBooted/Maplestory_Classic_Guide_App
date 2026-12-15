@@ -139,7 +139,7 @@ fn tool_input(k:i32) {
   tools_action(k)
   if k==23 { release(styled) styled=null cached_id= -1 }
   if k==26 && transfer_status==2 { tool_return=0 tool_scroll=0 }
-  if (k<10000 && ((k<27 || k>39) && (k<81 || k>98) && (k<124 || k>141 || k==128) && (k<148 || k>156 || k==151))) || k/10000==1 || k/10000==8 || k/10000==9 || (k/10000>=14 && k/10000!=18) { scroll_y=0 }
+  if (k<10000 && ((k<27 || k>39) && (k<81 || k>98) && (k<124 || k>141 || k==128) && (k<148 || k>156 || k==151) && (k<169 || k>178 || k==171))) || k/10000==1 || k/10000==8 || k/10000==9 || (k/10000>=14 && k/10000!=18) { scroll_y=0 }
 }
 
 fn phone_rack(y:i32) {

@@ -52,3 +52,18 @@ create table threats as
 select value->>'id' code,value->>'is_boss' boss,value->>'$.stats.PADamage' physical,value->>'$.stats.MADamage' magical
 from json_each(cast(readfile('monsters.json') as text)) order by code;
 create unique index threat_id on threats(code);
+
+-- Recovery effects. NPC sell values cannot substitute for purchase prices.
+create table remedies as
+select code,title,coalesce(doc->>'$.spec.hp',0) hp_gain,coalesce(doc->>'$.spec.mp',0) mp_gain,
+ coalesce(doc->>'$.spec.hpR',0) hp_pct,coalesce(doc->>'$.spec.mpR',0) mp_pct,
+ coalesce(doc->>'$.stats.useCooldown',0) cooldown
+from items where doc->>'$.spec.morph' is null and max(hp_gain,mp_gain,hp_pct,mp_pct)>0 order by code;
+create unique index remedy_key on remedies(code);
+create table wards as
+select s.value->>'id' code,s.value->>'name' title,j.value->>'level' tier,j.value->>'mpCon' cost,
+ coalesce(j.value->>'indiePdd',0) wd,coalesce(j.value->>'indieMdd',0) md,
+ coalesce(j.value->>'indiePddR',0) wd_pct,coalesce(j.value->>'x',0) x,coalesce(j.value->>'y',0) y
+from json_each(cast(readfile('skills.json') as text)) s,json_each(s.value,'$.levels') j
+where s.value->>'id' in (1001000,1301004,2001000,2001001,2301002,2301003) order by code,tier;
+create unique index ward_key on wards(code,tier);

@@ -129,4 +129,10 @@ insert into checks select 'rank coverage',abs(count(*)-555) from sim.techniques 
 insert into checks select 'threats missing',count(*) from (select * from reference_sim.threats except select * from sim.threats);
 insert into checks select 'threats extra',count(*) from (select * from sim.threats except select * from reference_sim.threats);
 insert into checks select 'boss coverage',abs(count(*)-19) from sim.threats where boss;
+insert into checks select 'remedies missing',count(*) from (select * from reference_sim.remedies except select * from sim.remedies);
+insert into checks select 'remedies extra',count(*) from (select * from sim.remedies except select * from reference_sim.remedies);
+insert into checks select 'wards missing',count(*) from (select * from reference_sim.wards except select * from sim.wards);
+insert into checks select 'wards extra',count(*) from (select * from sim.wards except select * from reference_sim.wards);
+insert into checks select 'ward ranks',abs(count(*)-125) from sim.wards;
+insert into checks select 'recovery item coverage',abs(count(*)-59) from sim.remedies;
 select 'Passed checks',count(*) from checks;
