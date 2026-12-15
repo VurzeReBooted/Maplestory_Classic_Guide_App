@@ -63,7 +63,7 @@ fn field_panel() {
     record_write("insert into panel select 180000+id,case owned when 1 then '✓ ' else '' end||title,'#'||code||' · '||detail,0 from closet where case when %d=42 then owned else n=(select id from focus) end order by title,code",tool_screen)
   }
   if tool_screen==41 {
-    execute("insert into panel select 4,'Shopping targets',count(*)||' needed · '||sum(not exists(select 1 from targets t where t.item=s.id))||' without reported sources',0 from stock s where want>have having count(*)>0")
+    execute("insert into panel select 4,'Shopping targets',count(*)||' needed · '||sum(not exists(select 1 from targets t where t.item=s.id))||' without reported sources',0 from stock s where want>have group by 'targets'")
     execute("insert into panel select 4,'Add your first target','Set an item quantity on your shopping list',0 where not exists(select 1 from stock where want>have)")
     execute("insert into panel select 10000+m.id,m.title,count(distinct t.item)||' targets · '||group_concat(distinct t.title),m.id from targets t join links l on l.dst=t.enemy and l.kind='Monster' join index_cards m on m.id=l.src and m.section='Maps' group by m.id order by count(distinct t.item) desc,m.title,m.code")
   }

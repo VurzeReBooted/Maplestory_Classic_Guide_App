@@ -106,6 +106,33 @@ fn check_dashboard() {
 }
 
 fn check_tools() {
+  var seen:i32=0
+  var npoints:i32=0
+  let rows=query("select id from regions order by id")
+  while step(rows) {
+    let rid=num(rows,0)
+    start_tools(190000+rid)
+    seen+=1
+    npoints+=pin_count
+    let count=pin_count
+    var split:i32=0
+    var k:i32=52
+    while k<=54 {
+      tools_action(k)
+      split+=pin_count
+      if pin_count>0 {
+        tools_action(56)
+        tools_action(55)
+        position_scene(362,222,0,0)
+        if spot_x[chosen]<0 || spot_x[chosen]>=362 || spot_y[chosen]<0 || spot_y[chosen]>=222 { atlas_error("Off screen") }
+      }
+      k+=1
+    }
+    if count!=split { atlas_error("Missing point") }
+  }
+  close_cursor(rows)
+  if seen!=396 || npoints!=10520 { atlas_error("Incomplete sweep") }
+  puts("PASS full sweep of 396 maps, 10520 positions and three layer totals")
   if number("select count(*) from links where kind='Exit'")!=631 { atlas_error("Exit index") }
   if number("select count(distinct recipe) from materials")!=380 { atlas_error("Recipe count") }
   let town=number("select id from index_cards where section='Maps' and code=10001000")

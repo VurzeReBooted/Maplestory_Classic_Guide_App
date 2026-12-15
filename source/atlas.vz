@@ -111,7 +111,7 @@ fn setup_trips() {
 fn trip_links() {
   execute("insert into panel select 65,'Add to trip','Append this stop to your character’s route',0 where not exists(select 1 from trip where id=(select id from here))")
   execute("insert into panel select 66,'Remove from trip','Leave other stops unchanged',0 where exists(select 1 from trip where id=(select id from here))")
-  execute("insert into panel select 64,'My trip',count(*)||' stops · view the current leg',0 from trip having count(*)>0")
+  execute("insert into panel select 64,'My trip',count(*)||' stops · view the current leg',0 from trip group by 'route'")
 }
 fn trip_panel() {
   execute("insert into panel select 2,'Choose a starting point','Select a town or map, then Start here',0 where not exists(select 1 from origin where pid=(select pid from active))")

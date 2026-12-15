@@ -72,6 +72,7 @@ tap 850 118
 capture tools
 tap 360 425
 capture world
+if cmp -s tools.png world.png; then exit 1; fi
 tap 598 910
 capture town
 tap 434 635
@@ -88,6 +89,7 @@ tap 140 88
 tap 425 1125
 tap 425 1360
 capture trip
+if cmp -s coordinates.png zoomed.png || cmp -s npcs.png zoomed.png; then exit 1; fi
 tap 858 87
 tap 426 664
 capture farm
