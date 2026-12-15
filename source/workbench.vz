@@ -169,6 +169,8 @@ fn draw_tools() {
   if tool_level>0 || source_record!=0 { action(bar,"‹ Back",use_tool as *u8,15) }
   if tool_screen!=1 { action(bar,"Field tools",use_tool as *u8,18) }
   pack(bar,caption(tool_label(),"section-title"),1)
+  if tool_screen==70 { desktop_rack(bench_content) }
+  if tool_screen==1 { action(bar,"Character lab",use_tool as *u8,70) }
   if tool_screen==2 { hub_map(bench_content) }
   if tool_screen>=190000 { local_map_ui(bench_content) }
   let grid=gtk_grid_new()
@@ -269,4 +271,45 @@ fn set_readability() {
   let css=sqlite3_mprintf("%s #record,.report,.sheet .report {font-size:%dpx;} button.map-pin {color:#173e33;background:#fff7d8;border:2px solid #18533f;border-radius:18px;padding:6px 12px;font-weight:bold;} button.map-pin label {color:#173e33;} button.map-pin:hover {background:#ffd187;}",colors,15+reading_size*3)
   gtk_css_provider_load_from_data(overlay_css,css,-1,null)
   sqlite3_free(css)
+}
+
+fn desktop_rack(parent:*u8) {
+  let line=row(parent)
+  let lhs=box(1,5)
+  let rhs=box(1,5)
+  let middle=box(1,8)
+  pack(line,lhs,1) pack(line,middle,0) pack(line,rhs,1)
+  let banner=label("")
+  set_fmt(banner,sqlite3_mprintf("BUILD %s  ·  Lv %d",lab_side(),number("select lv from me")))
+  style(banner,"eyebrow")
+  pack(middle,banner,0)
+  let hero=artwork(lab_portrait(),245)
+  gtk_widget_set_size_request(hero,204,245)
+  pack(middle,hero,0)
+  let hero_name=query("select class from me")
+  if step(hero_name) { pack(middle,caption(col(hero_name,0),"pick-title"),0) }
+  close_cursor(hero_name)
+  let st=query("select n,name,item,art,broken from rack order by n")
+  while step(st) {
+    let n=num(st,0)
+    let content=box(0,8)
+    var column=lhs
+    if n>5 { column=rhs }
+    if num(st,3)>0 {
+      let icon=formatted(sqlite3_mprintf("select art from atlas.records where id=%d",num(st,3)))
+      if step(icon) { pack(content,thumb(icon,0,36),0) }
+      close_cursor(icon)
+    } else { pack(content,sign(21+n%5,24),0) }
+    let names=box(1,3)
+    pack(names,caption(col(st,1),"pick-title"),0)
+    var text=col(st,2)
+    if num(st,4)>0 { text="Destroyed" }
+    let item=label(text)
+    gtk_label_set_max_width_chars(item,17)
+    style(item,"location")
+    pack(names,item,0)
+    pack(content,names,1)
+    panel_link(column,content,"shortcut",use_tool as *u8,100+n,1)
+  }
+  close_cursor(st)
 }

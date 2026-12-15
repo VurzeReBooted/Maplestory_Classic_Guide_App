@@ -27,6 +27,14 @@ fn capture(win:*u8) -> i32 {
   else if frame==12 { launch_tools(null,(190000+number("select id from regions where code=10001010")) as i64 as *u8) }
   else if frame==13 { use_tool(null,54 as i64 as *u8) use_tool(null,55 as i64 as *u8) }
   else if frame==14 { launch_tools(null,68 as i64 as *u8) }
+  else if frame==15 {
+    start_tools(70)
+    tools_action(4000+number("select id from equipment where code=1372000")) tools_action(113)
+    tools_action(4000+number("select id from equipment where code=1002000")) tools_action(113)
+    launch_tools(null,70 as i64 as *u8)
+  }
+  else if frame==16 { use_tool(null,71 as i64 as *u8) }
+  else if frame==17 { launch_tools(null,76 as i64 as *u8) use_tool(null,404 as i64 as *u8) }
   else { gtk_main_quit() return 0 }
   return 1
 }

@@ -26,12 +26,15 @@ fn check_transfer() {
       remember_record(4)
       execute("insert or replace into supply select pid,(select code from stock limit 1),4,7 from active")
       execute("insert into observations select pid,1092002,13,100,2 from active; insert into wardrobe select pid,kind,code from active,extra.catalog limit 1")
+      start_tools(70)
+      tools_action(91)
       let st=backup_query()
       if sqlite3_step(st)!=100 { atlas_error("Export") }
       let copy=sqlite3_mprintf("%s",col(st,0))
       sqlite3_finalize(st)
       if !restore(copy) { atlas_error("Reimport") }
       if number("select count(*) from closet where owned")!=1 || number("select count(*) from logbook where kills=100 and hits=2")!=1 { atlas_error("Field backup") }
+      if number("select count(*) from draft where i=1")!=1 { atlas_error("Lab JSON") }
       if number("select count(*) from stock where have=4 and want=7")==0 { atlas_error("Supply backup") }
       if number("select count(*) from shelf where kind=0 and rid=7")!=1 || number("select count(*) from shelf where kind=1")!=0 { atlas_error("Saved backup") }
       sqlite3_free(copy)
@@ -106,6 +109,7 @@ fn check_dashboard() {
 }
 
 fn check_tools() {
+  check_lab()
   var seen:i32=0
   var npoints:i32=0
   let rows=query("select id from regions order by id")
@@ -230,15 +234,65 @@ fn check_tools() {
   execute("insert into progress values(1,1000,2)")
   execute("insert into runs(pid,rate,cost,title) values(1,600,40,'Test')")
   if import_packet("MFA1/1,2,3,4,5,6/") { atlas_error("Incomplete transfer") }
+  start_tools(70)
+  tools_action(102) tools_action(4000+number("select id from equipment where code=1002000")) tools_action(113)
+  tools_action(76) tools_action(401) tools_action(115)
+  tools_action(80) tools_action(91) tools_action(83)
   let packet=query("select data from packet")
   if sqlite3_step(packet)!=100 { atlas_error("Packet") }
   let raw=sqlite3_mprintf("%s",col(packet,0))
   sqlite3_finalize(packet)
   if !import_packet(raw) { atlas_error("Portable import") }
   sqlite3_free(raw)
+  if number("select count(*) from draft where i=1 and element='Fire' and side='B'")!=1 || number("select count(*) from worn_set where used=1")!=1 { atlas_error("Lab clipboard") }
   if number("select pid from active")!=2 || number("select count(*) from shelf where kind=0 and rid=7")!=1 || number("select want from stock where code=4010000")!=10 || number("select learned from skill_status where code=1000000")!=1 || number("select state from route where code=1000")!=2 || number("select rate from runs where pid=2")!=600 { atlas_error("Profile copy") }
   if number("select count(*) from closet where owned")!=1 || number("select count(*) from logbook where kills=101 and hits=1")!=1 { atlas_error("Field transfer") }
   puts("PASS: Pan Lid odds, hunt corrections, map joins, target maps, wardrobe and transfer")
-  execute("delete from wardrobe; delete from observations; delete from reading; delete from profiles where id=2; update active set pid=1; delete from rank; delete from runs; delete from supply; delete from progress; delete from origin; delete from paths")
+  execute("delete from attempts;delete from outfit;delete from plans;delete from lab;delete from wardrobe; delete from observations; delete from reading; delete from profiles where id=2; update active set pid=1; delete from rank; delete from runs; delete from supply; delete from progress; delete from origin; delete from paths")
   puts("PASS: world traversal, farming sources, recipe batches, skill branches and profile transfer")
+}
+fn check_lab() {
+  execute("create temp table original_player as select * from profiles")
+  execute("update profiles set lv=17,job=220,intel=60,luk=15,dex=4,str=4 where id=1")
+  start_tools(70)
+  if number("select count(*) from equipment")!=1240 || number("select count(*) from rack")!=10 { atlas_error("Equipment coverage") }
+  if number("select count(*) from sim.scrolls")!=218 || number("select count(*) from sim.foes")!=135 { atlas_error("Lab reference coverage") }
+  tools_action(101)
+  tools_action(4000+number("select id from equipment where code=1372000"))
+  tools_action(113)
+  if number("select count(*) from result where side='A' and magic=57 and accuracy=42 and bottom=49 and top=70 and hit=100")!=1 { atlas_error("Wand and Green Mushroom reference") }
+  start_tools(73)
+  tools_action(83) tools_action(83) tools_action(83) tools_action(83)
+  if number("select count(*) from result where side='A' and response='Immune' and top=0")!=1 { atlas_error("Poison immunity") }
+  tools_action(80) tools_action(91) tools_action(85)
+  if number("select intel from me")!=60 || number("select bi from draft")!=61 { atlas_error("Stat isolation") }
+  start_tools(70)
+  tools_action(102)
+  tools_action(4000+number("select id from equipment where code=1002000"))
+  tools_action(113)
+  tools_action(76)
+  tools_action(404)
+  if number("select count(*) from odds where destroyed>98 and flawless<0.001")!=1 { atlas_error("Chaos risk") }
+  trial_roll(80,49) simulate()
+  if number("select broken from piece")!=1 { atlas_error("Scroll destruction") }
+  trial_roll(0,0)
+  if number("select count(*) from attempts")!=1 { atlas_error("Destroyed gear was usable") }
+  tools_action(114)
+  trial_roll(80,50) simulate()
+  if number("select broken from piece")!=0 || number("select used from piece")!=1 { atlas_error("Scroll failure") }
+  tools_action(114)
+  start_tools(76) tools_action(401) tools_action(115)
+  if number("select val from totals where side='B' and stat='Accuracy'")!=1 { atlas_error("Scroll gain") }
+  if number("select count(*) from wearing")!=1 || number("select count(*) from worn_set")!=2 { atlas_error("Build isolation") }
+  start_tools(71) start_tools(72) tools_action(213)
+  start_tools(75)
+  start_tools(70)
+  tools_action(103) tools_action(4000+number("select min(id) from equipment where slot=3")) tools_action(113)
+  tools_action(4000+number("select min(id) from equipment where slot=5")) tools_action(113)
+  if number("select count(*) from wearing where slot=3")!=0 { atlas_error("Overall conflict") }
+  tools_action(4000+number("select min(id) from equipment where slot=8")) tools_action(113)
+  tools_action(4000+number("select min(id) from equipment where bulky")) tools_action(113)
+  if number("select count(*) from wearing where slot=8")!=0 { atlas_error("Shield conflict") }
+  execute("delete from attempts;delete from outfit;delete from lab;delete from plans;delete from profiles;insert into profiles select * from original_player;drop table original_player")
+  puts("PASS: A/B gear, reference damage, accuracy, immunity, scroll risk, failed rolls and slot conflicts")
 }

@@ -1,3 +1,4 @@
+import "simulator.vz"
 import "atlas.vz"
 import "fieldwork.vz"
 import "portable.vz"
@@ -29,10 +30,12 @@ fn setup_tools() {
   field_setup()
   atlas_setup()
   setup_trips()
+  sim_setup()
   portable_setup()
 }
 fn rowset(sql:*u8) { execute(sql) }
 fn tool_label() -> *u8 {
+  if tool_screen>=70 && tool_screen<=79 { return sim_title() }
   if tool_screen==1 { return "Field tools" }
   if tool_screen==2 { return "World map" }
   if tool_screen==3 { return "Collection" }
@@ -81,6 +84,7 @@ fn location_panel() {
   execute("insert into panel with recursive trail(place,steps,via) as (select * from paths where place=(select id from here) union all select p.* from paths p join trail t on p.place=t.via) select 10000+r.id,case t.steps when 0 then 'Start  ' else '→ '||t.steps||'   ' end||r.title,'Shortest path · exit links only',r.id from trail t join index_cards r on r.id=t.place order by steps")
 }
 fn item_panel() {
+  execute("insert into panel select 4000+id,'Try in Character lab','Preview gear before equipping',id from here where code in (select code from equipment)")
   execute("insert into panel select 90000+s.id,'Find farming sources',count(f.enemy)||' reported monsters · check evidence',0 from stock s left join sources f on f.item=s.id where s.id=(select id from here) group by s.id")
   execute("insert into panel select 40000+id,'Owned   '||have||'     +1','Add one to your collection',0 from stock where id=(select id from here)")
   execute("insert into panel select 50000+id,'Owned   −1','Remove one copy',0 from stock where id=(select id from here) and have>0")
@@ -120,6 +124,7 @@ fn populate_tools() {
   execute("delete from focus")
   record_write("insert into focus values(%d)",tool_screen%10000)
   field_panel()
+  if tool_screen>=70 && tool_screen<=79 { lab_panel() }
   if tool_screen==1 { menu_panel() }
   if tool_screen==2 { map_panel() }
   if tool_screen==64 { trip_panel() }
@@ -204,7 +209,9 @@ fn start_tools(k:i32) {
 fn tools_action(k:i32) {
   let cmd=k/10000
   let id=k%10000
-  if tool_screen>=190000 && ((k>=51 && k<=57) || (k>=1000 && k<1128)) { adjust_map(k) }
+  if tool_screen>=10000 && tool_screen<20000 && k>=4000 && k<9000 { simulate() lab_action(k) }
+  else if tool_screen>=70 && tool_screen<=79 && k>=80 && k<9000 { lab_action(k) }
+  else if tool_screen>=190000 && ((k>=51 && k<=57) || (k>=1000 && k<1128)) { adjust_map(k) }
   else if k>=65 && k<=67 { trip_action(k) }
   else if k==15 {
     if tool_level>0 { tool_level-=1 tool_screen=tool_history[tool_level] tool_offset=tool_offsets[tool_level] }

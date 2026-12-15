@@ -13,6 +13,9 @@ trap 'rm -rf -- "$tmp"' EXIT
 cat data/atlas.xz.* | xz -dc > "$tmp/atlas.db"
 grep '  atlas.db$' SHA256SUMS | (cd "$tmp"; sha256sum -c -)
 grep "  data/extra.db$" SHA256SUMS | sha256sum -c -
+cp tests/simulator.sql "$tmp/"
+(cd "$api"; sqlite3 -bail "$tmp/expected-sim.db" < "$tmp/simulator.sql")
+grep "  data/sim.db$" SHA256SUMS | sha256sum -c -
 cp tests/extra.sql "$tmp/"
 (cd "$api"; sqlite3 -bail "$tmp/expected.db" < "$tmp/extra.sql")
 # Replay the same SQL the Vurze app runs. Stop before the route session begins.

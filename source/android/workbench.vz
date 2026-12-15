@@ -71,11 +71,13 @@ fn phone_tools() {
   pill(1000018,"All tools",268,y,108,amber,black)
   heading(tool_label(),y+49)
   y+=100
+  if tool_screen==1 { pill(1000070,"Character lab",119,13-scroll_y,143,pine,white) }
   if tool_screen==2 {
     text("Choose a town or browse by region",16,y+13,13,muted,1)
     phone_map(y+26)
     y+=282
   }
+  if tool_screen==70 { phone_rack(y) y+=263 }
   if tool_screen>=190000 { phone_local(y) y+=368 }
   let count=scalar("select count(*) from panel")
   snprintf(&sqlbuf[0],4096,"select k,title,note,art from panel order by rowid limit 12 offset %d",tool_offset)
@@ -136,5 +138,30 @@ fn tool_input(k:i32) {
   tools_action(k)
   if k==23 { release(styled) styled=null cached_id= -1 }
   if k==26 && transfer_status==2 { tool_return=0 tool_scroll=0 }
-  if (k<10000 && (k<27 || k>39)) || k/10000==1 || k/10000==8 || k/10000==9 || (k/10000>=14 && k/10000!=18) { scroll_y=0 }
+  if (k<10000 && ((k<27 || k>39) && (k<81 || k>98))) || k/10000==1 || k/10000==8 || k/10000==9 || (k/10000>=14 && k/10000!=18) { scroll_y=0 }
+}
+
+fn phone_rack(y:i32) {
+  rect(14,y,362,251,18,pine)
+  crop(114,y+12,162,194,14)
+  image(photos[lab_portrait()],114,y+12,162,194,false)
+  restore_canvas()
+  snprintf(&textbuf[0],4096,"BUILD %s   ·   Lv %d",lab_side(),scalar("select lv from me"))
+  text(&textbuf[0],133,y+232,14,white,1)
+  let c=query("select n,name,art,broken from rack order by n")
+  while step(c) {
+    let n=num(c,0)
+    var x:i32=21
+    if n>5 { x=282 }
+    let t=y+6+(n-1)%5*48
+    rect(x,t,87,45,9,white)
+    let artid=num(c,2)
+    if num(c,3)>0 { text("Broken",x+14,t+26,13,muted,1) }
+    else if artid>0 {
+      image(thumbnail(artid),x+29,t+1,29,28,true)
+      jtext(col(c,1),x+12,t+41,11,pine,1)
+    } else { jtext(col(c,1),x+12,t+27,13,pine,1) }
+    target(1000100+n,x,t,87,45)
+  }
+  close_cursor(c)
 }

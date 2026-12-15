@@ -1,18 +1,18 @@
-# Maple Field Atlas R30 · Linux, Windows and Android preview
+# Maple Field Atlas R31 · Linux, Windows and Android preview
 
 All three ports use the illustrated offline guide, all 4,854 entries, and shared Vurze planning rules. Install from [GitHub Releases](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases). The app needs no Vurze installation. The compiler and signing keys are private.
 
 See the [snapshot audit](docs/snapshot-audit.md) for verified coverage, known gaps and the difference between a reported drop and a measured rate.
 
-## New in R30
+## New in R31
 
-Open **Field tools → World map**. Select one of ten towns on the illustrated overview, browse by region or open all 396 maps. The overview is original artwork. Its roads are decorative. Routes use the 631 documented directed exits.
+Open **Field tools → Character lab**. Both builds follow your active profile. Edits, equipment and scroll trials belong to the simulator and leave the original character and item counts untouched.
 
-- **Explore local map** opens the minimap with filters for NPCs, portals and monsters. Tap a marker or a list row to focus it, cycle through nearby points with the arrows and switch between 1×, 2× and 4×. Select the focused entry to open its linked record when available.
-- **Positions** include 8,678 monster locations, 1,525 portal records and 317 NPC placements. The snapshot omits minimap crop offsets, so pins are approximate. Read the listed X/Y coordinates for the source position. The 42 maps without minimap artwork use coordinate plots.
-- **My trip** follows your chosen order. Select a map and choose **Start here**, then use **Add to trip** at each destination. Open **My trip** to see the shortest listed path to the first stop. Choose **I arrived** to advance. The stop list is saved per character on this device. The starting point is session-only. Travel fees, schedules and access conditions are not inferred.
-- **Training maps** ranks Maple Island and Victoria Island maps by the count of recorded positions for EXP-bearing monsters within three levels of your character. Check the full level range before travelling. Counts do not measure respawn speed or guarantee access.
-- **Android** installs separately. Copy your transfer code from R28 or R29 before switching to R30. Import it in Character transfer. Trip stops do not transfer.
+- **Equipment** surrounds the class portrait with ten clickable slots. Select a slot to filter by ready, all or owned, preview the stat differences and equip a sandbox copy. Actual item icons change. The portrait stays fixed. Equipping a conflicting item removes the conflicting slot and its trial history.
+- **Build A / B** lets you set different stat offsets, mastery, power, attack type, element and projectile attack. Tap the damage estimate to compare both against the same monster. The estimates model single non-critical attacks. See Model notes for assumptions.
+- **Scroll workshop** shows compatible scrolls, remaining slots, success and destruction risk. Roll one attempt or undo the last roll. Multi-roll odds assume the same scroll each time and stop on destruction.
+- **Upgrade picks** ranks candidates that pass the listed level, class, base stat and fame checks. Hypothetical overrides can exceed AP budgets. Verify restrictions in the game.
+- **Android** installs separately. Copy your transfer code from R28, R29 or R30 into R31. Transferring new simulator data requires an R31 reader. Desktop backups also include both builds.
 
 ## Field tools
 
@@ -20,7 +20,7 @@ Open **Field tools** from the desktop sidebar or the photo on Android Home. Choo
 
 **Farming assistant** compares reported sources using base EXP and an assumed pace. It cannot predict drop odds. In **Collection**, record how many items you own. Add targets directly or choose a recipe to add its ingredients to **Shopping list**. Adding a recipe again plans another batch. Counts and **Achievements** belong to the active profile. Use **Skill trees** to explore prerequisites and adjust target ranks. **Reading settings** changes the theme and guide text size.
 
-**Character transfer** uses the clipboard. Copy on the source, move the complete MFA1 code privately and import on the destination. Import creates a separate profile with build and stat choices, quest progress, saved entries, skills, supplies, training data, wardrobe marks and hunt logs. Names, region, run titles and recent history stay on the original device. Keep older Android previews installed. R27 and earlier have no compatible export and R30 cannot access their private storage.
+**Character transfer** uses the clipboard. Copy on the source, move the complete MFA1 code privately and import on the destination. Import creates a separate profile with build and stat choices, quest progress, saved entries, skills, supplies, training data, wardrobe marks, hunt logs and lab builds. Names, region, run titles and recent history stay on the original device. Keep older Android previews installed. R27 and earlier have no compatible export and R31 cannot access their private storage.
 
 ## Your next steps
 
@@ -50,11 +50,11 @@ The 176 groups cover all 4,854 bundled entries. Examples include equipment slots
 
 ## Windows x64
 
-Run Maple-Field-Atlas-R30-Windows-x64.exe to install for your account and launch Maple Field Atlas from Start. This preview installer is unsigned. It uses the same desktop UI as Linux and stores profiles in the user's GLib data directory under maple-field-atlas. The bundled runtime comes from MSYS2 UCRT64. See runtime-packages.txt for versions and share/licenses for notices.
+Run Maple-Field-Atlas-R31-Windows-x64.exe to install for your account and launch Maple Field Atlas from Start. This preview installer is unsigned. It uses the same desktop UI as Linux and stores profiles in the user's GLib data directory under maple-field-atlas. The bundled runtime comes from MSYS2 UCRT64. See runtime-packages.txt for versions and share/licenses for notices.
 
 ## Android preview
 
-On Android 10 or newer (ARM64 or x86-64), open the signed APK to install Maple Atlas Preview. It runs in portrait mode and uses the separate ID org.vurze.atlas.preview30. This test key is unique to the build. A later build with a different signature can require uninstalling this preview, which erases its local profiles. Keep a separate record of anything you need.
+On Android 10 or newer (ARM64 or x86-64), open the signed APK to install Maple Atlas Preview. It runs in portrait mode and uses the separate ID org.vurze.atlas.preview31. This test key is unique to the build. A later build with a different signature can require uninstalling this preview, which erases its local profiles. Keep a separate record of anything you need.
 
 - Tap a portrait on Home and select Use class in planner. Swipe vertically to see more cards or read a guide.
 - Search matches names. Tap Change to choose a section. Open an equipment entry to set it as worn or as a target.
@@ -69,7 +69,7 @@ Download the Linux .run file from the same release as the Windows installer and 
 
 ```sh
 sudo pacman -S --needed gtk3 sqlite xz
-bash Maple-Field-Atlas-R30-Linux-x86_64.run
+bash Maple-Field-Atlas-R31-Linux-x86_64.run
 ```
 
 The installer adds Maple Field Atlas to your app launcher. Install as your regular user. Use --install for a silent install or --check to test the package without installing. New builds switch the current link under ~/.local/opt/maple-field-atlas. Profile data stays in the XDG data directory. Runtime requirements include GTK 3, glibc 2.34+, SQLite 3.38+ with JSON, GNU tar and xz.

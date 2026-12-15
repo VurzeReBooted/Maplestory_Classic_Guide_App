@@ -112,4 +112,15 @@ insert into checks select 'districts extra',count(*) from (select * from extra.d
 insert into checks select 'spawn coverage',count(*) from (select * from spawns except select map,dest from extra.points where kind='Monster');
 insert into checks select 'extra spawn positions',count(*) from (select map,dest from extra.points where kind='Monster' except select * from spawns);
 insert into checks select 'marker capacity',count(*) from (select map from extra.points group by map having count(*)>128);
+attach 'expected-sim.db' as reference_sim; attach 'data/sim.db' as sim;
+insert into checks select 'kit missing',count(*) from (select * from reference_sim.kit except select * from sim.kit);
+insert into checks select 'kit extra',count(*) from (select * from sim.kit except select * from reference_sim.kit);
+insert into checks select 'scrolls missing',count(*) from (select * from reference_sim.scrolls except select * from sim.scrolls);
+insert into checks select 'scrolls extra',count(*) from (select * from sim.scrolls except select * from reference_sim.scrolls);
+insert into checks select 'effects missing',count(*) from (select * from reference_sim.effects except select * from sim.effects);
+insert into checks select 'effects extra',count(*) from (select * from sim.effects except select * from reference_sim.effects);
+insert into checks select 'foes missing',count(*) from (select * from reference_sim.foes except select * from sim.foes);
+insert into checks select 'foes extra',count(*) from (select * from sim.foes except select * from reference_sim.foes);
+insert into checks select 'affinity missing',count(*) from (select * from reference_sim.affinity except select * from sim.affinity);
+insert into checks select 'affinity extra',count(*) from (select * from sim.affinity except select * from reference_sim.affinity);
 select 'Passed checks',count(*) from checks;

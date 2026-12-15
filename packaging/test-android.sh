@@ -1,5 +1,5 @@
 set -eu
-app=org.vurze.atlas.preview30
+app=org.vurze.atlas.preview31
 trap 'adb logcat -d >device.log; grep -E "MapleAtlas|SQLiteException|FATAL EXCEPTION|JNI DETECTED|Fatal signal" device.log | head -20 || true' EXIT
 adb install Maple-*.apk
 adb shell am start -W -n "$app/android.app.NativeActivity"
@@ -70,6 +70,25 @@ fi
 tap 136 1675
 tap 850 118
 capture tools
+tap 510 90
+capture lab
+tap 123 512
+capture headgear
+tap 345 900
+capture try-item
+tap 343 660
+capture equipped
+tap 330 668
+capture scrolls
+tap 338 672
+capture trial
+tap 896 86
+tap 506 87
+capture mannequin
+tap 380 1386
+capture comparison
+tap 888 90
+if cmp -s tools.png lab.png || cmp -s lab.png headgear.png || cmp -s comparison.png mannequin.png; then exit 1; fi
 tap 360 425
 capture world
 if cmp -s tools.png world.png; then exit 1; fi
