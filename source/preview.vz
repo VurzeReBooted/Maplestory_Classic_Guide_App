@@ -37,6 +37,10 @@ fn capture(win:*u8) -> i32 {
   else if frame==17 { launch_tools(null,76 as i64 as *u8) use_tool(null,404 as i64 as *u8) }
   else if frame==18 { launch_tools(null,120 as i64 as *u8) use_tool(null,121 as i64 as *u8) use_tool(null,(1000+number("select id from moves where code=2001003")) as i64 as *u8) use_tool(null,126 as i64 as *u8) }
   else if frame==19 { use_tool(null,122 as i64 as *u8) }
+  else if frame==20 { execute("update lab set enemy=700004;update strategy set health=400,mana=600,follow=2001002 where side='A'") launch_tools(null,142 as i64 as *u8) }
+  else if frame==21 { use_tool(null,145 as i64 as *u8) }
+  else if frame==22 { launch_tools(null,147 as i64 as *u8) }
+  else if frame==23 { launch_tools(null,143 as i64 as *u8) use_tool(null,148 as i64 as *u8) }
   else { gtk_main_quit() return 0 }
   return 1
 }

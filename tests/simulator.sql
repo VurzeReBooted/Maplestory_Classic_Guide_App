@@ -47,3 +47,8 @@ select code,title,tier,case code when 3101004 then cast(substr(descr,instr(descr
  v->>'crtX' cr,v->>'crdX' cd,v->>'accX' precision,v->>'indiePad' pad,v->>'indieMad' mad
 from raw order by code,tier;
 create unique index technique_id on techniques(code,tier);
+
+create table threats as
+select value->>'id' code,value->>'is_boss' boss,value->>'$.stats.PADamage' physical,value->>'$.stats.MADamage' magical
+from json_each(cast(readfile('monsters.json') as text)) order by code;
+create unique index threat_id on threats(code);

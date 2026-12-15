@@ -5,8 +5,8 @@ on:
 permissions:
   contents: read
 env:
-  VERSION: R32
-  TAG: r32-combat
+  VERSION: R33
+  TAG: r33-advisor
 jobs:
   audit:
     runs-on: ubuntu-24.04
@@ -43,8 +43,8 @@ jobs:
         run: |
           set -eo pipefail
           mkdir -p Atlas/data
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/3900088c4812b7e3ce6551375fb26adf9709da3c" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
-          echo "5b61bdc10c60b47321ccb4f0350562f6b430dd667f0cc6d30195f882c1230be0  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/cd11cd4a87cb19f12db0f9129c67ea322b89ac03" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
+          echo "d2c4a79e9b61556d4237b434c89bd1165ab315a20173603010a91060effbb888  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
           cp data/canopy.jpg data/sim.db data/extra.db data/world.jpg data/*.tsv Atlas/data/
           cp *.md Atlas/
       - uses: msys2/setup-msys2@v2
@@ -139,16 +139,16 @@ jobs:
           grep -E 'atlas.db|canopy.jpg|world.jpg|sim.db|extra.db' SHA256SUMS | sha256sum -c -
           cp atlas.db data/canopy.jpg *.md assets/
           cp data/sim.db data/extra.db data/world.jpg data/*.tsv assets/data/
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/0b279e6dac5bfad3e8e3ac524a19204b7560e238" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
-          echo "413d33120fda8ead637cc0bf64a5136520f79705c24d4697e391f916c847b87d  lib/arm64-v8a/libatlas.so" | sha256sum -c -
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/b9aa6c939fa905c1688529c0e5097ea2ba046a74" --jq .content | base64 -d > lib/x86_64/libatlas.so
-          echo "91c85372362ba1b9761e2c29879687d5e9b1e76263e848e1a6fa87497dcaea0d  lib/x86_64/libatlas.so" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/b32690e5a272e5f7a0b49fd128db28d0b3bf7045" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
+          echo "7d96099cd76aadc3a7aef822efc18bddccfb6c98674b417e6317a438b83c6602  lib/arm64-v8a/libatlas.so" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/81782837ff1236e74361bb01e4aea019e6586540" --jq .content | base64 -d > lib/x86_64/libatlas.so
+          echo "bc92ccd5bcb6e6b75fe37dc090320da0e293a5027c5a5492da05711aff24a36e  lib/x86_64/libatlas.so" | sha256sum -c -
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
           aapt package -f -M packaging/AndroidManifest.xml -I "$ANDROID_HOME/platforms/android-35/android.jar" -S packaging/res -A assets -F unsigned.apk
           zip -q -r unsigned.apk lib
           zipalign -f 4 unsigned.apk aligned.apk
           export KEYPASS="$(openssl rand -hex 24)"
-          keytool -genkeypair -keystore "$RUNNER_TEMP/preview.p12" -storepass:env KEYPASS -alias preview -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Maple Atlas R32 Preview"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/preview.p12" -storepass:env KEYPASS -alias preview -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Maple Atlas R33 Preview"
           apksigner sign --ks "$RUNNER_TEMP/preview.p12" --ks-pass env:KEYPASS --out Maple-Field-Atlas-${{ env.VERSION }}-Preview.apk aligned.apk
           rm "$RUNNER_TEMP/preview.p12"
           apksigner verify --verbose --print-certs Maple-*.apk
@@ -186,7 +186,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/f77aa57b85de30d9db7c6265705a25dfa893c0d6" --jq .content | base64 -d > maple-field-atlas
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/7f71cce2dedf9f11576feee26633a1e1ba7887ab" --jq .content | base64 -d > maple-field-atlas
           chmod +x maple-field-atlas
           cat data/atlas.xz.* | xz -dc >atlas.db
           package="Maple-Field-Atlas-$VERSION-Linux-x86_64.run"
@@ -218,15 +218,16 @@ jobs:
           for f in "${packages[@]}"; do test -s "$f"; done
           sha256sum "${packages[@]}" > SHA256SUMS.txt
           cat > notes.md <<'NOTES'
-          ## New in R32
+          ## New in R33
 
-          Open **Field tools → Character lab → Combat**. Choose an attack, then try a different rank without spending SP. Each build saves its own settings. Use **Compare A / B** to see the effect against the same monster.
+          Open **Field tools → Character lab → Build advisor**. Choose a boss and enter your base HP and MP under Survival. Equip gear in each build and choose ranked attacks under Combat.
 
-          - **Ranked attacks** cover 555 ranks across 23 entries, including three job variants of Rush. Switch to Manual attack to use your own power, type and element.
-          - **Critical hits and buffs** include equipment bonuses, learned critical passives, extra critical chance and damage, Rage, Meditation and Fighter axe bleed.
-          - **Timing** starts at an assumed one second per cast. Enter your measured interval with the faster and slower buttons. Cooldowns set a minimum. Check the MP and HP cost per minute.
-          - **Direct DPS** estimates one target and includes misses, multiple hits and criticals. Fire Arrow, Poison Breath and axe bleed show separate totals per activation. Weapon eligibility, rotations, secondary targets, refresh rules and exact server rounding are outside the model.
-          - **Android** installs separately. Copy your transfer code from R28 through R31.1 into R32. Use R32 on both ends to transfer combat settings. Keep your previous preview installed until you have checked the import.
+          - **Equipment optimization** tests eligible replacements against this target. Switch between primary direct DPS and HP left after the largest listed hit. Preview the best improvement per slot before equipping. Recheck after each change.
+          - **Skill rotations** combine one primary cast with up to nine casts of a second attack. The follow-up uses its learned rank or a rank-one preview. Timing uses one shared measured interval and accounts for cooldown waits.
+          - **Boss estimates** distinguish 19 records by ID and HP. Compare sustained direct damage, approximate clear time and full-cycle costs. These estimates exclude phases, interruptions, healing and damage over time.
+          - **Survival** adds gear to base HP and MP. Check physical and magic hit ranges, minimum HP for a hit, and how many hits you can take without healing. Missing attacks remain unknown.
+          - **Recommendations** highlight faster rotations, larger HP margins, stronger learned attacks and equipment gains. Your build changes only when you select an action.
+          - **Android** installs separately. Transfer a profile from R28 through R32 using the clipboard. Use R33 on both ends for strategy settings and keep your old preview until you verify the import.
 
           ## Field tools
 
@@ -234,17 +235,17 @@ jobs:
 
           **Farming assistant** compares reported sources using base EXP and an assumed pace. It cannot predict drop odds. In **Collection**, record how many items you own. Add targets directly or choose a recipe to add its ingredients to **Shopping list**. Adding a recipe again plans another batch. Counts and **Achievements** belong to the active profile. Use **Skill trees** to explore prerequisites and adjust target ranks. **Reading settings** changes the theme and guide text size.
 
-          **Character transfer** uses the clipboard. Copy on the source, move the complete MFA1 code privately and import on the destination. Import creates a separate profile with build and stat choices, quest progress, saved entries, skills, supplies, training data, wardrobe marks, hunt logs and lab builds. Names, region, run titles and recent history stay on the original device. Keep older Android previews installed. R27 and earlier have no compatible export and R32 cannot access their private storage.
+          **Character transfer** uses the clipboard. Copy on the source, move the complete MFA1 code privately and import on the destination. Import creates a separate profile with build and stat choices, quest progress, saved entries, skills, supplies, training data, wardrobe marks, hunt logs and lab builds. Names, region, run titles and recent history stay on the original device. Keep older Android previews installed. R27 and earlier have no compatible export and R33 cannot access their private storage.
 
           **Your next steps** on Home recommends a training map, a gear check and an eligible quest for your active character. Select a card for details. Other picks cycles alternatives without changing progress. Training uses listed monster levels, not measured EXP per hour. Gear checks prefer a selected target and otherwise suggest a weapon for your build.
 
           Browse 176 groups across all 15 sections and 4,854 offline entries. On desktop choose Item catalog → Browse groups → Chairs. On Android choose Search → Browse groups → Chairs. Filter further by searching inside a group.
 
-          **Linux x86-64** — Run `bash Maple-Field-Atlas-R32-Linux-x86_64.run` as your regular user. Arch dependencies include gtk3, sqlite and xz.
+          **Linux x86-64** — Run `bash Maple-Field-Atlas-R33-Linux-x86_64.run` as your regular user. Arch dependencies include gtk3, sqlite and xz.
 
           **Windows x64** — Run the unsigned EXE installer.
 
-          **Android 10+** — Signed preview for ARM64 and x86-64. Tested on an x86-64 emulator. It installs separately as org.vurze.atlas.preview32 and requires manual profile transfer. Keep previous previews installed to retain them. The build-specific key is temporary.
+          **Android 10+** — Signed preview for ARM64 and x86-64. Tested on an x86-64 emulator. It installs separately as org.vurze.atlas.preview33 and requires manual profile transfer. Keep previous previews installed to retain them. The build-specific key is temporary.
           NOTES
           gh release create "$TAG" "${packages[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Maple Field Atlas $VERSION · Linux, Windows and Android" --notes-file notes.md
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | [.name,.digest] | @tsv'

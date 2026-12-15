@@ -126,4 +126,7 @@ insert into checks select 'affinity extra',count(*) from (select * from sim.affi
 insert into checks select 'techniques missing',count(*) from (select * from reference_sim.techniques except select * from sim.techniques);
 insert into checks select 'techniques extra',count(*) from (select * from sim.techniques except select * from reference_sim.techniques);
 insert into checks select 'rank coverage',abs(count(*)-555) from sim.techniques where potency>0;
+insert into checks select 'threats missing',count(*) from (select * from reference_sim.threats except select * from sim.threats);
+insert into checks select 'threats extra',count(*) from (select * from sim.threats except select * from reference_sim.threats);
+insert into checks select 'boss coverage',abs(count(*)-19) from sim.threats where boss;
 select 'Passed checks',count(*) from checks;

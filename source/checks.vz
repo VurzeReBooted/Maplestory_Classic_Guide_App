@@ -248,7 +248,7 @@ fn check_tools() {
   if number("select pid from active")!=2 || number("select count(*) from shelf where kind=0 and rid=7")!=1 || number("select want from stock where code=4010000")!=10 || number("select learned from skill_status where code=1000000")!=1 || number("select state from route where code=1000")!=2 || number("select rate from runs where pid=2")!=600 { atlas_error("Profile copy") }
   if number("select count(*) from closet where owned")!=1 || number("select count(*) from logbook where kills=101 and hits=1")!=1 { atlas_error("Field transfer") }
   puts("PASS: Pan Lid odds, hunt corrections, map joins, target maps, wardrobe and transfer")
-  execute("delete from attempts;delete from outfit;delete from plans;delete from tuning;delete from lab;delete from wardrobe; delete from observations; delete from reading; delete from profiles where id=2; update active set pid=1; delete from rank; delete from runs; delete from supply; delete from progress; delete from origin; delete from paths")
+  execute("delete from attempts;delete from outfit;delete from plans;delete from tuning;delete from strategy;delete from lab;delete from wardrobe; delete from observations; delete from reading; delete from profiles where id=2; update active set pid=1; delete from rank; delete from runs; delete from supply; delete from progress; delete from origin; delete from paths")
   puts("PASS: world traversal, farming sources, recipe batches, skill branches and profile transfer")
 }
 fn check_lab() {
@@ -262,17 +262,41 @@ fn check_lab() {
   tools_action(4000+number("select id from equipment where code=1372000"))
   tools_action(113)
   if number("select count(*) from result where side='A' and magic=57 and accuracy=42 and bottom=49 and top=70 and hit=100")!=1 { atlas_error("Wand and Green Mushroom reference") }
+  start_tools(70) tools_action(142) tools_action(144)
+  if number("select count(*) from panel")!=19 { atlas_error("Boss variants") }
+  tools_action(200+number("select n from sim.foes where code=700004"))
+  if tool_screen!=142 || number("select count(*) from race_here where hp=7420 and phmax=351 and mamax is null and margin is null and boss")!=1 { atlas_error("Mano attack bounds") }
+  tools_action(147) tools_action(153) tools_action(153) tools_action(153) tools_action(153) tools_action(155)
+  if number("select count(*) from race_here where margin=49 and reserve=100 and tolerance='Survive 1 hit'")!=1 { atlas_error("HP and MP budgets") }
+  tools_action(15) tools_action(143) tools_action(148)
+  if number("select count(*) from winners where gain>0")<1 || number("select count(*) from winners where gain<>buffer")!=0 { atlas_error("Survival swap") }
+  execute("create temp table winning_swap as select id,buffer from winners order by rowid limit 1")
+  tools_action(4000+number("select id from winning_swap")) tools_action(113)
+  start_tools(142)
+  if number("select count(*) from race_here where margin=49+(select buffer from winning_swap)")!=1 { atlas_error("Optimizer prediction") }
+  execute("delete from outfit where slot<>1;drop table winning_swap")
+  start_tools(143) tools_action(148)
+  if number("select count(*) from swaps_ranked")!=number("select count(*) from swaps") { atlas_error("Swap accounting") }
+  start_tools(144) tools_action(200+number("select n from sim.foes where code=700000"))
+  if number("select count(*) from race_here where hp=34440 and mamax=817 and worst=mamax and margin<0")!=1 { atlas_error("Mushmom magic") }
+  start_tools(72) tools_action(200+number("select n from sim.foes where code=13"))
+  start_tools(70)
   tools_action(120) tools_action(121)
   if number("select count(*) from moves")!=4 { atlas_error("Ice Lightning attacks") }
   tools_action(1000+number("select id from moves where code=2001003")) tools_action(126)
   if number("select count(*) from current_attack where force_value=65 and lines=2 and active_mastery=10 and mp=20 and dps=bottom+top")!=1 { atlas_error("Magic Claw") }
+  start_tools(142) tools_action(145) tools_action(146) tools_action(1000+number("select id from moves where code=2001002")) tools_action(149)
+  if number("select count(*) from race_here where repeats=2 and period=3000 and damage_sum>per_cast and rounds>0 and spent>20 and follow_rank=1")!=1 { atlas_error("Skill rotation") }
+  if number("select count(*) from race where side='B' and follow=0 and pool is null")!=1 { atlas_error("Advisor isolation") }
+  start_tools(120)
   tools_action(123) tools_action(140) tools_action(140)
   if number("select count(*) from current_attack where cycle=2000 and dps=per_cast/2")!=1 { atlas_error("Timing") }
   tools_action(15) tools_action(122) tools_action(129) tools_action(131) tools_action(134)
   if number("select count(*) from current_attack where rate=5 and extra=5 and magic>57 and per_cast>bottom+top")!=1 { atlas_error("Combat modifiers") }
-  execute("delete from parcels;insert into parcels select * from lab_rows;delete from tuning;delete from outfit;delete from plans;delete from lab")
+  execute("delete from parcels;insert into parcels select * from lab_rows;delete from tuning;delete from strategy;delete from outfit;delete from plans;delete from lab")
   load_lab() simulate()
   if number("select count(*) from current_attack where move=2001003 and stage=20 and ms=2000 and crit=5 and bonus=5 and med=5")!=1 { atlas_error("Combat transfer") }
+  if number("select count(*) from tactics where follow=2001002 and repeats=2 and health=400 and mana=100")!=1 { atlas_error("Strategy transfer") }
   tools_action(136)
   execute("update profiles set job=210 where id=1")
   start_tools(120) tools_action(121) tools_action(1000+number("select id from moves where code=2101003")) tools_action(126)
@@ -282,6 +306,10 @@ fn check_lab() {
   execute("update profiles set job=110 where id=1")
   start_tools(120) tools_action(121) tools_action(1000+number("select id from moves where code=1101005")) tools_action(141)
   if number("select count(*) from current_attack where cycle=2000 and ms=1000 and spell=0")!=1 { atlas_error("Rush cooldown") }
+  start_tools(145) tools_action(146) tools_action(1000+number("select id from moves where code=1001001")) tools_action(123) tools_action(139) tools_action(15)
+  if number("select count(*) from race_here where period=2000 and ms=500 and repeats=2")!=1 { atlas_error("Cooldown wait") }
+  start_tools(120)
+  puts("PASS: boss variants, incoming hits, HP margin, equipment trials, rotation budget and saved strategy")
   tools_action(121) tools_action(128)
   execute("update profiles set job=220 where id=1")
   puts("PASS: ranked attacks, criticals, timing, buffs, transfer, DoT, immunity and cooldown")
@@ -321,6 +349,6 @@ fn check_lab() {
   tools_action(4000+number("select min(id) from equipment where slot=8")) tools_action(113)
   tools_action(4000+number("select min(id) from equipment where bulky")) tools_action(113)
   if number("select count(*) from wearing where slot=8")!=0 { atlas_error("Shield conflict") }
-  execute("delete from attempts;delete from outfit;delete from lab;delete from plans;delete from tuning;delete from profiles;insert into profiles select * from original_player;drop table original_player")
+  execute("delete from attempts;delete from outfit;delete from lab;delete from plans;delete from tuning;delete from strategy;delete from profiles;insert into profiles select * from original_player;drop table original_player")
   puts("PASS: A/B gear, reference damage, accuracy, immunity, scroll risk, failed rolls and slot conflicts")
 }

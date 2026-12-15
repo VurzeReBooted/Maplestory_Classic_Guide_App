@@ -35,7 +35,7 @@ fn setup_tools() {
 }
 fn rowset(sql:*u8) { execute(sql) }
 fn tool_label() -> *u8 {
-  if ((tool_screen>=70 && tool_screen<=79) || (tool_screen>=120 && tool_screen<=123)) { return sim_title() }
+  if ((tool_screen>=70 && tool_screen<=79) || (tool_screen>=120 && tool_screen<=123) || (tool_screen>=142 && tool_screen<=147)) { return sim_title() }
   if tool_screen==1 { return "Field tools" }
   if tool_screen==2 { return "World map" }
   if tool_screen==3 { return "Collection" }
@@ -124,7 +124,7 @@ fn populate_tools() {
   execute("delete from focus")
   record_write("insert into focus values(%d)",tool_screen%10000)
   field_panel()
-  if ((tool_screen>=70 && tool_screen<=79) || (tool_screen>=120 && tool_screen<=123)) { lab_panel() }
+  if ((tool_screen>=70 && tool_screen<=79) || (tool_screen>=120 && tool_screen<=123) || (tool_screen>=142 && tool_screen<=147)) { lab_panel() }
   if tool_screen==1 { menu_panel() }
   if tool_screen==2 { map_panel() }
   if tool_screen==64 { trip_panel() }
@@ -210,7 +210,7 @@ fn tools_action(k:i32) {
   let cmd=k/10000
   let id=k%10000
   if tool_screen>=10000 && tool_screen<20000 && k>=4000 && k<9000 { simulate() lab_action(k) }
-  else if ((tool_screen>=70 && tool_screen<=79) || (tool_screen>=120 && tool_screen<=123)) && k>=80 && k<9000 { lab_action(k) }
+  else if ((tool_screen>=70 && tool_screen<=79) || (tool_screen>=120 && tool_screen<=123) || (tool_screen>=142 && tool_screen<=147)) && k>=80 && k<9000 { lab_action(k) }
   else if tool_screen>=190000 && ((k>=51 && k<=57) || (k>=1000 && k<1128)) { adjust_map(k) }
   else if k>=65 && k<=67 { trip_action(k) }
   else if k==15 {

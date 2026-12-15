@@ -1,13 +1,13 @@
 [Setup]
 AppId=Vurze.MapleFieldAtlas
 AppName=Maple Field Atlas
-AppVersion=32.0
+AppVersion=33.0
 DefaultDirName={localappdata}\Programs\Maple Field Atlas
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
 UninstallDisplayIcon={app}\Maple-Field-Atlas.exe
-OutputBaseFilename=Maple-Field-Atlas-R32-Windows-x64
+OutputBaseFilename=Maple-Field-Atlas-R33-Windows-x64
 OutputDir=..
 Compression=lzma2
 SolidCompression=yes
