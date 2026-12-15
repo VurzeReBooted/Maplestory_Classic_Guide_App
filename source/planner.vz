@@ -263,6 +263,7 @@ fn planner_ui() {
   signal(book,"switch-page",save_page as *u8,0)
 }
 fn verify_plans() {
+  check_dashboard()
   check_shelf()
   if number("select count(distinct id) from grouped")!=4854 { atlas_error("Missing group") }
   if number("select count(*) from grouped join facets using(gid) where label='Chairs' and section='Items'")!=66 { atlas_error("Chair catalog") }

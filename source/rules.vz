@@ -1,3 +1,4 @@
+import "dashboard.vz"
 import "collection.vz"
 import "groups.vz"
 // Shared offline rules for the GTK and Android clients.
@@ -25,4 +26,5 @@ fn shared_rules() {
   execute("create temp view recommended as select p.* from picks p join me m on p.job=m.tier and p.slot=case when m.job=m.tier then m.build when m.tier=400 and m.job=420 and m.build<2 then 1 else 0 end")
   setup_route()
   setup_plans()
+  setup_dashboard()
 }

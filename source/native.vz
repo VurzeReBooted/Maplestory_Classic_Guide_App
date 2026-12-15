@@ -151,3 +151,4 @@ extern fn gtk_grid_set_row_spacing(w:*u8,v:i32)
 extern fn gtk_grid_attach(w:*u8,item:*u8,x:i32,y:i32,width:i32,height:i32)
 extern fn gtk_widget_set_hexpand(w:*u8,v:i32)
 extern fn g_filename_to_uri(file:*u8,host:*u8,err:*u8) -> *u8
+extern fn gtk_label_get_text(w:*u8) -> *u8

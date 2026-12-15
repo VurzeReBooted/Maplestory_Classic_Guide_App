@@ -88,6 +88,7 @@ IMPORTS
     gtk_image_new="libgtk-3-0".gtk_image_new
     gtk_image_set_from_pixbuf="libgtk-3-0".gtk_image_set_from_pixbuf
     gtk_init_check="libgtk-3-0".gtk_init_check
+    gtk_label_get_text="libgtk-3-0".gtk_label_get_text
     gtk_label_new="libgtk-3-0".gtk_label_new
     gtk_label_set_ellipsize="libgtk-3-0".gtk_label_set_ellipsize
     gtk_label_set_line_wrap="libgtk-3-0".gtk_label_set_line_wrap

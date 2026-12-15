@@ -3,6 +3,43 @@ var page:i32=0
 var selected:i32=1
 var previous:i32=0
 var position:i32=0
+// Refresh on returning Home, not on every scroll event.
+var picks_dirty:bool=true
+fn phone_dashboard(y:i32) {
+  if picks_dirty {
+    execute("delete from home_cards")
+    execute("insert into home_cards select slot,id,title,reason,extra from dashboard")
+    picks_dirty=false
+  }
+  text("Your next steps",16,y+32,21,black,2)
+  pill(75,"Other picks",253,y+5,123,pine,white)
+  target(75,249,y,129,48)
+  let cards=query("select slot,id,title,reason,extra from home_cards order by slot")
+  while step(cards) {
+    let slot=num(cards,0)
+    let record=num(cards,1)
+    let top=y+52+slot*79
+    if top+73>0 && top<height {
+      var tag:*u8="TRAIN"
+      var shade=pine
+      if slot==1 { tag="GEAR" shade=-6733556 }
+      if slot==2 { tag="QUEST" shade=-14462860 }
+      rect(14,top,362,73,14,white)
+      rect(21,top+9,57,55,10,shade)
+      text(tag,26,top+41,12,white,1)
+      crop(85,top,268,73,0)
+      jtext(col(cards,2),87,top+23,16,pine,1)
+      jtext(col(cards,3),87,top+44,13,shade,1)
+      jtext(col(cards,4),87,top+62,12,muted,0)
+      restore_canvas()
+      text(">",355,top+42,16,pine,1)
+      if record>0 { target(1000+record,14,top,362,73) }
+      else if slot==2 { target(2,14,top,362,73) }
+      else { target(3,14,top,362,73) }
+    }
+  }
+  close_cursor(cards)
+}
 fn home() {
   let y=16-scroll_y
   crop(14,y,362,174,20)
@@ -30,12 +67,13 @@ fn home() {
     target(71,200,y+266,176,50)
   }
   close_cursor(counts)
-  text("Class field guides",18,y+354,24,black,2)
+  phone_dashboard(y+325)
+  text("Class field guides",18,y+640,24,black,2)
   let c=query("select id,title from atlas.records where id between 1 and 15 order by id")
   while step(c) {
     let id=num(c,0)
     let x=14+((id-1)%2)*186
-    let top=y+372+((id-1)/2)*174
+    let top=y+658+((id-1)/2)*174
     if top+164>0 && top<height {
       rect(x,top+3,176,164,15,-1973280)
       rect(x,top,176,164,15,white)
@@ -47,7 +85,7 @@ fn home() {
     }
   }
   close_cursor(c)
-  extent=1844
+  extent=2130
 }
 var offset:i32=0
 var filter:i32=0
@@ -417,6 +455,8 @@ fn update(sql:*u8,v:i32) {
 }
 var saved_now:bool=false
 fn activate(id:i32) {
+  if id==75 { next_picks() picks_dirty=true return }
+  if page!=0 { picks_dirty=true }
   if id==70 || id==71 { page=id-62 offset=0 scroll_y=0 return }
   if id==72 {
     saved_now=!saved_now

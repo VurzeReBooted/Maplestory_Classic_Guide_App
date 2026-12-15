@@ -18,10 +18,16 @@ fn capture(win:*u8) -> i32 {
   }
   else if frame==4 { open_group(null,12 as i64 as *u8) gtk_combo_box_set_active(group_box,1) }
   else if frame==5 { toggle_saved(null,null) jump_record(7) toggle_saved(null,null) navigate(null,29 as i64 as *u8) }
+  else if frame==6 { execute("update profiles set job=220,tier=220,lv=17,goal=30,intel=60,luk=15,worn=1372000") load_person() navigate(null,4 as i64 as *u8) }
   else { gtk_main_quit() return 0 }
   return 1
 }
 fn gallery_checks() {
+  let suggested=destination[0]
+  open_pick(null,null)
+  if selected==0 || selected!=suggested { atlas_error("Dashboard link") }
+  clear_recent()
+  navigate(null,4 as i64 as *u8)
   if gtk_notebook_get_current_page(book)!=4 { atlas_error("Home screen") }
   open_group(null,12 as i64 as *u8)
   gtk_combo_box_set_active(group_box,1)

@@ -74,3 +74,29 @@ fn check_shelf() {
   remember_record(3)
   puts("PASS: repeated saves, recent ordering, history limit and removal")
 }
+
+fn check_dashboard() {
+  execute("savepoint check_home")
+  if number("select count(distinct id) from hunting")!=241 { atlas_error("Incomplete hunting ranges") }
+  if number("select count(*) from dashboard where id>0")!=3 { atlas_error("Starter dashboard") }
+  let first=number("select id from dashboard where slot=2")
+  next_picks()
+  if number("select id from dashboard where slot=2")==first { atlas_error("Other picks did not rotate") }
+  execute("delete from rotation; update profiles set job=220,lv=17,intel=40,luk=10,worn=1372000")
+  if number("select count(*) from dashboard d join terrain t on d.id=t.id where slot=0 and high<=20 and island=0")!=1 { atlas_error("Training range") }
+  if number("select count(*) from dashboard d join armory a on a.id=d.id where d.slot=1 and a.stat='Magic attack' and amount>27")!=1 { atlas_error("Magic upgrade") }
+  execute("update profiles set target=1372002,intel=37,luk=8")
+  if number("select count(*) from dashboard d join atlas.records r on r.id=d.id where slot=1 and code=1372002 and extra='Short by 5 AP'")!=1 { atlas_error("Target deficits") }
+  execute("update profiles set target=0,worn=0,job=420,lv=30,str=30,dex=50,luk=70,build=0")
+  if number("select count(*) from dashboard d join armory a on a.id=d.id where d.slot=1 and a.slot=133 and a.dex=0 and a.str>0")!=1 { atlas_error("STR thief picks") }
+  execute("update profiles set build=1")
+  if number("select count(*) from dashboard d join armory a on a.id=d.id where d.slot=1 and a.slot=133 and a.str=0 and a.dex>0")!=1 { atlas_error("DEX thief picks") }
+  execute("insert into progress select 1,r.code,1 from journal_picks p join atlas.records r using(id) where p.pos=2")
+  if number("select count(*) from dashboard d join atlas.records r using(id) join progress p using(code) where d.slot=2 and p.state=1")!=1 { atlas_error("Resume active quest") }
+  execute("update progress set state=2")
+  if number("select count(*) from dashboard d join atlas.records r using(id) join progress p using(code) where d.slot=2")!=0 { atlas_error("Completed quest returned") }
+  execute("update profiles set lv=200")
+  if number("select id from dashboard where slot=0")!=0 { atlas_error("Unmatched training fallback") }
+  execute("rollback to check_home; release check_home")
+  puts("PASS: dashboard training, gear, builds, quests, alternatives and fallbacks")
+}
