@@ -1,0 +1,44 @@
+// Keep quest roles from the item record. The same quest may give and consume an item.
+fn acquisition_index() {
+  execute("create temp table item_quests as select distinct t.id item,r.id quest,case when line like '• Required by quest:%' then 'Required' when line like '• Listed quest reward:%' then 'Listed reward' when line like '• Possible random quest reward:%' then 'Random pool' when line like '• Given at quest start:%' then 'At start' when line like '• Quest reward choice:%' then 'Choose one' end role,substr(line,instr(line,'×')) qty from tokens t join index_cards r on r.section='Quests' and r.code=t.code where t.section='Items' and role is not null")
+  execute("create index item_role on item_quests(item,role)")
+}
+fn acquisition_setup() {
+  execute("create temp table burn(pid integer primary key,hourly int)")
+  execute("create temp view potion_budget as select coalesce((select hourly from burn where pid=(select pid from active)),0) cost")
+  // Wilson score interval. Newton iteration works on Android SQLite without math extensions.
+  execute("create temp view sample_range as with recursive w(n,h,d,x,i) as (select kills,hits,1.0*hits*(kills-hits)/kills+0.9604,1.0*kills,0 from hunt where kills>0 and hits between 0 and kills union all select n,h,d,(x+d/x)/2,i+1 from w where i<40) select max(0.0,100*(h+1.9208-1.96*x)/(n+3.8416)) low,min(100.0,100*(h+1.9208+1.96*x)/(n+3.8416)) high from w where i=40")
+  execute("create temp view item_routes as select h.id item,(select count(*) from pairs where item=h.id) drops,(select count(*) from item_quests where item=h.id and role<>'Required') rewards,(select count(*) from sim.patterns where product=h.code and tier<=9) recipes from here h")
+  execute("create temp view hunt_maps as select m.id,m.title,b.title mob,b.code,count(*) spots,p.steps from pairs a join index_cards b on b.id=a.enemy join extra.points x on x.kind='Monster' and x.dest=b.code join index_cards m on m.section='Maps' and m.code=x.map left join paths p on p.place=m.id where a.item=(select id from here) group by m.id,b.code")
+}
+fn item_routes_panel() {
+  execute("insert into panel select 90000+id,'How to get it & uses',case when drops+rewards+recipes=0 then 'Source unknown · check uses' else drops||' hunts · '||rewards||' quest links · '||recipes||' recipes' end,id from here join item_routes on item=id")
+  execute("insert into panel select 95000+id,'Upgrades & scrolls','Compare gear and matching scrolls',id from here where code in (select code from sim.kit union all select code from sim.scrolls)")
+}
+fn acquisition_panel() {
+  execute("insert into panel select 20000+id,title,'Open item guide · #'||code,id from here")
+  execute("insert into panel select 0,'Acquisition unknown','Missing evidence does not mean unavailable',0 from item_routes where drops+recipes+rewards=0")
+  execute("insert into panel select 10000+r.id,r.title,q.role||' '||q.qty||case p.state when 2 then ' · Complete' when 1 then ' · Started' else ' · Quest' end,r.id from item_quests q join index_cards r on r.id=q.quest left join progress p on p.code=r.code and p.pid=(select pid from active) where q.item=(select id from here) and q.role<>'Required' order by q.role,r.title")
+  execute("insert into panel select 10000+r.id,r.title,case when p.tier>9 then 'Above rank cap · ' else 'Craft · ' end||p.trade||' '||p.tier||' · '||p.fee||' mesos',r.id from sim.patterns p join index_cards r on r.section='Crafting' and r.code=p.recipe where p.product=(select code from here) order by p.tier,p.fee")
+  execute("insert into panel select 160000+l.n,l.enemy_name,case when l.pct is null then 'Rate unknown' else printf('Legacy %.4f%%',l.pct) end||' · '||l.hits||'/'||l.kills||coalesce(' · '||(m.xp*k*60)||' EXP/h',''),l.enemy from logbook l cross join speed left join monsters m on m.code=l.mob where l.item=(select id from here) order by l.kills desc,l.enemy_name")
+  execute("insert into panel select 21,k||' kills / min   +5','Assumed pace · adjust before comparing',0 from speed where exists(select 1 from item_routes where drops>0)")
+  execute("insert into panel select 22,'Slower pace   −5','Minimum 5 kills per minute',0 from item_routes where drops>0")
+  execute("insert into panel select 10000+r.id,r.title,'Quest needs '||q.qty,r.id from item_quests q join index_cards r on r.id=q.quest where q.item=(select id from here) and q.role='Required' order by r.title")
+  execute("insert into panel select 10000+r.id,r.title,'Uses ×'||i.qty||case when p.tier>9 then ' · Above rank cap' else ' · '||p.trade||' '||p.tier end,r.id from sim.inputs i join sim.patterns p using(recipe) join index_cards r on r.section='Crafting' and r.code=i.recipe where i.material=(select code from here) order by p.tier,r.title")
+  execute("insert into panel select 0,'Hunting locations','Most positions first · not respawn rates',0 where exists(select 1 from hunt_maps)")
+  execute("insert into panel select 10000+id,title,mob||' · '||spots||' spots'||coalesce(' · '||steps||' exits',''),id from hunt_maps order by spots desc,steps is null,steps,title,code")
+  execute("insert into panel values(0,'Shop & event availability','No verified live inventory in this snapshot',0)")
+}
+fn upgrades_panel() {
+  execute("insert into panel select 20000+h.id,h.title,k.subtype||' · '||k.capacity||' base slots',h.id from here h join sim.kit k using(code)")
+  execute("insert into panel select 10000+r.id,r.title,s.success||'% success · '||s.ruin||'% ruin on failure',r.id from here h join sim.kit k using(code) join sim.scrolls s on s.subtype=k.subtype join index_cards r on r.section='Items' and r.code=s.code where k.capacity>0 order by s.success desc,s.ruin,r.title")
+  execute("insert into panel select 0,'Next equipment by level','Same type · compare stats and class in Lab',0 from here join sim.kit using(code)")
+  execute("insert into panel select 10000+b.id,b.title,'Lv '||b.lv||' · '||b.stats,b.id from equipment a join equipment b on a.subtype=b.subtype and b.lv>a.lv where a.id=(select id from here) order by b.lv,b.title limit 12")
+  execute("insert into panel select 20000+h.id,h.title,s.subtype||' · '||s.success||'% success · '||s.ruin||'% ruin on failure',h.id from here h join sim.scrolls s using(code)")
+  execute("insert into panel select 10000+b.id,b.title,'Lv '||b.lv||' · '||b.capacity||' base slots',b.id from here h join sim.scrolls s using(code) join equipment b on b.subtype=s.subtype and b.capacity>0 order by b.lv,b.title")
+}
+fn sample_panel() {
+  execute("insert into panel select 0,printf('95%% range %.4f–%.4f%%',low,high),'Wilson interval · personal kills only',0 from sample_range")
+  execute("insert into panel select 45,'Potions / hour   +1,000',case when cost=0 then 'Set session budget in mesos' else cost||' mesos/h · session only' end,0 from potion_budget")
+  execute("insert into panel select 46,'Potions / hour   −1,000',case when rate>0 then printf('Mean cost %.0f mesos per hit',cost*100.0/(rate*k*60)) else 'No positive rate for cost estimate' end,0 from potion_budget cross join hunt where cost>0")
+}

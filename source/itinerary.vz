@@ -1,0 +1,45 @@
+// Optimize only explicit, directed exits. Do not modify the player's start or
+// itinerary until they choose Apply. Seven stops allow at most 5,040 orders.
+fn itinerary_setup() {
+  execute("create temp table distances(src int,dst int,steps int,primary key(src,dst)) without rowid")
+  execute("create temp table proposal(path text,steps int)")
+  execute("create temp view planned_stops as select t.*,instr(p.path,printf('/%04d/',t.id)) pos,p.steps from trip t cross join proposal p")
+  execute("create temp view nearby_contacts as select distinct x.map,a.id,a.title,q.lv,q.state from extra.points x join sim.contacts c on c.npc=x.dest join route q on q.code=c.quest join index_cards a on a.section='Quests' and a.code=q.code where x.kind='NPC' and q.state<>2 and q.gate='Suggested'")
+}
+fn itinerary_panel() {
+  execute("delete from proposal")
+  execute("delete from distances")
+  if total("select count(*) from trip")>7 || total("select count(*) from trip")<2 || total("select count(*) from basecamp")==0 {
+    execute("insert into panel values(64,'Choose 2–7 stops and a start','Keep longer trips in manual order',0)")
+    return
+  }
+  execute("insert into distances select id,id,0 from trip union select id,id,0 from basecamp")
+  var i:i32=0
+  while i<396 {
+    record_write("insert or ignore into distances select d.src,l.dst,d.steps+1 from distances d join links l on l.src=d.dst and l.kind='Exit' where d.steps=%d",i)
+    if total("select changes()")==0 { i=396 }
+    i+=1
+  }
+  execute("insert into proposal with recursive paths2(last,path,n,steps) as (select id,'/',0,0 from basecamp union all select t.id,p.path||printf('%04d/',t.id),p.n+1,p.steps+d.steps from paths2 p join distances d on d.src=p.last join trip t on d.dst=t.id where instr(p.path,printf('/%04d/',t.id))=0) select path,steps from paths2 where n=(select count(*) from trip) order by steps,path limit 1")
+  execute("insert into panel select 64,'No complete route','Missing directed exits · order unchanged',0 where not exists(select 1 from proposal)")
+  execute("insert into panel select 59,'Apply · '||steps||' exits','Shortest order from your start · one way',0 from proposal")
+  execute("insert into panel select 10000+id,((pos-1)/5+1)||' · '||title,'Review destination · #'||code,id from planned_stops order by pos")
+  execute("insert into panel select 15,'Keep current order','Uses exits only · no transport times',0 from proposal")
+}
+fn apply_itinerary() {
+  if total("select count(*) from proposal")==0 { return }
+  execute("savepoint apply_route")
+  execute("create temp table reordered as select code,pos from planned_stops where pos>0")
+  if total("select (select count(*) from reordered)=(select count(*) from trip)")>0 {
+    execute("delete from waypoints where pid=(select pid from active)")
+    execute("insert into waypoints(pid,code) select (select pid from active),code from reordered order by pos")
+  }
+  execute("drop table reordered")
+  execute("release apply_route")
+  tool_screen=64 tool_offset=0
+  if tool_level>0 { tool_level-=1 }
+}
+fn surroundings() {
+  execute("insert into panel select 0,'Higher-level monsters nearby','Highest listed Lv '||max(b.lv)||' · you are Lv '||m.lv,0 from here h join extra.points x on x.map=h.code and x.kind='Monster' join monsters b on b.code=x.dest cross join me m group by h.id having max(b.lv)>m.lv+5")
+  execute("insert into panel select 10000+c.id,c.title,case c.state when 1 then 'Continue here' else 'Nearby quest · Lv '||c.lv end,c.id from nearby_contacts c join here h on h.code=c.map order by c.state desc,c.lv desc,c.id")
+}

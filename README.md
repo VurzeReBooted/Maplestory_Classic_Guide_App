@@ -4,24 +4,26 @@ A free, native offline guide for **MapleStory Classic World** on Linux, Windows 
 
 ## Download and install
 
-[Latest release](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases/latest) · [R35 release notes and checksums](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases/tag/r35-journey)
+**R36 is the latest tested installer release.** The development source on main adds features for the next release. See [development features and limitations](docs/usability.md#development-preview) for details.
+
+[Latest release](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases/latest) · [R36 release notes and checksums](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases/tag/r36-sources)
 
 Choose one installer. The guide data and artwork come with the app. You can use it offline without a game account or a separate game installation.
 
-| Platform | R35 download | Installation |
+| Platform | R36 download | Installation |
 | --- | --- | --- |
-| Linux x86-64 | [Linux installer (.run)](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases/download/r35-journey/Maple-Field-Atlas-R35-Linux-x86_64.run) | Run the command below as your regular user. |
-| Windows x64 | [Windows installer (.exe)](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases/download/r35-journey/Maple-Field-Atlas-R35-Windows-x64.exe) | Run the unsigned installer, then open Maple Field Atlas from Start. |
-| Android 10+ · ARM64 or x86-64 | [Signed Android app (.apk)](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases/download/r35-journey/Maple-Field-Atlas-R35-Android.apk) | Install the APK. It appears separately from earlier versions. |
+| Linux x86-64 | [Linux installer (.run)](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases/download/r36-sources/Maple-Field-Atlas-R36-Linux-x86_64.run) | Run the command below as your regular user. |
+| Windows x64 | [Windows installer (.exe)](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases/download/r36-sources/Maple-Field-Atlas-R36-Windows-x64.exe) | Run the unsigned installer, then open Maple Field Atlas from Start. |
+| Android 10+ · ARM64 or x86-64 | [Signed Android app (.apk)](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases/download/r36-sources/Maple-Field-Atlas-R36-Android.apk) | Install the APK. It appears separately from earlier versions. |
 
-**Updating on Android?** Keep the old app installed until you’ve transferred your character and checked the new profile. R28 through R34 support clipboard transfer. Earlier versions keep their data in their own app storage.
+**Updating on Android?** Keep the old app installed until you’ve transferred your character and checked the new profile. R28 through R35 support clipboard transfer. Earlier versions keep their data in their own app storage.
 
 ### Linux installation and updates
 
 From the folder where you downloaded the installer, run
 
 ```sh
-bash Maple-Field-Atlas-R35-Linux-x86_64.run
+bash Maple-Field-Atlas-R36-Linux-x86_64.run
 ```
 
 Open **Maple Field Atlas** from your application launcher. For future updates, download and run the installer from the latest release. Profiles stay in your user data directory.
@@ -46,13 +48,21 @@ On Android, the shortcuts are labeled **Lab** and **Journey**.
 
 ## Save and transfer
 
-Profiles are stored locally. To move a character, open **Field tools → Character transfer** on the original device, copy the complete `MFA1` code and transfer it privately. Import it on the destination to create a separate profile. Use R35 on both devices to include Journey records. Names, region, run titles and recent history stay on the original device.
+Profiles are stored locally. To move a character, open **Field tools → Character transfer** on the original device, copy the complete `MFA1` code and transfer it privately. Import it on the destination to create a separate profile. Use R36 on both devices to include Journey records. Names, region, run titles and recent history stay on the original device.
 
 ## About the guide
 
 Maple Field Atlas is an independent community project unaffiliated with Nexon. It uses a bundled data snapshot and the information you enter. It does not connect to your game client. Combat and drop estimates can differ from live results. Farming and crafting comparisons use your own prices and logs.
 
-[Data coverage and known gaps](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/blob/r35-journey/docs/snapshot-audit.md) · [Sources and credits](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/blob/r35-journey/WORLD-DATA.md)
+[Data coverage and known gaps](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/blob/r36-sources/docs/snapshot-audit.md) · [Sources and credits](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/blob/r36-sources/WORLD-DATA.md)
+
+## Item sources and uses
+
+Open **Links → How to get it & uses** on any of the 2,451 items. Follow a quest, recipe or monster to its guide. A random reward, a choice and an item issued at quest start are shown separately. Recipes above the documented rank cap are flagged. Shop and event availability remains unverified.
+
+- **Farming assistant → Rare hunts** lists historical estimates up to 0.1%. Open a monster from an item’s sources to log kills and successes. The 95% Wilson interval uses your sample only. For potion costs, enter an hourly budget and check the selected rate and pace.
+- **Hunting locations** ranks maps by listed monster positions. Positions do not measure respawn speed. Set a start map to see known exit counts.
+- **Upgrades & scrolls** links matching scrolls and equipment by subtype. Check class, stats and remaining slots in Character lab before choosing.
 
 ## Journey planner
 
