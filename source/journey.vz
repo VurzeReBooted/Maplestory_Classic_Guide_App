@@ -137,6 +137,7 @@ fn journey_panel() {
     execute("insert into panel select 10000+n.id,'NPC · '||n.title,'View contact and map links',n.id from mission m join index_cards n on n.section='NPCs' and n.code=m.npc")
     execute("insert into panel select 3251+r.id,'Add stop · '||r.title,coalesce(p.steps||' exits from start','Map linked to contact'),r.id from mission m join index_cards n on n.code=m.npc and n.section='NPCs' join links l on l.dst=n.id and l.kind='NPC' join regions r on l.src=r.id left join paths p on p.place=r.id order by p.steps is null,p.steps")
     execute("insert into panel select 4100+s.chain,'Chain · '||s.series,'Return to ordered steps',0 from story s join mission m using(code)")
+    quest_goods_panel()
     execute("insert into panel select 4200+t.id,'Unlocks · '||t.title,t.status,t.id from mission m join atlas.gates g on m.code=g.prereq join tasks t on g.code=t.code")
   }
   if tool_screen==3003 {
@@ -177,6 +178,7 @@ fn journey_panel() {
     execute("insert into panel select 3210,'Price · '||coalesce(price,0)||' +','User estimate per item · no fees',0 from priced")
     execute("insert into panel values(3211,'Price −','Zero clears your estimate',0)")
     execute("insert into panel select 3212,'Step · '||coin,'Cycle from 1 to 1 million mesos',0 from desk")
+    price_panel()
     execute("insert into panel select 4700+e.recipe,'Make · '||e.title,e.trade||' · '||e.fee||' fee · '||e.units||' output',e.product_id from estimates_craft e join priced p on e.product=p.code order by e.fee*1.0/e.units")
     execute("insert into panel select 4700+e.recipe,'Used in · '||e.title,o.qty||' per batch · '||e.trade,e.product_id from order_lines o join priced p on o.code=p.code join recipes_all e on e.recipe=o.recipe order by e.title")
   }
@@ -208,6 +210,15 @@ fn journey_panel() {
   }
 }
 fn journey_action(k:i32) {
+  if k==3220 {
+    execute("insert or replace into supply select (select pid from active),code,have,max(want,max(amount)) from checklist where role='Required' and amount>have group by code")
+    lab_go(4)
+  }
+  if k==3221 {
+    execute("insert or replace into supply select (select pid from active),code,have,max(want,needed) from shared_goods where needed>have")
+    lab_go(4)
+  }
+  if k==3222 { execute("insert into market_history(pid,code,price,stamp) select (select pid from active),code,price,strftime('%s','now') from priced where price>0") }
   if k==3199 {
     lab_go(total("select case section when 'Quests' then 4200+id when 'Quest chains' then 4100+code when 'Items' then 5100+id else 4700+code end from here"))
   }

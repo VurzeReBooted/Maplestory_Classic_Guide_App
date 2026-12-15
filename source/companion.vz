@@ -1,0 +1,62 @@
+// Read existing character records by source ID. Marketplace history is local.
+fn companion_setup() {
+  execute("create temp view quest_goods as select q.quest,q.role,s.*,cast(substr(q.qty,2) as integer) amount from item_quests q join stock s on s.id=q.item")
+  execute("create temp view checklist as select g.* from quest_goods g join mission m on g.quest=m.id")
+  execute("create temp view shared_goods as select g.code,g.title,g.id,g.have,g.want,sum(g.amount) needed,count(distinct g.quest) jobs from quest_goods g join index_cards r on r.id=g.quest join progress p on p.code=r.code and p.pid=(select pid from active) where p.state=1 and g.role='Required' group by g.code")
+  execute("create table if not exists market_history(seq integer primary key,pid int,code int,price int,stamp int)")
+  execute("create index if not exists quote_item on market_history(pid,code,seq)")
+  execute("create temp view price_log as select q.*,lag(price) over(partition by q.code order by seq) previous from market_history q where pid=(select pid from active)")
+  execute("create temp table party(pid integer primary key,players int,uptime int)")
+  execute("create temp view team_model as select r.*,p.players,p.uptime,p.players*r.sustained*p.uptime/100.0 combined from race r join party p on p.pid=(select pid from active)")
+}
+fn quest_goods_panel() {
+  execute("insert into panel select 3220,'Add quest supplies',count(*)||' requirements · keep larger targets',0 from checklist where role='Required' and amount>have group by quest")
+  execute("insert into panel select 90000+id,title,case role when 'Required' then have||' / '||amount||' owned · Find sources' else role||' ×'||amount end,id from checklist order by role='Required' desc,title")
+  execute("insert into panel select 4200+t.id,'Also needs '||b.title,t.title||' · '||t.status,t.id from checklist a join quest_goods b using(code) join tasks t on t.id=b.quest where a.role='Required' and b.role='Required' and a.quest<>b.quest and t.state<>2 order by t.state=1 desc,t.lv limit 8")
+}
+fn shared_goods_panel() {
+  execute("insert into panel select 3221,'Add outstanding supplies','Keep higher goals · no duplicate additions',0 where exists(select 1 from shared_goods where needed>have)")
+  execute("insert into panel select 90000+id,title,have||' / '||needed||' · '||jobs||' active quests',id from shared_goods order by needed>have desc,jobs desc,title")
+  execute("insert into panel select 3008,'Choose active quests','No item requirements indexed yet',0 where not exists(select 1 from shared_goods)")
+}
+fn price_panel() {
+  execute("insert into panel select 3222,'Record this quote',price||' mesos · saved locally',0 from priced where price>0")
+  execute("insert into panel select 0,price||' mesos'||case when previous is null then '' else printf(' · %+d',price-previous) end ,datetime(stamp,'unixepoch','localtime')||case when previous is null then ' · First quote' else ' · vs previous' end,0 from price_log where code=(select code from priced) order by seq desc limit 12")
+}
+fn balance_panel() {
+  execute("insert into panel select 0,coalesce(sum(have*price),0)||' mesos in priced items',count(case when have>0 and price is null then 1 end)||' owned types missing a price',0 from prices")
+  execute("insert into panel select 4,coalesce(sum((want-have)*price),0)||' mesos to buy known gaps',count(case when price is null then 1 end)||' unpriced targets · excludes fees',0 from prices where want>have")
+  execute("insert into panel select 0,'Time to earn priced portion',case when sum(net)>0 then printf('%.1f h at logged net pace',coalesce((select sum((want-have)*price) from prices where want>have),0)*sum(minutes)/(60.0*sum(net))) else 'Log a profitable farming run' end,0 from ledger")
+  execute("insert into panel select 5100+id,title,have||' held · '||max(0,want-have)||' short · '||coalesce(price||' each','Set price'),id from prices where have>0 or want>0 order by price is null desc,have*price desc,title")
+}
+fn team_panel() {
+  simulate()
+  execute("insert or ignore into party select pid,1,100 from active")
+  execute("insert into panel select 144,title,'Target · '||hp||' HP · change in Lab',id from victim")
+  execute("insert into panel select 401,players||' equal attackers','Cycle 1–6 · identical builds assumed',0 from party where pid=(select pid from active)")
+  execute("insert into panel select 402,uptime||'% attack uptime','Cycle 25–100% · downtime included',0 from party where pid=(select pid from active)")
+  execute("insert into panel select 145,'Build '||side||' · '||case when combined>0 then printf('%.1f s',hp/combined) else 'Check damage' end,case when combined>0 then printf('%.1f party DPS · 1 target',combined) else 'No positive DPS estimate' end,0 from team_model order by side")
+  execute("insert into panel select 147,'Build '||side||' · '||coalesce(tolerance,'Check HP'),case when margin is null then 'Missing hit data' when margin<=0 then 'Worst listed hit can defeat you' else margin||' HP margin after worst hit' end,0 from team_model order by side")
+  execute("insert into panel select 161,'Build '||side||' · MP reserve',case when combined>0 and period>0 then printf('%.0f MP gap per player',max(0,spent*ceil_cycles-reserve)) else 'Set a damaging rotation' end,0 from (select t.*,cast(hp/combined*uptime*10/period as int)+(hp/combined*uptime*10/period>cast(hp/combined*uptime*10/period as int)) ceil_cycles from team_model t) order by side")
+  execute("insert into panel values(142,'Check build and rotation','Ignores phase changes, deaths and party buffs',0)")
+}
+fn assistant_panel() {
+  execute("insert into panel select 48,'Plan Lv '||lv||' · '||class,'Check AP and skill goals before spending',0 from me")
+  execute("insert into panel select 3001,'Continue to '||title,'Next stop on your saved trip',id from next_stop")
+  execute("insert into panel select 403,'Collect quest supplies',count(*)||' missing types across active quests',0 from shared_goods where needed>have group by 'all'")
+  execute("insert into panel select case when id>0 then 10000+id when slot=0 then 68 when slot=1 then 11 else 3008 end,title,reason||' · '||extra,id from dashboard order by slot")
+  execute("insert into panel select 41,'Combine shopping and training',count(*)||' outstanding targets · compare maps',0 from stock where want>have group by 'all'")
+  execute("insert into panel select 90000+item,goods_name,enemy_name||' · '||kills||' kills without a hit',item from logbook where kills>0 and hits=0 order by kills desc limit 2")
+  execute("insert into panel select 3006,'Save a checkpoint','Record this session before leaving',0")
+}
+fn style_overview() {
+  execute("insert into panel select 40,kind||' · '||sum(owned)||' / '||count(*),printf('%.1f%% · %d missing',100.0*sum(owned)/count(*),count(*)-sum(owned)),0 from closet group by kind order by 1.0*sum(owned)/count(*),kind")
+  execute("insert into panel select 170000+n,kind||' '||letter,count(*)||' missing · review group',0 from closet where not owned group by n order by count(*),kind,letter")
+}
+fn companion_panel() {
+  if tool_screen==400 { team_panel() }
+  if tool_screen==403 { shared_goods_panel() }
+  if tool_screen==404 { balance_panel() }
+  if tool_screen==405 { style_overview() }
+  if tool_screen==406 { assistant_panel() }
+}

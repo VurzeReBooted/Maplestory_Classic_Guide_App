@@ -114,6 +114,7 @@ fn trip_links() {
   execute("insert into panel select 64,'My trip',count(*)||' stops · view the current leg',0 from trip group by 'route'")
 }
 fn trip_panel() {
+  execute("insert into panel select 58,'Optimize trip','Preview shortest order · 2–7 stops',0 where (select count(*) from trip)>=2")
   execute("insert into panel select 2,'Choose a starting point','Select a town or map, then Start here',0 where not exists(select 1 from origin where pid=(select pid from active))")
   execute("insert into panel select 2,'Add destinations','Open each map and use Add to trip',0 where not exists(select 1 from trip)")
   execute("insert into panel select 10000+r.id,'From  '||r.title,'Current starting point',r.id from origin o join index_cards r on o.place=r.id where o.pid=(select pid from active)")

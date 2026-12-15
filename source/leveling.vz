@@ -1,0 +1,37 @@
+// Forecast against the selected character without writing to profiles or skill ranks.
+fn leveling_setup() {
+  execute("create temp table horizon(pid integer primary key,level int,minutes int,points int)")
+  execute("create temp view forecast as select m.*,max(m.lv,h.level) preview,max(0,h.level-m.lv) ahead,h.minutes duration,h.points increment,m.ap+m.aprate*max(0,h.level-m.lv) pool,m.ds+m.dd+m.di+m.dl gap,coalesce(b.title,'Custom') preset from ap_plan m join horizon h on h.pid=m.id left join builds b on b.job=m.job and b.slot=m.build")
+  execute("create temp view level_choices as select f.preview,h.id,h.code,h.title,h.enemy,h.lv,h.xp,t.high,row_number() over(partition by h.id order by abs(f.preview-h.lv),h.xp desc,h.code) priority from forecast f cross join hunting h join terrain t on t.id=h.id where t.event=0 and t.high<=f.preview+3 and h.lv>=f.preview-8 and h.xp>0 and (t.island=(f.job=0 and f.build=0) or (f.job=0 and f.lv<8)) and h.title not like '%Accompaniment%' and h.title not like '%Subway Depot%' and (h.title not like '% For %' or instr(h.title,f.family)>0) and h.title not in ('The Cursed Sanctuary','Mushmom’s Forest','Mushmom''s Forest')")
+  execute("create temp view level_tasks as select r.id,r.title,q.lv,q.code,q.region,q.state,a.xp,q.score,f.preview from route q join atlas.quest a using(code) join index_cards r on r.code=q.code and r.section='Quests' cross join forecast f where q.state<>2 and q.lv<=f.preview and (q.gate='Suggested' or q.gate like 'Reach level %') and (q.state=1 or f.job=0 or q.region<>'Maple Island') and (q.region not in ('Warrior','Magician','Bowman','Thief') or q.region=f.family) and not exists(select 1 from atlas.gates g left join progress p on p.pid=f.id and p.code=g.prereq where g.code=q.code and coalesce(p.state,0)<>g.required)")
+}
+fn leveling_panel() {
+  execute("insert or ignore into horizon select id,lv,30,3 from me")
+  execute("insert into panel select case when preview<200 then 49 else 0 end,class||' · Lv '||preview||case when preview<200 then '   +1' else ' · cap' end,preset||' · Saved Lv '||lv||' unchanged',0 from forecast")
+  execute("insert into panel select 50,'Earlier level   −1','Stops at your saved level',0 from forecast where ahead>0")
+  execute("insert into panel select 51,'Preview +10 levels','Cap 200 · same build and job',0 from forecast where preview<200")
+  execute("insert into panel select 52,'Return to Lv '||lv,'Reset the preview only',0 from forecast where ahead>0")
+  execute("insert into panel select 53,duration||' minute session',case when gain>0 and mins>0 then printf('%.0f EXP · %.0f mesos spent',1.0*gain*duration/mins,1.0*cost*duration/mins) else 'Enter EXP and time under Training' end,0 from forecast")
+  execute("insert into panel select 0,case when xp=0 then 'Quest EXP covers the gap' else printf('%.1f min to level',1.0*xp*mins/gain) end,'Current character · after entered quest EXP',0 from pace where remaining>0 and gain>0 and mins>0")
+  execute("insert into panel select 10000+r.id,'AP budget · '||f.pool,case when target=0 then 'Select target gear before spending' when not eligible then 'Class mismatch · hold your points' when minlv>preview then 'Requires Lv '||minlv when pool<gap then 'Short by '||(gap-pool)||' AP' else 'Surplus '||(pool-gap)||' → '||case spare when 0 then 'STR' when 1 then 'DEX' when 2 then 'INT' else 'LUK' end end,r.id from forecast f join index_cards r on r.section='Class guides' and r.code=f.job")
+  execute("insert into panel select 10000+r.id,r.title,printf('Needs +%d STR · %d DEX · %d INT · %d LUK',ds,dd,di,dl),r.id from forecast f join index_cards r on r.section='Items' and r.code=f.target")
+  execute("insert into panel select 0,printf('STR %d · DEX %d · INT %d · LUK %d',str+ds+(spare=0)*(pool-gap),dex+dd+(spare=1)*(pool-gap),intel+di+(spare=2)*(pool-gap),luk+dl+(spare=3)*(pool-gap)),'Projected base · check before spending',0 from forecast where target>0 and eligible and pool>=gap and preview>=minlv")
+  execute("insert into panel select 0,'Hold AP for requirements','Avoid permanent changes until verified',0 from forecast where target<>0 and (not eligible or pool<gap or preview<minlv)")
+  execute("insert into panel select 54,'SP assumption · +'||increment||' per level','Cycle 0–3 · current tier only',0 from forecast")
+  execute("insert into panel select 140000+tier,'Review skill goals','Advancement points excluded · check tier',0 from forecast")
+  execute("insert into panel select 10000+r.id,s.name||' → '||(s.base+min(s.cost,f.sp+f.increment*f.ahead-s.used+s.cost)),case when s.used<=f.sp then 'Available now' else 'Projected · same tier' end||' · goal '||s.goal,r.id from skill_plan s join index_cards r on r.section='Skills' and r.code=s.code cross join forecast f where s.used-s.cost<f.sp+f.increment*f.ahead order by s.priority,s.depth desc,s.code")
+  execute("insert into panel select 10000+r.id,'Lv 30 · '||r.title,'Advancement option · review requirements',r.id from forecast f join atlas.jobs j on j.family=f.family and j.code%100<>0 join index_cards r on r.section='Class guides' and r.code=j.code where f.job>0 and f.job%100=0")
+  execute("insert into panel select 10000+r.id,r.title,'First job · check advancement requirements',r.id from forecast f join index_cards r on r.section='Class guides' and r.code in (100,200,300,400) where f.job=0 and f.build<>0")
+  execute("insert into panel select 0,'Compare training routes','Base EXP · travel and party bonuses excluded',0")
+  execute("insert into panel select 10000+id,title,enemy||' · Lv '||lv||' · '||xp||' EXP',id from level_choices where priority=1 order by abs(preview-lv),high>preview,xp desc,id limit 5")
+  execute("insert into panel select 68,'No nearby training match','Browse the map list at your current level',0 where not exists(select 1 from level_choices)")
+  execute("insert into panel select 0,'Quests near Lv '||preview,'Completion and prerequisites from your profile',0 from forecast")
+  execute("insert into panel select 10000+id,title,case when state=1 then 'Started' else 'Lv '||lv end||' · '||region||' · '||coalesce(xp||' EXP','Check reward'),id from level_tasks order by state=1 desc,abs(preview-lv),score,xp desc,id limit 10")
+  execute("insert into panel values(3002,'Review quest chains','Verify items, timing and other requirements',0)")
+  execute("insert into panel select 10000+id,title,reason||' · '||extra,id from upgrade_picks limit 3")
+}
+fn level_action(k:i32) {
+  record_write("update horizon set level=case %d when 49 then min(200,max(level,(select lv from me))+1) when 50 then max((select lv from me),level-1) when 51 then min(200,max(level,(select lv from me))+10) when 52 then (select lv from me) else level end where pid=(select pid from active)",k)
+  if k==53 { execute("update horizon set minutes=case minutes when 15 then 30 when 30 then 60 when 60 then 90 else 15 end where pid=(select pid from active)") }
+  if k==54 { execute("update horizon set points=(points+1)%4 where pid=(select pid from active)") }
+}

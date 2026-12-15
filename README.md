@@ -4,6 +4,8 @@ A free, native offline guide for **MapleStory Classic World** on Linux, Windows 
 
 ## Download and install
 
+**R36 is the latest tested installer release.** The development source on main adds features for the next release. See [development features and limitations](docs/usability.md#development-preview) for details.
+
 [Latest release](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases/latest) · [R36 release notes and checksums](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases/tag/r36-sources)
 
 Choose one installer. The guide data and artwork come with the app. You can use it offline without a game account or a separate game installation.

@@ -179,7 +179,7 @@ fn draw_tools() {
   gtk_grid_set_row_spacing(grid,10)
   pack(bench_content,grid,0)
   var columns:i32=2
-  if tool_screen>=10000 && tool_screen<20000 { columns=1 }
+  if reading_size>0 || (tool_screen>=10000 && tool_screen<20000) { columns=1 }
   let st=formatted(sqlite3_mprintf("select k,title,note,art from panel order by rowid limit 12 offset %d",tool_offset))
   var idx:i32=0
   while sqlite3_step(st)==100 {
@@ -253,7 +253,7 @@ fn use_tool(w:*u8,arg:*u8) {
     return
   }
   tools_action(k)
-  if k==23 || k==24 { set_readability() load_person() }
+  if k==23 || k==24 || k==407 { set_readability() load_person() }
   if (k>=100000 && k<130000) || k==3202 || k==3203 { load_person() }
   draw_tools()
 }
@@ -268,7 +268,12 @@ fn set_readability() {
   if night {
     colors="window, notebook > stack, viewport, .gallery, .sheet, .sheet viewport, .toolbar, scrolledwindow, .side-pane {background:#10241f;color:#e2f3e8;} button,button.shortcut,button.cover,.sheet button,.sheet spinbutton button,button.chip,button.quiet,.sheet .report,.report,.skill-tile, .cover-copy, #record, #results button, .sheet entry, .sheet spinbutton,.sheet combobox button, entry,.search-box, textview text {background:#203c34;color:#edf5ed;border-color:#416659;} button label,.sheet label,.gallery label, #atlas-title,.hit,.section-title,.page-title,.location,.pick-title,.pick-reason,.eyebrow,.summary,.cover-name {color:#e7f3e9;} .gallery .headline,.gallery .intro {color:white;} .gallery .pick-reason,.gallery .eyebrow,.gallery .edition {color:#ffd28c;} button:hover,button.shortcut:hover,#results button:hover,#results button.current,button.chip.current,button.rail-item.current {background:#35654e;color:#fff9de;} button.gold,button.gold label {background:#ffce80;color:#183b30;} .rail-item.current label {color:#fff5dc;}"
   }
-  let css=sqlite3_mprintf("%s #record,.report,.sheet .report {font-size:%dpx;} button.map-pin {color:#173e33;background:#fff7d8;border:2px solid #18533f;border-radius:18px;padding:6px 12px;font-weight:bold;} button.map-pin label {color:#173e33;} button.map-pin:hover {background:#ffd187;}",colors,15+reading_size*3)
+  var edge:*u8=""
+  if contrast {
+    edge="button.shortcut,button.shortcut:disabled {background:#ffffff;border:2px solid #101b16;opacity:1;} button.shortcut label,button.shortcut:disabled label {color:#101b16;opacity:1;}"
+    if night { edge="button.shortcut,button.shortcut:disabled {background:#060d0c;border:2px solid #ffdb82;opacity:1;} button.shortcut label,button.shortcut:disabled label {color:#ffffff;opacity:1;}" }
+  }
+  let css=sqlite3_mprintf("%s %s button.shortcut .pick-title {font-size:%dpx;font-weight:bold;} button.shortcut .location {font-size:%dpx;} #record,.report,.sheet .report {font-size:%dpx;} button.map-pin {color:#173e33;background:#fff7d8;border:2px solid #18533f;border-radius:18px;padding:6px 12px;font-weight:bold;} button.map-pin label {color:#173e33;} button.map-pin:hover {background:#ffd187;}",colors,edge,16+reading_size*2,14+reading_size*2,15+reading_size*3)
   gtk_css_provider_load_from_data(overlay_css,css,-1,null)
   sqlite3_free(css)
 }

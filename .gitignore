@@ -85,3 +85,6 @@
 **/compiler.vz
 **/vzc.vz
 !/source/acquisition.vz
+!/source/leveling.vz
+!/source/itinerary.vz
+!/source/companion.vz

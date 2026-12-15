@@ -1,3 +1,6 @@
+import "companion.vz"
+import "itinerary.vz"
+import "leveling.vz"
 import "acquisition.vz"
 import "journey.vz"
 import "simulator.vz"
@@ -10,6 +13,7 @@ var tool_offset:i32=0
 var tool_level:i32=0
 var tool_history:[i32;80]=[0;80]
 var tool_offsets:[i32;80]=[0;80]
+var contrast:bool=false
 var night:bool=false
 var reading_size:i32=0
 fn setup_tools() {
@@ -18,6 +22,7 @@ fn setup_tools() {
 
   execute("create table if not exists supply(pid int,code int,owned int default 0,wanted int default 0,primary key(pid,code))")
   execute("create table if not exists preferences(key text primary key,value int)")
+  contrast=total("select count(*) from preferences where key='contrast' and value=1")>0
   night=total("select count(*) from preferences where key='dark' and value=1")>0
   reading_size=total("select coalesce(max(value),0) from preferences where key='type'")
   execute("create temp table panel(k int,title text,note text,art int)")
@@ -35,27 +40,30 @@ fn setup_tools() {
   sim_setup()
   journey_setup()
   acquisition_setup()
+  leveling_setup()
+  itinerary_setup()
+  companion_setup()
   portable_setup()
 }
 fn rowset(sql:*u8) { execute(sql) }
 fn tool_label() -> *u8 {
+  if tool_screen==400 { return "Party readiness" }
+  if tool_screen==403 { return "Quest supplies" }
+  if tool_screen==404 { return "Inventory value" }
+  if tool_screen==405 { return "Style progress" }
+  if tool_screen==406 { return "My session" }
   if tool_screen>=3000 && tool_screen<10000 { return journey_title() }
   if ((tool_screen>=70 && tool_screen<=79) || (tool_screen>=120 && tool_screen<=123) || (tool_screen>=142 && tool_screen<=147) || (tool_screen>=157 && tool_screen<=164)) { return sim_title() }
   if tool_screen==1 { return "Field tools" }
   if tool_screen==2 { return "World map" }
-  if tool_screen==3 {
-    execute("insert into panel values(3005,'Completion tracker','Find missing items by set',0)") return "Collection" }
+  if tool_screen==3 { return "Collection" }
   if tool_screen==4 { return "Shopping list" }
   if tool_screen==5 { return "Skill trees" }
   if tool_screen==6 { return "Achievements" }
   if tool_screen==7 { return "Reading settings" }
-  if tool_screen==47 {
-    execute("insert into panel values(0,'Legacy odds up to 0.1%','Estimated only · current odds unknown',0)")
-    execute("insert into panel select 160000+n,goods_name,enemy_name||printf(' · %.4f%%',pct),item from logbook where pct>0 and pct<=0.1 order by pct,goods_name,enemy_name")
-  }
-  if tool_screen==8 {
-    execute("insert into panel values(47,'Rare hunts','Browse by historical estimates',0)")
-    execute("insert into panel values(3003,'Farm profits','Compare saved runs and market estimates',0)") return "Farming assistant" }
+  if tool_screen==8 { return "Farming assistant" }
+  if tool_screen==58 { return "Optimize trip" }
+  if tool_screen==48 { return "Level by level" }
   if tool_screen==9 { return "Character transfer" }
   if tool_screen>=60 && tool_screen<=63 { return "Region maps" }
   if tool_screen==64 { return "My trip" }
@@ -81,6 +89,8 @@ fn tool_label() -> *u8 {
 }
 fn menu_panel() {
   execute("insert into panel values(2,'World map','Explore exits and plan a route',0),(8,'Farming assistant','Compare sources and EXP per hour',0),(3,'Collection','Track owned items and sets',0),(4,'Shopping list','Items, materials and quantities',0),(12,'Recipe book','Add ingredients in one tap',0),(5,'Skill trees','Prerequisites and target ranks',0),(6,'Achievements','Personal goals across this profile',0),(7,'Reading settings','Color theme and guide text size',0),(9,'Character transfer','Copy a profile between installations',0)")
+  execute("insert into panel values(406,'My session','Training, quests, gear and shopping',0),(400,'Party readiness','Compare builds and estimate MP needs',0),(404,'Inventory value','Price the collection and missing items',0)")
+  execute("insert into panel values(48,'Level by level','Preview AP, skills, maps and quests',0)")
 }
 fn map_panel() {
   execute("insert into panel select 64,'My trip',count(*)||' stops · plan one leg at a time',0 from trip")
@@ -93,6 +103,7 @@ fn location_panel() {
   execute("insert into panel select 30000+id,'Start here',coalesce('Current start · '||(select title from origin join index_cards on place=id where pid=(select pid from active)),'Shortest route by listed exits'),0 from here")
   execute("insert into panel select 190000+id,'Explore local map',(select count(*) from local_points)||' points · NPCs, portals and monsters',id from here")
   trip_links()
+  surroundings()
     execute("insert into panel values(3001,'Navigate from current start','Follow exits and track visits',0)")
   execute("insert into panel select distinct 160000+p.n,b.title,t.title||' · Shopping target',b.id from targets t join links l on l.dst=t.enemy and l.kind='Monster' join index_cards b on b.id=t.enemy join pairs p on p.enemy=t.enemy and p.item=t.item where l.src=(select id from here)")
   execute("insert into panel select 2,'Choose destination',case when exists(select 1 from paths where place=(select id from here)) then 'Follow arrows below or select another map' else 'No route from start in listed exits' end,0 where exists(select 1 from paths)")
@@ -134,6 +145,9 @@ fn populate_tools() {
   record_write("insert into focus values(%d)",tool_screen%10000)
   if tool_screen>=95000 && tool_screen<100000 { execute("update focus set id=id-5000") }
   field_panel()
+  companion_panel()
+  if tool_screen==58 { itinerary_panel() }
+  if tool_screen==48 { leveling_panel() }
   if tool_screen>=3000 && tool_screen<10000 { journey_panel() }
   if ((tool_screen>=70 && tool_screen<=79) || (tool_screen>=120 && tool_screen<=123) || (tool_screen>=142 && tool_screen<=147) || (tool_screen>=157 && tool_screen<=164)) { lab_panel() }
   if tool_screen==1 { menu_panel() }
@@ -148,6 +162,7 @@ fn populate_tools() {
     execute("insert into panel select 150000+g.gid,f.label,sum(s.have>0)||' / '||count(*)||' owned',0 from grouped g join facets f using(gid) join stock s using(id) where g.section='Items' group by g.gid order by g.gid")
   }
   if tool_screen==4 {
+    execute("insert into panel values(403,'Quest supplies','Combine active quest requirements',0)")
     execute("insert into panel values(41,'Find shared maps','Compare farming locations for missing items',0)")
     execute("insert into panel select 11,'Add from catalog',coalesce(sum(max(0,want-have)),0)||' copies left to collect',0 from stock where want>0")
     execute("insert into panel values(12,'Add recipe ingredients','One batch at a time',0)")
@@ -163,6 +178,7 @@ fn populate_tools() {
   if tool_screen==7 {
     execute("insert into panel select 23,case coalesce((select value from preferences where key='dark'),0) when 1 then 'Dark theme' else 'Light theme' end,'Switch theme',0")
     execute("insert into panel select 24,'Guide size   '||coalesce((select value+1 from preferences where key='type'),1)||' / 3','Cycle normal, large and extra large',0")
+    execute("insert into panel select 407,case when exists(select 1 from preferences where key='contrast' and value=1) then 'Strong contrast' else 'Standard contrast' end,'Toggle field card text and borders',0")
   }
   if tool_screen==47 {
     execute("insert into panel values(0,'Legacy odds up to 0.1%','Estimated only · current odds unknown',0)")
@@ -246,6 +262,14 @@ fn tools_action(k:i32) {
     reading_size=(reading_size+1)%3
     record_write("insert or replace into preferences values('type',%d)",reading_size)
   } else if k==25 || k==26 { transfer_status=move_character(k) }
+  else if tool_screen==58 && k==59 { apply_itinerary() }
+  else if tool_screen==48 && k>=49 && k<=54 { level_action(k) }
+  else if k==407 {
+    contrast=!contrast
+    record_write("insert or replace into preferences values('contrast',%d)",contrast as i32)
+  }
+  else if k==401 && tool_screen==400 { execute("update party set players=players%6+1 where pid=(select pid from active)") }
+  else if k==402 && tool_screen==400 { execute("update party set uptime=case uptime when 25 then 100 else uptime-25 end where pid=(select pid from active)") }
   else if k==45 || k==46 { record_write("insert or replace into burn select (select pid from active),min(999999000,max(0,cost+case %d when 45 then 1000 else -1000 end)) from potion_budget",k) }
   else if k>=27 && k<=39 { field_action(k) }
   else if cmd==18 {

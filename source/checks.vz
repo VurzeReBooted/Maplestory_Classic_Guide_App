@@ -84,6 +84,23 @@ fn check_shelf() {
 
 fn check_dashboard() {
   execute("savepoint check_home")
+  execute("update profiles set job=200,tier=200,lv=17,goal=30,remaining=3000,gain=1000,mins=10 where id=(select pid from active)")
+  start_tools(48) tools_action(51) tools_action(49)
+  if number("select preview from forecast")!=28 || number("select lv from me")!=17 || number("select count(*) from level_choices where high>31")!=0 { atlas_error("Preview boundaries") }
+  tools_action(53) tools_action(54)
+  if number("select count(*) from forecast where increment=0 and duration=60")!=1 { atlas_error("Preview controls") }
+  tools_action(52)
+  if number("select preview from forecast")!=17 { atlas_error("Reset forecast") }
+  execute("rollback to check_home")
+  let builds_to_check=query("select job,slot from builds")
+  while sqlite3_step(builds_to_check)==100 {
+    write_sql(sqlite3_mprintf("update profiles set job=%d,tier=%d,build=%d,lv=30 where id=(select pid from active)",sqlite3_column_int(builds_to_check,0),sqlite3_column_int(builds_to_check,0),sqlite3_column_int(builds_to_check,1)))
+    start_tools(48)
+    if number("select count(*) from forecast where preset<>'Custom' and preview=30")!=1 || number("select count(*) from level_tasks where lv>30 or state=2")!=0 { atlas_error("Build forecast") }
+  }
+  sqlite3_finalize(builds_to_check)
+  execute("rollback to check_home")
+  puts("PASS: read-only leveling preview, 32 builds, pace, skill and map limits")
   if number("select count(distinct id) from hunting")!=241 { atlas_error("Incomplete hunting ranges") }
   if number("select count(*) from dashboard where id>0")!=3 { atlas_error("Starter dashboard") }
   let first=number("select id from dashboard where slot=2")
@@ -153,6 +170,15 @@ fn check_tools() {
   tools_action(65)
   start_tools(64)
   if number("select count(*) from trip")!=2 || number("select id from next_stop")!=last || number("select count(*) from panel where k>=190000")==0 { atlas_error("Itinerary") }
+  execute("savepoint order_test")
+  tools_action(58)
+  if number("select count(*) from proposal")!=1 || number("select id from next_stop")!=last { atlas_error("Trip preview") }
+  tools_action(59)
+  if number("select id from next_stop")!=town || number("select count(*) from trip")!=2 { atlas_error("Shortest trip") }
+  execute("rollback to order_test")
+  execute("release order_test")
+  puts("PASS: directed route optimization and preview isolation")
+  start_tools(64)
   tools_action(67)
   if number("select id from next_stop")!=town || number("select place from origin")!=last { atlas_error("Second leg") }
   start_tools(10000+town) tools_action(66)
@@ -416,6 +442,25 @@ fn check_lab() {
 }
 fn check_journey() {
   execute("savepoint journey_test")
+  start_tools(400) tools_action(401) tools_action(402)
+  if number("select count(*) from team_model where players=2 and uptime=75")!=2 { atlas_error("Party forecast") }
+  start_tools(405) start_tools(406)
+  start_tools(7)
+  let initial=contrast
+  tools_action(407)
+  if contrast==initial { atlas_error("Contrast toggle") }
+  tools_action(407)
+  start_tools(4200+number("select id from index_cards where section='Quests' and code=1011"))
+  if number("select count(*) from checklist where role='Required'")!=2 { atlas_error("Quest checklist") }
+  tools_action(3202) tools_action(3220)
+  start_tools(403) tools_action(3221)
+  if number("select count(*) from stock where code=4000002 and want=10")!=1 { atlas_error("Quest quantities") }
+  start_tools(404)
+  start_tools(5100+number("select id from stock where code=4000002"))
+  tools_action(3210) tools_action(3222) tools_action(3210) tools_action(3222)
+  if number("select count(*) from price_log where price>previous")!=1 { atlas_error("Price history") }
+  execute("rollback to journey_test")
+  puts("PASS: active quest lists, party resources, collection, dashboard and price history")
   start_tools(3000)
   if number("select count(*) from panel")!=6 { atlas_error("Journey entry") }
   start_tools(3001) start_tools(3002) start_tools(3003) start_tools(3004) start_tools(3005) start_tools(3006) start_tools(3007) start_tools(3008) start_tools(3009) start_tools(3010) start_tools(3011)

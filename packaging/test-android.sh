@@ -185,12 +185,13 @@ if cmp -s coordinates.png zoomed.png || cmp -s npcs.png zoomed.png; then exit 1;
 tap 858 87
 tap 426 664
 capture farm
-tap 317 1370
+tap 317 1605
 capture pan
-tap 330 1138
+tap 330 655
 capture odds
 tap 330 655
 capture sample
+if cmp -s pan.png odds.png || cmp -s odds.png sample.png; then exit 1; fi
 tap 882 90
 tap 317 900
 tap 317 660

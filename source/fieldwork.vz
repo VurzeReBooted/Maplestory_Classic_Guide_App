@@ -59,6 +59,7 @@ fn field_panel() {
   }
   if tool_screen==40 {
     execute("insert into panel select 42,'My collection',count(*)||' marked · tap entries to toggle',0 from closet where owned")
+    execute("insert into panel values(405,'Style progress','Missing styles by category',0)")
     execute("insert into panel select 170000+n,kind||case when letter='' then '' else '  ·  '||letter end,sum(owned)||' / '||count(*)||' collected',0 from closet group by n order by n")
   }
   if tool_screen==42 || (tool_screen>=170000 && tool_screen<180000) {

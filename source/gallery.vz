@@ -184,7 +184,7 @@ fn shell(win:*u8) {
   rail_item(side,"Item catalog",8,22)
   rail_item(side,"Drop evidence",9,19)
   rail_item(side,"All records",1,11)
-  pack(side,caption("R36    /    OFFLINE","foot"),0)
+  pack(side,caption("R37    /    OFFLINE","foot"),0)
   let main_col=box(1,0)
   pack(root,main_col,1)
   let bar=box(0,12)

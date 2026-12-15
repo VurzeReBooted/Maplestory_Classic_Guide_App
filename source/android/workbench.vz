@@ -83,11 +83,13 @@ fn phone_tools() {
   let count=scalar("select count(*) from panel")
   snprintf(&sqlbuf[0],4096,"select k,title,note,art from panel order by rowid limit 12 offset %d",tool_offset)
   let c=query(&sqlbuf[0])
+  let card_height=79+reading_size*41
   while step(c) {
-    if y+81>0 && y<height {
+    if y+card_height+2>0 && y<height {
       let k=num(c,0)
       let id=num(c,3)
-      rect(14,y,362,79,13,white)
+      if contrast { rect(12,y-2,366,card_height+4,14,pine) if night { rect(12,y-2,366,card_height+4,14,white) } }
+      rect(14,y,362,card_height,13,white)
       var x:i32=28
       if id>0 {
         let im=thumbnail(id)
@@ -99,16 +101,23 @@ fn phone_tools() {
         }
       }
       if x==28 { rect(18,y+15,4,49,2,amber) }
-      crop(x,y+1,349-x,76,0)
-      jtext(col(c,1),x,y+26,15,pine,1)
-      paragraph(col(c,2),x,y+34,348-x,13,muted)
+      crop(x,y+1,349-x,card_height-3,0)
+      var hint_color=muted
+      if contrast { hint_color=black }
+      if reading_size==0 {
+        jtext(col(c,1),x,y+26,15,pine,1)
+        paragraph(col(c,2),x,y+34,348-x,13,hint_color)
+      } else {
+        let lines=paragraph(col(c,1),x,y+6,348-x,15+reading_size*2,pine)
+        paragraph(col(c,2),x,y+10+lines,348-x,13+reading_size*2,hint_color)
+      }
       restore_canvas()
       if k!=0 {
         text(">",354,y+45,17,pine,1)
-        target(1000000+k,14,y,362,79)
+        target(1000000+k,14,y,362,card_height)
       }
     }
-    y+=86
+    y+=card_height+7
   }
   close_cursor(c)
   if tool_offset>0 { pill(1000017,"Previous",16,y,112,white,pine) }

@@ -150,6 +150,7 @@ fn forget_person(w:*u8,arg:*u8) {
   write_sql(sqlite3_mprintf("delete from milestones where pid=%d",person))
   write_sql(sqlite3_mprintf("delete from explored where pid=%d",person))
   write_sql(sqlite3_mprintf("delete from outings where pid=%d",person))
+  write_sql(sqlite3_mprintf("delete from market_history where pid=%d",person))
   write_sql(sqlite3_mprintf("delete from market where pid=%d",person))
   write_sql(sqlite3_mprintf("delete from waypoints where pid=%d",person))
   write_sql(sqlite3_mprintf("delete from profiles where id=%d",person))
