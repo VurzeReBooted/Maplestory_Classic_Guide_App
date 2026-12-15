@@ -3,23 +3,67 @@ var tool_record:i32=0
 var tool_before:i32=0
 var tool_scroll:i32=0
 var tool_position:i32=0
+var island_image:*u8=null
+var scene_top:i32=0
 fn phone_map(y:i32) {
-  rect(14,y,362,290,20,-6437148)
-  rect(23,y+7,340,60,30,-15708)
-  rect(28,y+11,330,52,26,-9464722)
-  rect(42,y+78,274,164,80,-15708)
-  rect(47,y+83,264,154,77,-9464722)
-  rect(106,y+112,170,96,48,-13085331)
-  rect(239,y+238,132,48,24,-15708)
+  crop(14,y,362,242,16)
+  image(island_image,14,y,362,242,false)
+  restore_canvas()
   let pins=query("select r.id,r.title,h.x,h.y from hubs h join index_cards r on h.code=r.code and r.section='Maps'")
   while step(pins) {
     let x=num(pins,2)+14
     let top=num(pins,3)+y
-    rect(x,top,103,36,15,pine)
-    jtext(col(pins,1),x+7,top+23,12,white,1)
-    target(1010000+num(pins,0),x,top-5,103,46)
+    rect(x,top+2,102,26,13,-15255000)
+    rect(x,top,102,26,13,-2114)
+    jtext(col(pins,1),x+8,top+17,12,-15713499,1)
+    target(1010000+num(pins,0),x,top-7,102,40)
   }
   close_cursor(pins)
+}
+fn filter_pill(n:i32,s:*u8,x:i32,y:i32,w:i32) {
+  if layer==n { pill(1000051+n,s,x,y,w,pine,white) }
+  else { pill(1000051+n,s,x,y,w,white,pine) }
+}
+fn phone_dot(i:i32,active:bool) {
+  let x=14+spot_x[i]
+  let y=scene_top+spot_y[i]
+  if active { rect(x-9,y-9,18,18,9,-2114) }
+  var tint:i32= -15320
+  if pin_kind[i]==2 { tint= -13703425 }
+  if pin_kind[i]==3 { tint= -41369 }
+  rect(x-5,y-5,10,10,5,-15713499)
+  rect(x-3,y-3,6,6,3,tint)
+}
+fn phone_local(y:i32) {
+  let title=query("select title from here")
+  if step(title) { jtext(col(title,0),16,y+15,14,pine,1) }
+  close_cursor(title)
+  filter_pill(0,"All",14,y+26,56)
+  filter_pill(1,"NPCs",76,y+26,72)
+  filter_pill(2,"Portals",154,y+26,90)
+  filter_pill(3,"Monsters",250,y+26,126)
+  scene_top=y+71
+  let im=thumbnail(local_id)
+  var iw:i32=0 var ih:i32=0
+  if im!=null { iw=jint(im,"getWidth","()I",null) ih=jint(im,"getHeight","()I",null) }
+  position_scene(362,222,iw,ih)
+  crop(14,scene_top,362,222,14)
+  rect(14,scene_top,362,222,0,-14853293)
+  if im!=null { image(im,14+left_edge,scene_top+top_edge,scene_w,scene_h,true) }
+  var i:i32=0
+  while i<pin_count { if i!=chosen { phone_dot(i,false) } i+=1 }
+  if pin_count>0 { phone_dot(chosen,true) }
+  restore_canvas()
+  target(1000999,14,scene_top,362,222)
+  if im==null { text("Coordinate plot  ·  No minimap available",16,y+310,12,muted,1) }
+  else { text("Approx.  ·  Gold NPCs / Blue portals / Red monsters",16,y+310,12,muted,1) }
+  pill(1000055,zoom_text(),14,y+321,62,amber,black)
+  pill(1000056,"< Prev",84,y+321,82,white,pine)
+  var pos:i32=0
+  if pin_count>0 { pos=chosen+1 }
+  snprintf(&textbuf[0],4096,"%d / %d",pos,pin_count)
+  text(&textbuf[0],183,y+344,14,pine,1)
+  pill(1000057,"Next >",285,y+321,91,white,pine)
 }
 fn phone_tools() {
   var y=13-scroll_y
@@ -28,10 +72,11 @@ fn phone_tools() {
   heading(tool_label(),y+49)
   y+=100
   if tool_screen==2 {
-    text("Schematic  /  Select a town or browse all maps",16,y+13,13,muted,1)
+    text("Choose a town or browse by region",16,y+13,13,muted,1)
     phone_map(y+26)
-    y+=328
+    y+=282
   }
+  if tool_screen>=190000 { phone_local(y) y+=368 }
   let count=scalar("select count(*) from panel")
   snprintf(&sqlbuf[0],4096,"select k,title,note,art from panel order by rowid limit 12 offset %d",tool_offset)
   let c=query(&sqlbuf[0])

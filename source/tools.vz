@@ -1,3 +1,4 @@
+import "atlas.vz"
 import "fieldwork.vz"
 import "portable.vz"
 import "connections.vz"
@@ -26,6 +27,8 @@ fn setup_tools() {
   execute("create temp view speed as select coalesce((select kills from farm_speed where pid=m.id),30) k from me m")
   execute("create temp view sources as select l.src item,l.dst enemy,b.title,b.code,m.lv,m.xp from links l join index_cards b on b.id=l.dst left join monsters m on m.code=b.code where l.kind='Reported source'")
   field_setup()
+  atlas_setup()
+  setup_trips()
   portable_setup()
 }
 fn rowset(sql:*u8) { execute(sql) }
@@ -39,6 +42,9 @@ fn tool_label() -> *u8 {
   if tool_screen==7 { return "Reading settings" }
   if tool_screen==8 { return "Farming assistant" }
   if tool_screen==9 { return "Character transfer" }
+  if tool_screen>=60 && tool_screen<=63 { return "Region maps" }
+  if tool_screen==64 { return "My trip" }
+  if tool_screen==68 { return "Training maps" }
   if tool_screen==10 { return "All maps" }
   if tool_screen==11 { return "All items" }
   if tool_screen==12 { return "Recipes" }
@@ -48,7 +54,7 @@ fn tool_label() -> *u8 {
   if tool_screen==42 { return "My collection" }
   if tool_screen==44 { return "Mesos calculator" }
   if tool_screen==43 { return "Hunt log" }
-  if tool_screen>=190000 { return "Local positions" }
+  if tool_screen>=190000 { return "Local atlas" }
   if tool_screen>=170000 { return "Style & shop" }
   if tool_screen>=160000 { return "Drop calculator" }
   if tool_screen>=150000 { return "Collection group" }
@@ -60,12 +66,16 @@ fn menu_panel() {
   execute("insert into panel values(2,'World map','Explore exits and plan a route',0),(8,'Farming assistant','Compare sources and EXP per hour',0),(3,'Collection','Track owned items and sets',0),(4,'Shopping list','Items, materials and quantities',0),(12,'Recipe book','Add ingredients in one tap',0),(5,'Skill trees','Prerequisites and target ranks',0),(6,'Achievements','Personal goals across this profile',0),(7,'Reading settings','Color theme and guide text size',0),(9,'Character transfer','Copy a profile between installations',0)")
 }
 fn map_panel() {
+  execute("insert into panel select 64,'My trip',count(*)||' stops · plan one leg at a time',0 from trip")
+  execute("insert into panel select 68,'Training near Lv '||lv,'Rank maps by matching monster positions',0 from me")
   execute("insert into panel select 10,'All 396 maps',coalesce('Route from '||(select title from origin join index_cards on place=id where pid=(select pid from active)),'Select a map, then choose Start here'),0")
+  execute("insert into panel select area,case area when 63 then 'Other areas' else region end,count(*)||' maps · '||sum(town)||' town records',0 from regions group by area order by area")
   execute("insert into panel select 10000+r.id,r.title,case when p.steps is null then case when r.code<10000000 then 'Maple Island' else 'Victoria and nearby towns' end else p.steps||' exits from start' end,r.id from index_cards r left join paths p on r.id=p.place where r.section='Maps' and r.code in (10,60,1010,10000000,10001000,10002000,10003000,10004000,10005000,10007000) order by r.code")
 }
 fn location_panel() {
   execute("insert into panel select 30000+id,'Start here',coalesce('Current start · '||(select title from origin join index_cards on place=id where pid=(select pid from active)),'Shortest route by listed exits'),0 from here")
-  execute("insert into panel select 190000+id,'Portals and NPCs','Local X and Y positions · snapshot',0 from here where exists(select 1 from extra.points where map=here.code)")
+  execute("insert into panel select 190000+id,'Explore local map',(select count(*) from local_points)||' points · NPCs, portals and monsters',id from here")
+  trip_links()
   execute("insert into panel select distinct 160000+p.n,b.title,t.title||' · Shopping target',b.id from targets t join links l on l.dst=t.enemy and l.kind='Monster' join index_cards b on b.id=t.enemy join pairs p on p.enemy=t.enemy and p.item=t.item where l.src=(select id from here)")
   execute("insert into panel select 2,'Choose destination',case when exists(select 1 from paths where place=(select id from here)) then 'Follow arrows below or select another map' else 'No route from start in listed exits' end,0 where exists(select 1 from paths)")
   execute("insert into panel with recursive trail(place,steps,via) as (select * from paths where place=(select id from here) union all select p.* from paths p join trail t on p.place=t.via) select 10000+r.id,case t.steps when 0 then 'Start  ' else '→ '||t.steps||'   ' end||r.title,'Shortest path · exit links only',r.id from trail t join index_cards r on r.id=t.place order by steps")
@@ -112,6 +122,8 @@ fn populate_tools() {
   field_panel()
   if tool_screen==1 { menu_panel() }
   if tool_screen==2 { map_panel() }
+  if tool_screen==64 { trip_panel() }
+  if tool_screen==68 { training_atlas() }
   if tool_screen==3 {
     execute("insert into panel values(40,'Style & shop','Hair, faces and Cash Shop · snapshot only',0)")
     execute("insert into panel select 13,'Owned items',count(*)||' of 2451 item IDs · '||coalesce(sum(have),0)||' copies',0 from stock where have>0")
@@ -144,6 +156,9 @@ fn populate_tools() {
     if transfer_status==1 { execute("insert into panel values(0,'Copied','Keep the full code in a private note.',0)") }
     if transfer_status==2 { execute("insert into panel values(0,'Imported a new profile','Your previous profile is unchanged.',0)") }
     if transfer_status==3 { execute("insert into panel values(0,'Could not transfer','Check the clipboard and full code.',0)") }
+  }
+  if tool_screen>=60 && tool_screen<=63 {
+    record_write("insert into panel select 10000+r.id,r.title,coalesce(r.street,'')||'  ·  #'||r.code||coalesce('  ·  '||p.steps||' exits',''),r.id from regions r left join paths p on p.place=r.id where area=%d order by town desc,r.title,r.code",tool_screen)
   }
   if tool_screen==10 {
     execute("insert into panel select 10000+r.id,r.title,case when p.steps is not null then p.steps||' exits  ·  ' else '' end||'#'||r.code,r.id from index_cards r left join paths p on p.place=r.id where r.section='Maps' order by r.title")
@@ -181,6 +196,7 @@ fn change_skill(cmd:i32,id:i32) {
   if cmd==12 { record_write("update rank set learned=max(0,learned-1) where pid=(select pid from active) and code=(select code from skill_status where id=%d)",id) }
 }
 fn start_tools(k:i32) {
+  local_id=0
   tool_screen=k tool_level=0 tool_offset=0 transfer_status=0
   plot_route()
   populate_tools()
@@ -188,7 +204,9 @@ fn start_tools(k:i32) {
 fn tools_action(k:i32) {
   let cmd=k/10000
   let id=k%10000
-  if k==15 {
+  if tool_screen>=190000 && ((k>=51 && k<=57) || (k>=1000 && k<1128)) { adjust_map(k) }
+  else if k>=65 && k<=67 { trip_action(k) }
+  else if k==15 {
     if tool_level>0 { tool_level-=1 tool_screen=tool_history[tool_level] tool_offset=tool_offsets[tool_level] }
   } else if k==16 { tool_offset+=12 }
   else if k==17 { if tool_offset>=12 { tool_offset-=12 } }

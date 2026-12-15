@@ -15,3 +15,7 @@ The adapted [pair index](data/community.tsv) has 641 distinct monster and report
 ## R29 supplementary data
 
 The same [OSMS Data Explorer snapshot](https://github.com/ohmi69/osms_datamine_dashboard/tree/b33d3dcee1329d7a7bd091209a06219784a629d4/data/api/v1) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) supplies the adapted beauty, Cash Shop and local position tables in data/extra.db. The conversion in tests/extra.sql omits descriptions and artwork, groups catalog categories and formats quantity and price labels. The audit rebuilds and compares both tables.
+
+## R30 illustrated atlas
+
+The world overview in data/world.jpg was created with OpenAI image generation for this guide. The placement of towns is illustrative. The local maps use the existing snapshot minimaps. R30 extends the supplementary tables from the same attributed OSMS source with map regions, street names, town flags and individual monster positions. Pin placement uses an approximate 16 map units per minimap pixel, expanding bounds to include outlying coordinates. No source artwork is used to infer walkable paths.

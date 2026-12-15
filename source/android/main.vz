@@ -57,6 +57,11 @@ fn touch(e:*u8) -> bool {
     while i>0 {
       i-=5
       if x>=buttons[i+1] && y>=buttons[i+2] && x<buttons[i+3] && y<buttons[i+4] {
+        if buttons[i]==1000999 {
+          let marker=closest_pin(x-14,y-scene_top,18)
+          if marker>=0 { activate(1001000+marker) }
+          return true
+        }
         activate(buttons[i])
         return true
       }
@@ -91,6 +96,7 @@ fn destroy(a:*u8) {
   call(db,"close","()V",null)
   release_thumbs()
   release(styled) styled=null cached_id=-1
+  release(island_image) island_image=null
   release(db) release(clip) release(paint) release(face) release(bold) release(serif) release(bitmap)
   var i:i32=0
   while i<16 { release(photos[i]) photos[i]=null i+=1 }

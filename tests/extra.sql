@@ -14,3 +14,8 @@ insert into points select m.value->>'id','Portal',p.value->>'name',p.value->>'x'
 insert into points select m.value->>'id','NPC','',p.value->>'x',p.value->>'y',p.value->>'npc_id'
  from json_each(cast(readfile('maps.json') as text)) m,json_each(m.value,'$.npcs') p;
 create index places on points(map);
+insert into points select m.value->>'id','Monster','',p.value->>'x',p.value->>'y',p.value->>'mob_id'
+ from json_each(cast(readfile('maps.json') as text)) m,json_each(m.value,'$.mobs') p;
+create table districts(code integer primary key,region text,street text,town int);
+insert into districts select value->>'id',value->>'region',value->>'street_name',coalesce(value->>'is_town',0)
+ from json_each(cast(readfile('maps.json') as text));

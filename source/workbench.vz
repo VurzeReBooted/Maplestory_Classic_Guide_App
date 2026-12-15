@@ -35,42 +35,111 @@ var field_links:*u8=null
 var return_link:*u8=null
 var came_from_tools:bool=false
 var source_record:i32=0
-fn blob_land(c:*u8,x:f64,y:f64,rx:f64,ry:f64) {
-  cairo_save(c)
-  cairo_translate(c,x,y)
-  cairo_scale(c,rx,ry)
-  cairo_arc(c,0.0,0.0,1.0,0.0,6.283186)
-  cairo_fill(c)
-  cairo_restore(c)
-}
+extern fn gtk_widget_add_events(w:*u8,events:i32)
+extern fn gdk_event_get_coords(event:*u8,x:*f64,y:*f64) -> i32
+var world_art:*u8=null
+var field_art:*u8=null
 fn islands(w:*u8,c:*u8,arg:*u8) -> i32 {
   cairo_save(c)
-  cairo_scale(c,2.0,1.48)
-  cairo_set_source_rgb(c,0.63,0.84,0.85)
+  cairo_scale(c,724.0/(gdk_pixbuf_get_width(world_art) as f64),482.0/(gdk_pixbuf_get_height(world_art) as f64))
+  gdk_cairo_set_source_pixbuf(c,world_art,0.0,0.0)
   cairo_paint(c)
-  var i:i32=0
-  while i<2 {
-    var b:f64=6.0
-    cairo_set_source_rgb(c,0.98,0.85,0.59)
-    if i==1 { b=0.0 cairo_set_source_rgb(c,0.43,0.69,0.47) }
-    blob_land(c,178.0,35.0,168.0+b,23.0+b)
-    blob_land(c,172.0,157.0,130.0+b,80.0+b)
-    blob_land(c,88.0,169.0,65.0+b,50.0+b)
-    blob_land(c,264.0,144.0,65.0+b,37.0+b)
-    blob_land(c,301.0,259.0,52.0+b,20.0+b)
-    i+=1
-  }
-  cairo_set_source_rgb(c,0.22,0.51,0.38)
-  blob_land(c,185.0,155.0,65.0,41.0)
-  blob_land(c,76.0,175.0,33.0,27.0)
-  blob_land(c,269.0,152.0,28.0,20.0)
   cairo_restore(c)
   return 0
 }
+fn map_dot(c:*u8,i:i32,active:bool) {
+  let x=spot_x[i] as f64
+  let y=spot_y[i] as f64
+  if active {
+    cairo_set_source_rgb(c,1.0,0.98,0.80)
+    cairo_arc(c,x,y,13.0,0.0,6.283186)
+    cairo_fill(c)
+  }
+  cairo_set_source_rgb(c,0.04,0.12,0.14)
+  cairo_arc(c,x,y,7.0,0.0,6.283186)
+  cairo_fill(c)
+  if pin_kind[i]==1 { cairo_set_source_rgb(c,1.0,0.77,0.16) }
+  else if pin_kind[i]==2 { cairo_set_source_rgb(c,0.18,0.90,1.0) }
+  else { cairo_set_source_rgb(c,1.0,0.37,0.41) }
+  cairo_arc(c,x,y,5.0,0.0,6.283186)
+  cairo_fill(c)
+}
+fn paint_local(w:*u8,c:*u8,arg:*u8) -> i32 {
+  let width=gtk_widget_get_allocated_width(w)
+  let height=gtk_widget_get_allocated_height(w)
+  var iw:i32=0 var ih:i32=0
+  if field_art!=null { iw=gdk_pixbuf_get_width(field_art) ih=gdk_pixbuf_get_height(field_art) }
+  position_scene(width,height,iw,ih)
+  let sky=cairo_pattern_create_linear(0.0,0.0,0.0,height as f64)
+  cairo_pattern_add_color_stop_rgba(sky,0.0,0.09,0.26,0.34,1.0)
+  cairo_pattern_add_color_stop_rgba(sky,1.0,0.21,0.46,0.42,1.0)
+  cairo_set_source(c,sky) cairo_paint(c) cairo_pattern_destroy(sky)
+  if field_art!=null {
+    cairo_save(c)
+    cairo_translate(c,left_edge as f64,top_edge as f64)
+    cairo_scale(c,(scene_w as f64)/(iw as f64),(scene_h as f64)/(ih as f64))
+    gdk_cairo_set_source_pixbuf(c,field_art,0.0,0.0)
+    cairo_paint(c) cairo_restore(c)
+  }
+  var i:i32=0
+  while i<pin_count { if i!=chosen { map_dot(c,i,false) } i+=1 }
+  if pin_count>0 { map_dot(c,chosen,true) }
+  return 0
+}
+fn pick_spot(w:*u8,event:*u8,arg:*u8) -> i32 {
+  var x:f64=0.0 var y:f64=0.0
+  if gdk_event_get_coords(event,&x,&y)==0 { return 0 }
+  let found=closest_pin(x as i32,y as i32,16)
+  if found>=0 { use_tool(null,(1000+found) as i64 as *u8) return 1 }
+  return 0
+}
+fn layer_button(bar:*u8,title:*u8,n:i32) {
+  let b=action(bar,title,use_tool as *u8,51+n)
+  if layer==n { style(b,"map-pin") }
+}
+fn local_map_ui(parent:*u8) {
+  let st=query("select title,art from atlas.records where id=(select id from here)")
+  if step(st) {
+    pack(parent,caption(col(st,0),"pick-title"),0)
+    if sqlite3_column_bytes(st,1)>0 {
+      let l=gdk_pixbuf_loader_new()
+      if gdk_pixbuf_loader_write(l,sqlite3_column_blob(st,1),sqlite3_column_bytes(st,1) as i64,null)!=0 && gdk_pixbuf_loader_close(l,null)!=0 {
+        field_art=g_object_ref(gdk_pixbuf_loader_get_pixbuf(l))
+      }
+      g_object_unref(l)
+    }
+  }
+  close_cursor(st)
+  let bar=row(parent)
+  layer_button(bar,"All",0) layer_button(bar,"NPCs",1)
+  layer_button(bar,"Portals",2) layer_button(bar,"Monsters",3)
+  action(bar,zoom_text(),use_tool as *u8,55)
+  action(bar,"‹",use_tool as *u8,56)
+  let position=label("")
+  var current:i32=0
+  if pin_count>0 { current=chosen+1 }
+  set_fmt(position,sqlite3_mprintf("%d / %d",current,pin_count))
+  pack(bar,position,0)
+  action(bar,"›",use_tool as *u8,57)
+  let canvas=gtk_drawing_area_new()
+  gtk_widget_set_size_request(canvas,360,312)
+  gtk_widget_add_events(canvas,256)
+  signal(canvas,"draw",paint_local as *u8,0)
+  signal(canvas,"button-press-event",pick_spot as *u8,0)
+  pack(parent,canvas,0)
+  if field_art==null { pack(parent,caption("Coordinate plot · No minimap in this edition","location"),0) }
+  else { pack(parent,caption("Approximate pins · Gold NPCs / Blue portals / Red monsters · Select a point to inspect","location"),0) }
+}
 fn hub_map(parent:*u8) {
+  if world_art==null {
+    let path=g_build_filename(app_dir(),"data/world.jpg",null)
+    world_art=gdk_pixbuf_new_from_file(path,null)
+    g_free(path)
+    if world_art==null { atlas_error("Missing world illustration.") }
+  }
   let fixed=gtk_fixed_new()
   let water=gtk_drawing_area_new()
-  gtk_widget_set_size_request(water,724,430)
+  gtk_widget_set_size_request(water,724,482)
   signal(water,"draw",islands as *u8,0)
   gtk_fixed_put(fixed,water,0,0)
   let st=query("select r.id,r.title,h.x,h.y from hubs h join index_cards r on h.code=r.code and r.section='Maps'")
@@ -78,10 +147,10 @@ fn hub_map(parent:*u8) {
     let pin=gtk_button_new_with_label(col(st,1))
     style(pin,"map-pin")
     signal(pin,"clicked",use_tool as *u8,10000+sqlite3_column_int(st,0))
-    gtk_fixed_put(fixed,pin,sqlite3_column_int(st,2)*2+26,sqlite3_column_int(st,3)*148/100+6)
+    gtk_fixed_put(fixed,pin,sqlite3_column_int(st,2)*2+26,sqlite3_column_int(st,3)*2+12)
   }
   sqlite3_finalize(st)
-  pack(parent,caption("SCHEMATIC   /   MAPLE ISLAND   ·   VICTORIA ISLAND   ·   FLORINA","eyebrow"),0)
+  pack(parent,caption("SELECT A TOWN   /   MAPLE ISLAND   ·   VICTORIA ISLAND   ·   FLORINA","eyebrow"),0)
   pack(parent,fixed,0)
 }
 fn workbench_ui() {
@@ -92,6 +161,7 @@ fn workbench_ui() {
 }
 fn draw_tools() {
   if bench_scroll!=null { gtk_widget_destroy(bench_scroll) }
+  if field_art!=null { g_object_unref(field_art) field_art=null }
   bench_content=box(1,12)
   bench_scroll=scroll(bench_content)
   pack(bench,bench_scroll,1)
@@ -100,6 +170,7 @@ fn draw_tools() {
   if tool_screen!=1 { action(bar,"Field tools",use_tool as *u8,18) }
   pack(bar,caption(tool_label(),"section-title"),1)
   if tool_screen==2 { hub_map(bench_content) }
+  if tool_screen>=190000 { local_map_ui(bench_content) }
   let grid=gtk_grid_new()
   gtk_grid_set_column_homogeneous(grid,1)
   gtk_grid_set_column_spacing(grid,10)

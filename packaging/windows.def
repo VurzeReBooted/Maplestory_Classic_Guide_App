@@ -169,3 +169,5 @@ IMPORTS
     gtk_clipboard_wait_for_text="libgtk-3-0".gtk_clipboard_wait_for_text
     gtk_clipboard_store="libgtk-3-0".gtk_clipboard_store
     gdk_atom_intern_static_string="libgdk-3-0".gdk_atom_intern_static_string
+    gtk_widget_add_events="libgtk-3-0".gtk_widget_add_events
+    gdk_event_get_coords="libgdk-3-0".gdk_event_get_coords

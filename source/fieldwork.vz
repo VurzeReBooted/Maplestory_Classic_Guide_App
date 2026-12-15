@@ -72,7 +72,5 @@ fn field_panel() {
     execute("insert into panel select 8,'Log a hunt','Choose an item, then a reported source',0 where not exists(select 1 from logbook where kills>0)")
   }
   if tool_screen>=160000 && tool_screen<170000 { odds_panel() }
-  if tool_screen>=190000 {
-    execute("insert into panel select coalesce(10000+r.id,0),case p.kind when 'NPC' then coalesce(r.title,'NPC #'||p.dest) else coalesce(r.title,'Portal '||p.label) end,p.kind||'  ·  X '||p.x||'   Y '||p.y||case when p.kind='Portal' then '  ·  '||p.label else '' end,coalesce(r.id,0) from here h join extra.points p on p.map=h.code left join index_cards r on r.code=p.dest and r.section=case p.kind when 'NPC' then 'NPCs' else 'Maps' end order by p.kind,p.x")
-  }
+  if tool_screen>=190000 { local_panel() }
 }

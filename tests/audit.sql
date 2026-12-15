@@ -107,4 +107,9 @@ insert into checks select 'catalog extra',count(*) from (select * from extra.cat
 insert into checks select 'map positions missing',count(*) from (select rowid,* from rebuilt.points except select rowid,* from extra.points);
 insert into checks select 'map positions extra',count(*) from (select rowid,* from extra.points except select rowid,* from rebuilt.points);
 insert into checks select 'map links',count(*) from (select distinct h.id,m.id from matched p join index_cards m on m.code=p.map_id and m.section='Maps' join hunting h on trim(h.title)=trim(m.title) and h.code=p.mob except select src,dst from links where kind='Map');
+insert into checks select 'districts missing',count(*) from (select * from rebuilt.districts except select * from extra.districts);
+insert into checks select 'districts extra',count(*) from (select * from extra.districts except select * from rebuilt.districts);
+insert into checks select 'spawn coverage',count(*) from (select * from spawns except select map,dest from extra.points where kind='Monster');
+insert into checks select 'extra spawn positions',count(*) from (select map,dest from extra.points where kind='Monster' except select * from spawns);
+insert into checks select 'marker capacity',count(*) from (select map from extra.points group by map having count(*)>128);
 select 'Passed checks',count(*) from checks;
