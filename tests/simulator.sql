@@ -21,3 +21,29 @@ insert into foes(code,lv,hp,eva,def,mdef,invincible)
  from json_each(cast(readfile('monsters.json') as text)) order by value->>'id';
 create table affinity as select m.value->>'id' code,e.key element,e.value response from json_each(cast(readfile('monsters.json') as text)) m,json_each(m.value,'$.elements') e;
 create unique index element_id on affinity(code,element);
+
+-- Primary attacks plus relevant passive and party effects. Two skills
+-- supply potency only in their English per-rank descriptions.
+create table techniques as
+with raw as (
+ select s.value->>'id' code,s.value->>'name' title,j.value->>'level' tier,j.value v,
+ json_extract(s.value,'$.level_descriptions['||j.key||']') descr
+ from json_each(cast(readfile('skills.json') as text)) s,json_each(s.value,'$.levels') j
+ where s.value->>'id' in (1001001,1001002,1101005,1201005,1301005,
+ 2001002,2001003,2101003,2101004,2201003,2201004,2301004,
+ 3001001,3001002,3001003,3101004,3201004,4001000,4001002,4001003,4101002,4201002,4201003,
+ 1000002,3000000,4100001,1100001,1101004,2101000,2201000)
+)
+select code,title,tier,case code when 3101004 then cast(substr(descr,instr(descr,'damage ')+7) as int)
+ when 2101004 then cast(substr(descr,instr(descr,'Basic Attack ')+13) as int)
+ else coalesce(v->>'mad',v->>'damage') end potency,
+ case code when 2101004 then cast(substr(descr,instr(descr,'Mastery level ')+14) as int) else v->>'mastery' end training,
+ case when code in (3001002,4001003) then 2 else coalesce(v->>'attackCount',1) end strikes,
+ case code when 2101003 then 'Fire' when 2101004 then 'Poison' when 2201003 then 'Ice' when 2201004 then 'Lightning' when 2301004 then 'Holy' else 'Neutral' end attr,
+ coalesce(v->>'mpCon',0) mp,coalesce(v->>'hpCon',0) hp_cost,coalesce(v->>'cooltime',0)*1000 cooldown,
+ case code when 2101004 then cast(substr(descr,instr(descr,'deals ')+6) as int) else v->>'dot' end damage_time,
+ case code when 2101004 then cast(substr(descr,instr(descr,'over ')+5) as int) else v->>'dotTime' end seconds,
+ case code when 2101004 then cast(substr(descr,instr(descr,'% success')-2,2) as int) else v->>'prop' end proc,
+ v->>'crtX' cr,v->>'crdX' cd,v->>'accX' precision,v->>'indiePad' pad,v->>'indieMad' mad
+from raw order by code,tier;
+create unique index technique_id on techniques(code,tier);

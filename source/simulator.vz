@@ -2,6 +2,7 @@
 fn sim_setup() {
   execute("create table if not exists lab(pid integer primary key,side text default 'A',enemy int default 13,slot int default 1,step int default 1,filter int default 0,pick int default 0)")
   execute("create table if not exists plans(pid int,side text,s int default 0,d int default 0,i int default 0,l int default 0,fame int default 0,mastery int default 0,power int default 100,element text default 'Neutral',mode int default 0,ammo int default 0,primary key(pid,side))")
+  execute("create table if not exists tuning(pid int,side text,skill int default 0,tier int default 1,ms int default 1000,crit int default 0,bonus int default 0,rage int default 0,med int default 0,bleed int default 0,primary key(pid,side))")
   execute("create table if not exists outfit(pid int,side text,slot int,code int,primary key(pid,side,slot))")
   execute("create table if not exists attempts(seq integer primary key,pid int,side text,slot int,scroll int,result int)")
   execute("create index if not exists attempt_key on attempts(pid,side,slot)")
@@ -20,12 +21,17 @@ fn sim_setup() {
   execute("create temp table totals(side text,stat text,val int,primary key(side,stat))")
   execute("create temp view victim as select f.*,r.id,r.title from sim.foes f join index_cards r on r.section='Bestiary' and r.code=f.code where f.code=(select enemy from editing)")
   execute("create temp view models as select d.*,bs+sum(case stat when 'STR' then val else 0 end) strength,bd+sum(case stat when 'DEX' then val else 0 end) agility,bi+sum(case stat when 'INT' then val else 0 end) brain,bl+sum(case stat when 'LUK' then val else 0 end) luck,ammo+sum(case stat when 'Weapon attack' then val else 0 end) wat,sum(case stat when 'Magic attack' then val else 0 end) mat,sum(case stat when 'Accuracy' then val else 0 end) acc,sum(case stat when 'Avoidability' then val else 0 end) dodge,coalesce((select subtype from worn_set w where w.side=d.side and slot=1 and broken=0),'Bare hands') weapon from drafts d left join totals t using(side) group by d.side")
-  execute("create temp view params as select m.*,case when weapon in ('Claw','Dagger') then luck when weapon in ('Crossbow','Bow') then agility else strength end pri,case when weapon in ('Claw','Dagger') then strength+agility when weapon in ('Crossbow','Bow') then strength else agility end sec,case weapon when 'Bare hands' then 1 when '1H Axe' then 2.12 when '1H Blunt Weapon' then 2.12 when '2H Axe' then 2.6 when '2H Blunt Weapon' then 2.6 when '2H Sword' then 2.5 when 'Polearm' then 2.7 when 'Spear' then 2.3 when 'Crossbow' then 2.7 when 'Bow' then 2.5 when 'Claw' then 2.5 when 'Dagger' then 1.4 else 2 end mult,wat+5*(weapon='Bare hands') attack,brain/2+mat magic,0.07*(1+mastery) low,(12*agility+20*lv+6*luck) common,mode=1 or (mode=0 and family='Magician') spell from models m")
-  execute("create temp view base_hit as select p.*,acc+case family when 'Magician' then (12*brain+20*p.lv+6*luck)/51+20 when 'Thief' then common/40+15 when 'Bowman' then common/48+20 when 'Warrior' then common/25+10 else common/25+5 end accuracy,dodge+luck/3+agility/6+5 avoid,max(0,f.lv-p.lv) gap,f.eva,f.hp,f.invincible,case when spell then f.mdef else f.def end defense,coalesce(a.response,'Neutral') response,case when spell then magic*(1+brain*low/125.0) else attack*(0.8+(pri*low*mult+sec)/100.0) end lo,case when spell then magic*(1+brain/125.0) else attack*(1.0+(pri*mult+sec)/100.0) end hi from params p cross join victim f left join sim.affinity a on a.code=f.code and a.element=p.element")
-  execute("create temp view adjusted as select b.*,accuracy*100.0/(10*gap+255) chance_base,case when invincible or response='Immune' then 0.0 else power*(case response when 'Weak' then 1.25 when 'Strong' then 0.75 else 1.0 end)/(100.0+defense)/(1+case when gap<10 then gap*gap*0.005 else gap*0.05 end) end scale from base_hit b")
+  execute("create temp view moves as select s.id,s.job,s.code,s.learned,s.cap,s.title from skill_status s join me m on s.job in (m.job,m.job/100*100) where exists(select 1 from sim.techniques t where t.code=s.code and t.potency>0)")
+  execute("create temp view prepared as select m.*,coalesce(t.code,0) move,coalesce(t.title,'Manual attack') ability, coalesce(t.tier,0) stage,s.cap,s.learned,coalesce(t.potency,power) force_value,coalesce(t.attr,element) affinity, coalesce(t.training,b.training,mastery) active_mastery,coalesce(t.strikes,1) lines,t.mp,t.hp_cost, u.ms,max(u.ms,coalesce(t.cooldown,0)) cycle,u.crit,u.bonus,u.rage,u.med,u.bleed, coalesce(g.pad,0) phys,coalesce(h.mad,0) magic_bonus,coalesce(c.precision,0) precise, case when t.code=3001003 then 100 else min(100,u.crit+coalesce(c.cr,0)+coalesce((select val from totals z where z.side=m.side and stat='Crit rate'),0)) end rate, u.bonus+coalesce(c.cd,0)+coalesce((select val from totals z where z.side=m.side and stat='Crit damage'),0) extra, coalesce(t.damage_time,b.damage_time) dot,coalesce(t.seconds,b.seconds) duration,coalesce(t.proc,b.proc) probability, case when t.code is null then mode=1 or (mode=0 and family='Magician') else t.code/1000000=2 end spell from models m join tuning u using(pid,side) left join moves s on s.code=u.skill left join sim.techniques t on t.code=s.code and t.tier=u.tier left join sim.techniques g on g.code=1101004 and g.tier=u.rage left join sim.techniques h on h.code=2201000 and h.tier=u.med left join skill_status q on q.code=case when m.job=410 and weapon='Claw' then 4100001 when m.family='Bowman' and weapon in ('Bow','Crossbow') then 3000000 when m.family='Warrior' then 1000002 end left join sim.techniques c on c.code=q.code and c.tier=q.learned left join sim.techniques b on b.code=1100001 and b.tier=u.bleed and m.job=110 and weapon in ('1H Axe','2H Axe') and (m.mode<>1 or t.code is not null)")
+  execute("create temp view params as select m.*,case when weapon in ('Claw','Dagger') then luck when weapon in ('Crossbow','Bow') then agility else strength end pri,case when weapon in ('Claw','Dagger') then strength+agility when weapon in ('Crossbow','Bow') then strength else agility end sec,case when move=4001003 and weapon='Claw' then 3.0 when move=4201003 and weapon='Dagger' then 2.0 else case weapon when 'Bare hands' then 1 when '1H Axe' then 2.12 when '1H Blunt Weapon' then 2.12 when '2H Axe' then 2.6 when '2H Blunt Weapon' then 2.6 when '2H Sword' then 2.5 when 'Polearm' then 2.7 when 'Spear' then 2.3 when 'Crossbow' then 2.7 when 'Bow' then 2.5 when 'Claw' then 2.5 when 'Dagger' then 1.4 else 2 end end mult,wat+5*(weapon='Bare hands') attack,brain/2+mat+magic_bonus magic,case when move=4001003 then 0.5 else 0.07*(1+active_mastery) end low,(12*agility+20*lv+6*luck) common from prepared m")
+  execute("create temp view base_hit as select p.*,acc+precise+case family when 'Magician' then (12*brain+20*p.lv+6*luck)/51+20 when 'Thief' then common/40+15 when 'Bowman' then common/48+20 when 'Warrior' then common/25+10 else common/25+5 end accuracy,dodge+luck/3+agility/6+5 avoid,max(0,f.lv-p.lv) gap,f.eva,f.hp,f.invincible,case when spell then f.mdef else f.def end defense,coalesce(a.response,'Neutral') response,case when spell then magic*(1+brain*low/125.0) else attack*(0.8+phys/50.0+(pri*low*mult+sec)/100.0) end lo,case when spell then magic*(1+brain/125.0) else attack*(1.0+phys/50.0+(pri*mult+sec)/100.0) end hi from params p cross join victim f left join sim.affinity a on a.code=f.code and a.element=p.affinity")
+  execute("create temp view adjusted as select b.*,accuracy*100.0/(10*gap+255) chance_base,case when invincible or response='Immune' then 0.0 else force_value*(case response when 'Weak' then 1.25 when 'Strong' then 0.75 else 1.0 end)/(100.0+defense)/(1+case when gap<10 then gap*gap*0.005 else gap*0.05 end) end scale from base_hit b")
   // Portable exp approximation for Android SQLite. Outside [-20,20] the spread saturates.
   execute("create temp view hit_model as with recursive terms(side,n,x) as (select side,0,1+max(-20.0,min(20.0,(chance_base-eva)/12.0))/65536.0 from adjusted union all select side,n+1,x*x from terms where n<16) select a.*,0.15+0.2/(1+x) spread from adjusted a join terms using(side) where n=16")
   execute("create temp table result as select h.*,0.0 hit,0.0 bottom,0.0 top from hit_model h limit 0")
+  execute("create temp view expected_hits as select r.*,case when scale=0 then 0 else hit*(top+bottom)*lines/200.0*(1+rate*extra/10000.0) end per_cast, case when invincible or response='Immune' then 0 else dot/100.0*(case when spell then hi else attack*(1+(2*pri+sec)/100.0+phys/50.0) end)*(1+rate*extra/10000.0)/(1+case when gap<10 then gap*gap*0.005 else gap*0.05 end) end over_time from result r")
+  execute("create temp view performance as select e.*,per_cast*1000.0/cycle dps,case when per_cast is null then 'DPS unknown' else printf('%.1f direct DPS',per_cast*1000.0/cycle) end pace from expected_hits e")
+  execute("create temp view current_attack as select * from performance where side=(select side from editing)")
   execute("create temp view arsenal as select s.*,r.id,r.title,(select group_concat(stat||' +'||amount,', ') from sim.effects where code=s.code) gain from sim.scrolls s join index_cards r on r.code=s.code and r.section='Items' join piece p on p.subtype=s.subtype")
   execute("create temp view chosen_scroll as select a.*,p.capacity-p.used remaining,p.broken from arsenal a cross join piece p where a.code=(select pick from editing)")
   execute("create temp view odds as with recursive trial(n,win,loss,safe,perfect,miss) as (select 0,success/100.0,(100-success)*ruin/10000.0,1.0,1.0,1.0 from chosen_scroll union all select n+1,win,loss,safe*(1-loss),perfect*win,miss*(1-win-loss) from trial where n<(select remaining from chosen_scroll)) select n,100*(1-safe) destroyed,100*perfect flawless,100*(safe-miss) surviving_win from trial where n=(select remaining from chosen_scroll)")
@@ -34,6 +40,7 @@ fn sim_setup() {
 fn simulate() {
   execute("insert or ignore into lab(pid) select id from me")
   execute("insert or ignore into plans(pid,side) select id,'A' from me union all select id,'B' from me")
+  execute("insert or ignore into tuning(pid,side) select pid,side from drafts")
   execute("delete from totals")
   execute("insert into totals select side,stat,sum(amount) from addends group by side,stat")
   execute("delete from result")
@@ -47,7 +54,7 @@ fn sim_catalog() {
   execute("create temp view candidate as select * from ranked where id=(select id from choice)")
   execute("create temp view replaced as select w.* from wearing w join candidate e on w.slot=e.slot or (w.slot=5 and e.slot in (3,4)) or (w.slot in (3,4) and e.slot=5) or (w.slot=8 and e.bulky) or (w.bulky and e.slot=8)")
   execute("create temp view rack as select s.n,s.name,coalesce(w.id,0) art,coalesce(w.title,'Empty') item,coalesce(w.broken,0) broken from sockets s left join wearing w on w.slot=s.n")
-  execute("create temp view report as select r.*,case when bottom is null then 'Damage unknown' else printf('%d–%d damage',bottom,top) end dmg,case when hit is null then 'Hit unknown' else printf('%.1f%% hit',hit) end chance from result r")
+  execute("create temp view report as select r.*,case when bottom is null then 'Damage unknown' else printf('%d–%d × %d',bottom,top,lines) end dmg,case when hit is null then 'Hit unknown' else printf('%.1f%% hit',hit) end chance from result r")
 }
 fn sim_title() -> *u8 {
   if tool_screen==71 { return "Compare A / B" }
@@ -59,28 +66,36 @@ fn sim_title() -> *u8 {
   if tool_screen==77 { return "Scroll trial" }
   if tool_screen==78 { return "Item comparison" }
   if tool_screen==79 { return "Model notes" }
+  if tool_screen==120 { return "Combat tuning" }
+  if tool_screen==121 { return "Choose attack" }
+  if tool_screen==122 { return "Buffs and criticals" }
+  if tool_screen==123 { return "Attack timing" }
   return "Character lab"
 }
 fn sim_summary() {
   execute("insert into panel select 80,'Editing build '||side,'Switch between A and B · saved locally',0 from editing")
   execute("insert into panel select 71,'Estimate · '||dmg,chance||' · Compare A and B',0 from report where side=(select side from editing)")
+  execute("insert into panel select 120,'Combat · '||ability,pace||' · Skills, buffs and timing',0 from current_attack")
   execute("insert into panel select 72,title,'Target · Lv '||lv||' · '||hp||' HP',id from victim")
-  execute("insert into panel select 73,'Stats and attack',case spell when 1 then 'Spell' else 'Physical' end||' · '||element||' · Mastery '||mastery,0 from result where side=(select side from editing)")
+  execute("insert into panel select 73,'Stats and attack',case spell when 1 then 'Spell' else 'Physical' end||' · '||affinity||' · Mastery '||active_mastery,0 from result where side=(select side from editing)")
   execute("insert into panel select 100+w.slot,'Check '||w.title,'Hypothetical · '||f.eligibility||' requirement',w.id from wearing w join fitting f on f.code=w.code where not w.broken and f.eligibility<>'Ready'")
-  execute("insert into panel select 116,'Copy to empty build '||case side when 'A' then 'B' else 'A' end,'Duplicate settings, equipment and scrolls',0 from editing where not exists(select 1 from worn_set where side<>editing.side) and not exists(select 1 from drafts p where p.side<>editing.side and (s<>0 or d<>0 or i<>0 or l<>0 or fame<>0 or mastery<>0 or power<>100 or element<>'Neutral' or mode<>0 or ammo<>0))")
+  execute("insert into panel select 116,'Copy to empty build '||case side when 'A' then 'B' else 'A' end,'Duplicate settings, equipment and scrolls',0 from editing where not exists(select 1 from worn_set where side<>editing.side) and not exists(select 1 from tuning u where u.pid=editing.pid and u.side<>editing.side and (skill<>0 or ms<>1000 or crit+bonus+rage+med+bleed>0)) and not exists(select 1 from drafts p where p.side<>editing.side and (s<>0 or d<>0 or i<>0 or l<>0 or fame<>0 or mastery<>0 or power<>100 or element<>'Neutral' or mode<>0 or ammo<>0))")
   execute("insert into panel values(75,'Upgrade picks','Rank ready gear for this character',0),(79,'Model notes','Estimates, restrictions and assumptions',0)")
 }
 fn compare_panel() {
   execute("insert into panel select 72,title,'Lv '||lv||' · HP '||hp||' · EVA '||coalesce(eva,'?')||' · DEF '||coalesce(def,'?')||' / '||coalesce(mdef,'?'),id from victim")
+  execute("insert into panel select 0,side||' · '||pace,ability||case when stage>0 then ' '||stage else '' end||' · '||cycle||' ms',0 from performance order by side")
+  execute("insert into panel select 0,side||' · '||case when per_cast is null then 'Unknown' else printf('%.1f per cast',per_cast) end,rate||'% crit · +'||extra||'% damage · '||lines||' hit(s)',0 from performance order by side")
+  execute("insert into panel select 0,side||' · '||printf('%.1f over %d s',over_time,duration),probability||'% on hit · separate from DPS',0 from performance where dot>0 order by side")
   execute("insert into panel select 79,'Element responses',coalesce((select group_concat(element||' '||response,', ') from sim.affinity a where a.code=v.code),'No listed exceptions'),0 from victim v")
-  execute("insert into panel select 0,side||'  ·  '||dmg,chance||' · '||element||' / '||response,0 from report order by side")
+  execute("insert into panel select 0,side||'  ·  '||dmg,chance||' · '||affinity||' / '||response,0 from report order by side")
   execute("insert into panel select 0,side||'  ·  '||weapon,case spell when 1 then 'Magic '||magic else 'Attack '||attack end||' · ACC '||accuracy||' · Avoid '||avoid,0 from report order by side")
-  execute("insert into panel select 0,side||'  ·  STR '||strength||'   DEX '||agility,'INT '||brain||' · LUK '||luck||' · Mastery '||mastery,0 from report order by side")
-  execute("insert into panel select 0,side||'  ·  Expected per attempt',case when hit is null or top is null then 'Missing monster stats' else printf('%.1f damage · no criticals',hit*(top+bottom)/200.0) end,0 from report order by side")
+  execute("insert into panel select 0,side||'  ·  STR '||strength||'   DEX '||agility,'INT '||brain||' · LUK '||luck||' · Mastery '||active_mastery,0 from report order by side")
   execute("insert into panel select 0,stat,printf('A  %d     B  %d     Change  %+d',a,b,b-a),0 from (select stat,sum(case side when 'A' then val else 0 end) a,sum(case side when 'B' then val else 0 end) b from totals group by stat) order by stat")
   execute("insert into panel select 0,s.name,coalesce(a.title,'Empty')||' / '||coalesce(b.title,'Empty'),coalesce(b.id,a.id,0) from sockets s left join worn_set a on a.slot=s.n and a.side='A' and not a.broken left join worn_set b on b.slot=s.n and b.side='B' and not b.broken order by s.n")
 }
 fn settings_panel() {
+  execute("insert into panel select 120,ability||' active','Switch to manual for type, power and element',0 from current_attack where move>0")
   execute("insert into panel select 81,'Build '||side||' · Step '||step,'Cycle 1, 5 or 10 · hypothetical stat edits',0 from editing")
   execute("insert into panel select 82,case mode when 0 then 'Auto by class' when 1 then 'Spell' else 'Physical' end,'Cycle attack type',0 from draft")
   execute("insert into panel select 83,'Element · '||element,'Cycle neutral and five elements',0 from draft")
@@ -123,6 +138,47 @@ fn scroll_panel() {
 }
 fn lab_panel() {
   simulate()
+  if tool_screen==120 {
+    execute("insert into panel select 121,ability||case when stage>0 then ' · '||stage||'/'||cap else '' end,case when stage=0 then 'Choose a class skill' when stage=learned then 'Learned rank · change skill' else 'Preview · learned '||learned||' · change skill' end,0 from current_attack")
+    execute("insert into panel select 71,pace,case when per_cast is null then 'Missing target stats' else printf('%.1f per cast · %d ms · Compare',per_cast,cycle) end,0 from current_attack")
+    execute("insert into panel select 122,rate||'% crit · +'||extra||'% damage','Buffs and criticals · '||case when spell then 'Magic +'||magic_bonus else 'Power +'||phys end,0 from current_attack")
+    execute("insert into panel select 123,'Timing · '||ms||' ms',case when cycle>ms then 'Cooldown floor · '||cycle||' ms' else 'Set a measured attack interval' end,0 from current_attack")
+    execute("insert into panel select 124,'Rank +1','Preview only · SP unchanged',0 from current_attack where stage>0")
+    execute("insert into panel select 125,'Rank −1','Minimum 1',0 from current_attack where stage>0")
+    execute("insert into panel select 126,'Max rank · '||cap,'Try full power',0 from current_attack where stage>0")
+    execute("insert into panel select 127,'Use learned rank','Starts at 1 if unlearned',0 from current_attack where stage>0")
+    execute("insert into panel select 0,affinity||' · '||force_value||case when spell then ' basic' else '%' end||' × '||lines,case when mp is null then 'Manual · edit in Stats and attack' else mp||' MP · '||hp_cost||' HP · '||case when move=4001003 then 'Fixed mastery' else 'Mastery '||active_mastery end end,0 from current_attack")
+    execute("insert into panel select 0,printf('%.1f over %d s',over_time,duration),printf('%d%% on hit · %.1f/s outside DPS',probability,over_time/duration),0 from current_attack where dot>0")
+    execute("insert into panel select 0,'Check weapon · '||weapon,'Hypothetical · check skill requirements',0 from current_attack where spell=0 and move>0")
+    execute("insert into panel select 79,'How to read estimates','One target · no chained attacks',0 from current_attack")
+  }
+  if tool_screen==121 {
+    execute("insert into panel select 128,'Manual attack','Use Stats and attack settings',0 from current_attack")
+    execute("insert into panel select 1000+id,title,'Learned '||learned||' / '||cap||' · Preview rank '||max(1,learned),id from moves order by job,code")
+    execute("insert into panel select 0,'No ranked attacks','Use the manual controls for this job',0 from current_attack where not exists(select 1 from moves)")
+  }
+  if tool_screen==122 {
+    execute("insert into panel select 0,rate||'% crit · +'||extra||'% damage','Includes gear and learned passives',0 from current_attack")
+    execute("insert into panel select 129,'Extra chance · '||crit||'% +','Add 5 percentage points',0 from current_attack")
+    execute("insert into panel select 130,'Extra chance −','Subtract 5 points',0 from current_attack")
+    execute("insert into panel select 131,'Extra damage · '||bonus||'% +','Add 5 percentage points',0 from current_attack")
+    execute("insert into panel select 132,'Extra damage −','Subtract 5 points',0 from current_attack")
+    execute("insert into panel select 133,'Rage · '||rage||'/30','Physical +'||phys||' · cycle by 5',0 from current_attack")
+    execute("insert into panel select 134,'Meditation · '||med||'/20','Magic +'||magic_bonus||' · cycle by 5',0 from current_attack")
+    execute("insert into panel select 135,'Axe Mastery · '||bleed||'/20','Mastery and bleed · cycle by 5',0 from current_attack where job=110 and weapon in ('1H Axe','2H Axe')")
+    execute("insert into panel select 136,'Clear adjustments','Keep gear and learned criticals',0 from current_attack")
+    execute("insert into panel select 0,'Party buff preview','Assumes continuous uptime',0 from current_attack")
+  }
+  if tool_screen==123 {
+    execute("insert into panel select 0,pace,'Effective interval · '||cycle||' ms',0 from current_attack")
+    execute("insert into panel select 0,'Input · '||ms||' ms','Measure time per cast including recovery',0 from current_attack")
+    execute("insert into panel select 137,'Faster · −50 ms','Minimum 100 ms',0 from current_attack")
+    execute("insert into panel select 138,'Slower · +50 ms','Maximum 10 seconds',0 from current_attack")
+    execute("insert into panel select 139,'Faster · −500 ms','Coarse adjustment',0 from current_attack")
+    execute("insert into panel select 140,'Slower · +500 ms','Coarse adjustment',0 from current_attack")
+    execute("insert into panel select 141,'Reset to 1 second','Default assumption',0 from current_attack")
+    execute("insert into panel select 0,'Resource cost per minute',printf('%.1f MP · %.1f HP',mp*60000.0/cycle,hp_cost*60000.0/cycle),0 from current_attack where mp is not null")
+  }
   if tool_screen==70 { sim_summary() }
   if tool_screen==71 { compare_panel() }
   if tool_screen==72 {
@@ -137,7 +193,7 @@ fn lab_panel() {
   if tool_screen==76 || tool_screen==77 { scroll_panel() }
   if tool_screen==78 { item_preview() }
   if tool_screen==79 {
-    execute("insert into panel values(0,'Community estimates','Single non-critical hit · no buffs or special skills',0),(0,'Normal physical attacks','Mixed swing and stab use average multipliers',0),(0,'Build settings','Hypothetical overrides can exceed AP budgets',0),(0,'Requirements','Base stats, level, class and fame · check in game',0),(0,'Upgrade scores','Attack ×5, class stat ×2, other stats and defense',0),(0,'Scroll trials','Success or failure uses one slot. Break removes all bonuses.',0),(0,'Source','OSMS Dec 9 snapshot · see WORLD-DATA.md',0)")
+    execute("insert into panel values(0,'Community estimates','Range per non-critical line · DPS includes misses and crits',0),(0,'Normal physical attacks','Mixed swing and stab use average multipliers',0),(0,'Build settings','Hypothetical overrides can exceed AP budgets',0),(0,'Requirements','Base stats, level, class and fame · check in game',0),(0,'Upgrade scores','Attack ×5, class stat ×2, other stats and defense',0),(0,'Scroll trials','Success or failure uses one slot. Break removes all bonuses.',0),(0,'Source','OSMS Dec 9 snapshot · see WORLD-DATA.md',0)")
   }
 }
 fn lab_go(k:i32) {
@@ -150,6 +206,32 @@ fn trial_roll(win:i32,break_roll:i32) {
   record_write("insert into attempts(pid,side,slot,scroll,result) select e.pid,e.side,e.slot,c.code,case when rolls.r/100<success then 1 when rolls.r-100*(rolls.r/100)<ruin then -1 else 0 end from chosen_scroll c cross join editing e cross join (select %d r) rolls where c.remaining>0 and c.broken=0",win*100+break_roll)
 }
 fn lab_action(k:i32) {
+  if k>=120 && k<=123 { lab_go(k) }
+  if k>=2000 && k<3000 {
+    record_write("update tuning set (skill,tier)=(select code,max(1,learned) from moves where id=%d) where (pid,side) in (select pid,side from editing)",k-1000)
+  }
+  if k==124 { execute("update tuning set tier=min(tier+1,(select cap from current_attack)) where (pid,side) in (select pid,side from editing)") }
+  if k==125 { execute("update tuning set tier=max(1,tier-1) where (pid,side) in (select pid,side from editing)") }
+  if k==126 { execute("update tuning set tier=(select cap from current_attack) where (pid,side) in (select pid,side from editing)") }
+  if k==127 { execute("update tuning set tier=max(1,(select learned from current_attack)) where (pid,side) in (select pid,side from editing)") }
+  if k==128 { execute("update tuning set skill=0,tier=1 where (pid,side) in (select pid,side from editing)") }
+  if k==129 { execute("update tuning set crit=min(100,crit+5) where (pid,side) in (select pid,side from editing)") }
+  if k==130 { execute("update tuning set crit=max(0,crit-5) where (pid,side) in (select pid,side from editing)") }
+  if k==131 { execute("update tuning set bonus=min(300,bonus+5) where (pid,side) in (select pid,side from editing)") }
+  if k==132 { execute("update tuning set bonus=max(0,bonus-5) where (pid,side) in (select pid,side from editing)") }
+  if k==133 { execute("update tuning set rage=(rage+5)%35 where (pid,side) in (select pid,side from editing)") }
+  if k==134 { execute("update tuning set med=(med+5)%25 where (pid,side) in (select pid,side from editing)") }
+  if k==135 { execute("update tuning set bleed=(bleed+5)%25 where (pid,side) in (select pid,side from editing)") }
+  if k==136 { execute("update tuning set crit=0,bonus=0,rage=0,med=0,bleed=0 where (pid,side) in (select pid,side from editing)") }
+  if k==137 { execute("update tuning set ms=max(100,ms-50) where (pid,side) in (select pid,side from editing)") }
+  if k==138 { execute("update tuning set ms=min(10000,ms+50) where (pid,side) in (select pid,side from editing)") }
+  if k==139 { execute("update tuning set ms=max(100,ms-500) where (pid,side) in (select pid,side from editing)") }
+  if k==140 { execute("update tuning set ms=min(10000,ms+500) where (pid,side) in (select pid,side from editing)") }
+  if k==141 { execute("update tuning set ms=1000 where (pid,side) in (select pid,side from editing)") }
+  if k==128 || (k>=2000 && k<3000) {
+    if tool_level>0 { tool_level-=1 }
+    tool_screen=120 tool_offset=0
+  }
   if k==80 { execute("update lab set side=case side when 'A' then 'B' else 'A' end where pid=(select pid from active)") }
   if k==81 { execute("update lab set step=case step when 1 then 5 when 5 then 10 else 1 end where pid=(select pid from active)") }
   if k>=82 && k<=98 { change_plan(k) }
@@ -177,6 +259,7 @@ fn lab_action(k:i32) {
   if k==116 && total("select count(*) from panel where k=116")==1 {
     execute("begin immediate")
     execute("insert or replace into plans select pid,case side when 'A' then 'B' else 'A' end,s,d,i,l,fame,mastery,power,element,mode,ammo from draft")
+    execute("insert or replace into tuning select pid,case side when 'A' then 'B' else 'A' end,skill,tier,ms,crit,bonus,rage,med,bleed from tuning join editing using(pid,side)")
     execute("insert into outfit select pid,case side when 'A' then 'B' else 'A' end,slot,code from wearing")
     execute("insert into attempts(pid,side,slot,scroll,result) select pid,case side when 'A' then 'B' else 'A' end,slot,scroll,result from attempts where (pid,side) in (select pid,side from editing) order by seq")
     execute("update lab set side=case side when 'A' then 'B' else 'A' end where pid=(select pid from active)")
@@ -226,10 +309,11 @@ fn lab_side() -> *u8 {
 fn lab_transport() {
   execute("create temp table elements(n int primary key,name text)")
   execute("insert into elements values(0,'Neutral'),(1,'Fire'),(2,'Ice'),(3,'Lightning'),(4,'Poison'),(5,'Holy')")
-  execute("create temp view lab_rows as select 14 t,side='B' a,enemy b,0 c,0 d,0 e from editing union all select 15,side='B',s+100000,d+100000,i+100000,l+100000 from drafts union all select 16,side='B',fame,mastery,power,n from drafts join elements on element=name union all select 17,side='B',mode,ammo,0,0 from drafts union all select 18,side='B',code,0,0,0 from worn_set union all select 19,side='B',slot,scroll,result+1,0 from (select * from attempts where pid=(select pid from active) order by seq)")
-  execute("create temp view cargo as select rowid seq,case a when 1 then 'B' else 'A' end side,t,b,c,d,e from parcels where t between 14 and 19 and a in (0,1)")
+  execute("create temp view lab_rows as select 14 t,side='B' a,enemy b,0 c,0 d,0 e from editing union all select 15,side='B',s+100000,d+100000,i+100000,l+100000 from drafts union all select 16,side='B',fame,mastery,power,n from drafts join elements on element=name union all select 17,side='B',mode,ammo,0,0 from drafts union all select 18,side='B',code,0,0,0 from worn_set union all select 19,side='B',slot,scroll,result+1,0 from (select * from attempts where pid=(select pid from active) order by seq) union all select 20,side='B',skill,tier,ms,crit from tuning where pid=(select pid from active) union all select 21,side='B',bonus,rage,med,bleed from tuning where pid=(select pid from active)")
+  execute("create temp view cargo as select rowid seq,case a when 1 then 'B' else 'A' end side,t,b,c,d,e from parcels where t between 14 and 21 and a in (0,1)")
 }
 fn load_lab() {
+  execute("insert or ignore into tuning select m.id,p.side,p.b,p.c,p.d,p.e,q.b,q.c,q.d,q.e from me m,cargo p join cargo q using(side) where p.t=20 and q.t=21 and ((p.b=0 and p.c=1) or exists(select 1 from sim.techniques where code=p.b and tier=p.c and potency>0)) and p.d between 100 and 10000 and p.e between 0 and 100 and q.b between 0 and 300 and q.c between 0 and 30 and q.d between 0 and 20 and q.e between 0 and 20")
   execute("insert or ignore into lab(pid,side,enemy) select m.id,p.side,p.b from me m,cargo p join sim.foes f on p.b=f.code where t=14")
   execute("insert or ignore into plans(pid,side,s,d,i,l) select m.id,p.side,b-100000,c-100000,d-100000,e-100000 from me m,cargo p where t=15 and min(b,c,d,e)>=0 and max(b,c,d,e)<=100999")
   execute("insert or replace into plans select z.pid,z.side,z.s,z.d,z.i,z.l,p.b,p.c,p.d,k.name,z.mode,z.ammo from plans z join cargo p using(side) join elements k on k.n=p.e where z.pid=(select pid from active) and p.t=16 and p.b between 0 and 999 and p.c between 0 and 10 and p.d between 1 and 1000")

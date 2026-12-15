@@ -35,6 +35,8 @@ fn capture(win:*u8) -> i32 {
   }
   else if frame==16 { use_tool(null,71 as i64 as *u8) }
   else if frame==17 { launch_tools(null,76 as i64 as *u8) use_tool(null,404 as i64 as *u8) }
+  else if frame==18 { launch_tools(null,120 as i64 as *u8) use_tool(null,121 as i64 as *u8) use_tool(null,(1000+number("select id from moves where code=2001003")) as i64 as *u8) use_tool(null,126 as i64 as *u8) }
+  else if frame==19 { use_tool(null,122 as i64 as *u8) }
   else { gtk_main_quit() return 0 }
   return 1
 }
