@@ -1,14 +1,43 @@
 name: Native ports
 on:
   push:
-    branches: [lane/native-ports-r24]
+    branches: [main, lane/native-ports-r24]
 permissions:
   contents: read
 env:
   VERSION: R35
   TAG: r35-journey
+  APP_TREE: c26b6757d2a04bad116633198338dec1325100f1
 jobs:
+  policy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check public files and application source
+        shell: bash
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          MESSAGE=${MESSAGE,,}
+          git ls-files -ci --exclude-from=.gitignore > "$RUNNER_TEMP/excluded"
+          if test -s "$RUNNER_TEMP/excluded"; then
+            echo "Unexpected tracked files. Review the public file list."
+            exit 1
+          fi
+          test -z "$(git ls-files source | grep -vE '^source/(android/)?[a-zA-Z0-9_-]+[.]vz$' || true)"
+          test -z "$(git ls-files --stage | grep -v '^100644 ' || true)"
+          if [[ "$MESSAGE" == '[release] '* && "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "Release from main only."
+            exit 1
+          fi
+          if [[ "$MESSAGE" == '[release] '* || "$MESSAGE" == *'[linux]'* || "$MESSAGE" == *'[windows]'* || "$MESSAGE" == *'[android]'* ]]; then
+            test "$(git rev-parse HEAD:source)" = "$APP_TREE" || { echo "Refresh native binary pins for this source revision."; exit 1; }
+          fi
   audit:
+    needs: policy
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -30,6 +59,7 @@ jobs:
           fi
           bash tests/audit.sh build/reference/data/api/v1
   windows:
+    needs: policy
     if: contains(github.event.head_commit.message, '[windows]') || startsWith(github.event.head_commit.message, '[release] ')
     runs-on: windows-2022
     timeout-minutes: 15
@@ -45,8 +75,8 @@ jobs:
           mkdir -p Atlas/data
           gh api "repos/$GITHUB_REPOSITORY/git/blobs/a40ac98629f734c21adb6b29471586542f960714" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
           echo "a10f311759827cde93411b1ffc4f4eec1d53e4a1c9c8da6e4a44b3976b081ca5  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
-          cp data/canopy.jpg data/sim.db data/extra.db data/world.jpg data/*.tsv Atlas/data/
-          cp *.md Atlas/
+          cp data/canopy.jpg data/sim.db data/extra.db data/world.jpg data/community.tsv data/enemy-drop-links.tsv Atlas/data/
+          cp DROP-ESTIMATES.md DROP-EVIDENCE.md ENEMY-DATA.md ENEMY-DROP-LINKS.md FOUNDER-SAMPLES.md ITEM-CATALOG-EVIDENCE.md JOB-BUILD-EVIDENCE.md RARE-DROP-EVIDENCE.md README.md WORLD-DATA.md Atlas/
       - uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -111,7 +141,9 @@ jobs:
         with:
           name: windows
           path: Maple-Field-Atlas-${{ env.VERSION }}-Windows-x64.exe
+          if-no-files-found: error
   android:
+    needs: policy
     if: startsWith(github.event.head_commit.message, '[verify-apk] ') || contains(github.event.head_commit.message, '[android]') || startsWith(github.event.head_commit.message, '[release] ')
     runs-on: ubuntu-24.04
     timeout-minutes: 16
@@ -137,8 +169,8 @@ jobs:
           mkdir -p assets/data lib/{arm64-v8a,x86_64}
           cat data/atlas.xz.* | xz -dc >atlas.db
           grep -E 'atlas.db|canopy.jpg|world.jpg|sim.db|extra.db' SHA256SUMS | sha256sum -c -
-          cp atlas.db data/canopy.jpg *.md assets/
-          cp data/sim.db data/extra.db data/world.jpg data/*.tsv assets/data/
+          cp atlas.db data/canopy.jpg DROP-ESTIMATES.md DROP-EVIDENCE.md ENEMY-DATA.md ENEMY-DROP-LINKS.md FOUNDER-SAMPLES.md ITEM-CATALOG-EVIDENCE.md JOB-BUILD-EVIDENCE.md RARE-DROP-EVIDENCE.md README.md WORLD-DATA.md assets/
+          cp data/sim.db data/extra.db data/world.jpg data/community.tsv data/enemy-drop-links.tsv assets/data/
           gh api "repos/$GITHUB_REPOSITORY/git/blobs/2a7de8c6abc8ff2962fd6b1fd991ad4b62d660d0" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
           echo "732ead50e729832ff98b6fa2fc32d23c132a0e14ec757f7fef6204c2bb450e70  lib/arm64-v8a/libatlas.so" | sha256sum -c -
           gh api "repos/$GITHUB_REPOSITORY/git/blobs/0532e5029a6a817f2526eb5387c37ee60915b285" --jq .content | base64 -d > lib/x86_64/libatlas.so
@@ -169,8 +201,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: android
-          path: Maple-*.apk
+          path: Maple-Field-Atlas-${{ env.VERSION }}-Android.apk
+          if-no-files-found: error
   linux:
+    needs: policy
     if: startsWith(github.event.head_commit.message, '[release] ') || contains(github.event.head_commit.message, '[linux]')
     runs-on: ubuntu-24.04
     steps:
@@ -196,11 +230,39 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: linux
-          path: Maple-*.run
+          path: Maple-Field-Atlas-${{ env.VERSION }}-Linux-x86_64.run
           if-no-files-found: error
+  promote:
+    if: always() && github.ref == 'refs/heads/lane/native-ports-r24' && needs.audit.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    needs: [audit, linux, windows, android]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency: native-ports-promotion
+    steps:
+      - name: Copy the audited snapshot only when main has not diverged
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          main=$(gh api "$repo/git/ref/heads/main" --jq .object.sha)
+          current=$(gh api "$repo/git/commits/$main" --jq .tree.sha)
+          candidate=$(gh api "$repo/git/commits/$GITHUB_SHA" --jq .tree.sha)
+          if [[ "$current" == "$candidate" ]]; then exit 0; fi
+          previous=$(gh api "$repo/git/commits/$BEFORE" --jq .tree.sha)
+          if [[ "$previous" != "$current" ]]; then
+            echo "Main has changed. Reconcile this update on main."
+            exit 1
+          fi
+          next=$(gh api "$repo/git/commits" -f "tree=$candidate" -f "parents[]=$main" -f "message=Promote audited native update $GITHUB_SHA" --jq .sha)
+          gh api --method PATCH "$repo/git/refs/heads/main" -f "sha=$next" -F force=false --silent
+          test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "$next"
   release:
     needs: [audit, linux, windows, android]
-    if: startsWith(github.event.head_commit.message, '[release] ')
+    concurrency: publish-native-release
+    if: github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, '[release] ')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -249,7 +311,12 @@ jobs:
 
           **Android 10+** — Signed APK for ARM64 and x86-64. Tested on an x86-64 emulator. It installs separately as org.vurze.atlas.release35 and requires manual profile transfer. Keep previous previews installed to retain them. The build-specific key is temporary.
           NOTES
-          gh release create "$TAG" "${packages[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Maple Field Atlas $VERSION · Linux, Windows and Android" --notes-file notes.md
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | [.name,.digest] | @tsv'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh release create "$TAG" "${packages[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Maple Field Atlas $VERSION · Linux, Windows and Android" --notes-file notes.md
+          sha256sum "${packages[@]}" SHA256SUMS.txt | sort > expected.txt
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets | jq -r '.assets[] | [(.digest | sub("^sha256:";"")), .name] | join("  ")' | sort > uploaded.txt
+          diff -u expected.txt uploaded.txt
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
           gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '[.tag_name,.draft,.prerelease] | @tsv' | tee latest.tsv
           grep -Fx "$(printf '%s\tfalse\tfalse' "$TAG")" latest.tsv

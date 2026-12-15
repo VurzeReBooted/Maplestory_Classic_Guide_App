@@ -6,8 +6,8 @@ sha256sum -c SHA256SUMS
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 mkdir "$stage/data"
-cp maple-field-atlas atlas.db *.md "$stage/"
-cp data/canopy.jpg data/sim.db data/extra.db data/world.jpg data/*.tsv "$stage/data/"
+cp maple-field-atlas atlas.db DROP-ESTIMATES.md DROP-EVIDENCE.md ENEMY-DATA.md ENEMY-DROP-LINKS.md FOUNDER-SAMPLES.md ITEM-CATALOG-EVIDENCE.md JOB-BUILD-EVIDENCE.md RARE-DROP-EVIDENCE.md README.md WORLD-DATA.md "$stage/"
+cp data/canopy.jpg data/sim.db data/extra.db data/world.jpg data/community.tsv data/enemy-drop-links.tsv "$stage/data/"
 cp packaging/maple-field-atlas.svg "$stage/"
 (cd "$stage" && sha256sum maple-field-atlas atlas.db *.md data/* *.svg > SHA256SUMS)
 cat packaging/linux-install.sh > "$dest"
