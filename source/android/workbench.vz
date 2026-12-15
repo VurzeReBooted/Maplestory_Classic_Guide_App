@@ -1,0 +1,95 @@
+var tool_return:i32=0
+var tool_record:i32=0
+var tool_before:i32=0
+var tool_scroll:i32=0
+var tool_position:i32=0
+fn phone_map(y:i32) {
+  rect(14,y,362,290,20,-6437148)
+  rect(23,y+7,340,60,30,-15708)
+  rect(28,y+11,330,52,26,-9464722)
+  rect(42,y+78,274,164,80,-15708)
+  rect(47,y+83,264,154,77,-9464722)
+  rect(106,y+112,170,96,48,-13085331)
+  rect(239,y+238,132,48,24,-15708)
+  let pins=query("select r.id,r.title,h.x,h.y from hubs h join index_cards r on h.code=r.code and r.section='Maps'")
+  while step(pins) {
+    let x=num(pins,2)+14
+    let top=num(pins,3)+y
+    rect(x,top,103,36,15,pine)
+    jtext(col(pins,1),x+7,top+23,12,white,1)
+    target(1010000+num(pins,0),x,top-5,103,46)
+  }
+  close_cursor(pins)
+}
+fn phone_tools() {
+  var y=13-scroll_y
+  pill(9,"< Back",14,y,87,pine,white)
+  pill(1000018,"All tools",268,y,108,amber,black)
+  heading(tool_label(),y+49)
+  y+=100
+  if tool_screen==2 {
+    text("Schematic  /  Select a town or browse all maps",16,y+13,13,muted,1)
+    phone_map(y+26)
+    y+=328
+  }
+  let count=scalar("select count(*) from panel")
+  snprintf(&sqlbuf[0],4096,"select k,title,note,art from panel order by rowid limit 12 offset %d",tool_offset)
+  let c=query(&sqlbuf[0])
+  while step(c) {
+    if y+81>0 && y<height {
+      let k=num(c,0)
+      let id=num(c,3)
+      rect(14,y,362,79,13,white)
+      var x:i32=28
+      if id>0 {
+        let im=thumbnail(id)
+        if im!=null {
+          crop(23,y+13,53,53,10)
+          image(im,23,y+13,53,53,id>15)
+          restore_canvas()
+          x=86
+        }
+      }
+      if x==28 { rect(18,y+15,4,49,2,amber) }
+      crop(x,y+1,349-x,76,0)
+      jtext(col(c,1),x,y+26,15,pine,1)
+      paragraph(col(c,2),x,y+34,348-x,13,muted)
+      restore_canvas()
+      if k!=0 {
+        text(">",354,y+45,17,pine,1)
+        target(1000000+k,14,y,362,79)
+      }
+    }
+    y+=86
+  }
+  close_cursor(c)
+  if tool_offset>0 { pill(1000017,"Previous",16,y,112,white,pine) }
+  snprintf(&textbuf[0],4096,"%d / %d",tool_offset/12+1,(count+11)/12)
+  text(&textbuf[0],165,y+24,14,pine,1)
+  if tool_offset+12<count { pill(1000016,"Next >",257,y,116,pine,white) }
+  extent=y+132+scroll_y
+}
+fn browse_tools(k:i32) {
+  tool_return=page tool_scroll=scroll_y tool_before=previous tool_record=selected tool_position=position
+  start_tools(k)
+  page=11 scroll_y=0
+}
+fn tool_input(k:i32) {
+  if k==18 { start_tools(1) scroll_y=0 return }
+  if k==15 && tool_level==0 {
+    page=tool_return scroll_y=tool_scroll previous=tool_before selected=tool_record position=tool_position
+    if page==4 {
+      snprintf(&sqlbuf[0],4096,"select count(*) from shelf where kind=0 and rid=%d",selected)
+      saved_now=scalar(&sqlbuf[0])>0
+    }
+    return
+  }
+  if k>=20000 && k<30000 {
+    activate(1000+k-20000)
+    return
+  }
+  tools_action(k)
+  if k==23 { release(styled) styled=null cached_id= -1 }
+  if k==26 && transfer_status==2 { tool_return=0 tool_scroll=0 }
+  if k<10000 || k/10000==1 || k/10000==8 || k/10000==9 || k/10000>=14 { scroll_y=0 }
+}

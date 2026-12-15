@@ -72,6 +72,8 @@ fn forget_recent(w:*u8,arg:*u8) {
 }
 fn read_record(id:i32) {
   selected=id
+  gtk_widget_hide(return_link)
+  if id>0 { gtk_widget_show_all(field_links) } else { gtk_widget_hide(field_links) }
   var k:i32=0
   while k<shown { mark(result_buttons[k],result_keys[k]==id) k+=1 }
   job_grid(-1)
@@ -258,6 +260,8 @@ fn library_ui() {
   let controls=box(0,6)
   pack(panel,controls,0)
   save_button=action(controls,"☆ Save",toggle_saved as *u8,0)
+  field_links=action(controls,"Links",launch_tools as *u8,0)
+  return_link=action(controls,"‹ Tools",return_tools as *u8,0)
   clear_button=action(left_column,"Clear recent history",forget_recent as *u8,0)
   actions[0]=action(controls,"Reset",assign as *u8,0)
   actions[1]=action(controls,"Start",assign as *u8,1)

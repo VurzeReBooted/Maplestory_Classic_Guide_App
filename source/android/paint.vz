@@ -21,14 +21,27 @@ fn color(v:i32) {
 }
 fn rect(x:i32,y:i32,w:i32,h:i32,r:i32,tint:i32) {
   if y>height || y+h<0 { return }
-  color(tint)
+  var tone=tint
+  if night {
+    if tint==white { tone= -14664655 }
+    if tint==paper { tone= -15719393 }
+    if tint==amber { tone= -8243699 }
+    if tint== -1973280 { tone= -16378597 }
+  }
+  color(tone)
   var a:[i64;7]=[0;7]
   a[0]=f(x) a[1]=f(y) a[2]=f(x+w) a[3]=f(y+h)
   a[4]=f(r) a[5]=f(r) a[6]=paint as i64
   call(canvas,"drawRoundRect","(FFFFFFLandroid/graphics/Paint;)V",&a[0])
 }
 fn font(size:i32,tint:i32,weight:i32) {
-  color(tint)
+  var ink=tint
+  if night {
+    if tint==black || tint==pine { ink= -1116695 }
+    if tint==muted { ink= -4601673 }
+    if tint== -6733556 || tint== -14462860 { ink= -12153 }
+  }
+  color(ink)
   var a=f(size)
   call(paint,"setTextSize","(F)V",&a)
   a=face as i64

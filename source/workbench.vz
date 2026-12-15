@@ -1,0 +1,201 @@
+extern fn gtk_clipboard_get(sel:*u8) -> *u8
+extern fn gdk_atom_intern_static_string(name:*u8) -> *u8
+extern fn gtk_clipboard_set_text(cb:*u8,t:*u8,len:i32)
+extern fn gtk_clipboard_wait_for_text(cb:*u8) -> *u8
+extern fn gtk_clipboard_store(cb:*u8)
+fn stage_row(v:*i32) {
+  write_sql(sqlite3_mprintf("insert into parcels values(%d,%d,%d,%d,%d,%d)",v[0],v[1],v[2],v[3],v[4],v[5]))
+}
+fn move_character(k:i32) -> i32 {
+  let cb=gtk_clipboard_get(gdk_atom_intern_static_string("CLIPBOARD"))
+  if k==25 {
+    let st=query("select data from packet")
+    if sqlite3_step(st)!=100 { sqlite3_finalize(st) return 3 }
+    gtk_clipboard_set_text(cb,col(st,0),-1)
+    sqlite3_finalize(st)
+    gtk_clipboard_store(cb)
+    return 1
+  }
+  let raw=gtk_clipboard_wait_for_text(cb)
+  if raw==null { return 3 }
+  let ok=import_packet(raw)
+  g_free(raw)
+  if !ok { return 3 }
+  person=number("select pid from active")
+  load_person()
+  return 2
+}
+
+extern fn gtk_fixed_new() -> *u8
+extern fn gtk_fixed_put(parent:*u8,child:*u8,x:i32,y:i32)
+var bench:*u8=null
+var bench_content:*u8=null
+var bench_scroll:*u8=null
+var field_links:*u8=null
+var return_link:*u8=null
+var came_from_tools:bool=false
+var source_record:i32=0
+fn blob_land(c:*u8,x:f64,y:f64,rx:f64,ry:f64) {
+  cairo_save(c)
+  cairo_translate(c,x,y)
+  cairo_scale(c,rx,ry)
+  cairo_arc(c,0.0,0.0,1.0,0.0,6.283186)
+  cairo_fill(c)
+  cairo_restore(c)
+}
+fn islands(w:*u8,c:*u8,arg:*u8) -> i32 {
+  cairo_save(c)
+  cairo_scale(c,2.0,1.48)
+  cairo_set_source_rgb(c,0.63,0.84,0.85)
+  cairo_paint(c)
+  var i:i32=0
+  while i<2 {
+    var b:f64=6.0
+    cairo_set_source_rgb(c,0.98,0.85,0.59)
+    if i==1 { b=0.0 cairo_set_source_rgb(c,0.43,0.69,0.47) }
+    blob_land(c,178.0,35.0,168.0+b,23.0+b)
+    blob_land(c,172.0,157.0,130.0+b,80.0+b)
+    blob_land(c,88.0,169.0,65.0+b,50.0+b)
+    blob_land(c,264.0,144.0,65.0+b,37.0+b)
+    blob_land(c,301.0,259.0,52.0+b,20.0+b)
+    i+=1
+  }
+  cairo_set_source_rgb(c,0.22,0.51,0.38)
+  blob_land(c,185.0,155.0,65.0,41.0)
+  blob_land(c,76.0,175.0,33.0,27.0)
+  blob_land(c,269.0,152.0,28.0,20.0)
+  cairo_restore(c)
+  return 0
+}
+fn hub_map(parent:*u8) {
+  let fixed=gtk_fixed_new()
+  let water=gtk_drawing_area_new()
+  gtk_widget_set_size_request(water,724,430)
+  signal(water,"draw",islands as *u8,0)
+  gtk_fixed_put(fixed,water,0,0)
+  let st=query("select r.id,r.title,h.x,h.y from hubs h join index_cards r on h.code=r.code and r.section='Maps'")
+  while sqlite3_step(st)==100 {
+    let pin=gtk_button_new_with_label(col(st,1))
+    style(pin,"map-pin")
+    signal(pin,"clicked",use_tool as *u8,10000+sqlite3_column_int(st,0))
+    gtk_fixed_put(fixed,pin,sqlite3_column_int(st,2)*2+26,sqlite3_column_int(st,3)*148/100+6)
+  }
+  sqlite3_finalize(st)
+  pack(parent,caption("SCHEMATIC   /   MAPLE ISLAND   ·   VICTORIA ISLAND   ·   FLORINA","eyebrow"),0)
+  pack(parent,fixed,0)
+}
+fn workbench_ui() {
+  bench=box(1,10)
+  gtk_container_set_border_width(bench,18)
+  style(bench,"gallery")
+  tab(bench,"Field tools")
+}
+fn draw_tools() {
+  if bench_scroll!=null { gtk_widget_destroy(bench_scroll) }
+  bench_content=box(1,12)
+  bench_scroll=scroll(bench_content)
+  pack(bench,bench_scroll,1)
+  let bar=row(bench_content)
+  if tool_level>0 || source_record!=0 { action(bar,"‹ Back",use_tool as *u8,15) }
+  if tool_screen!=1 { action(bar,"Field tools",use_tool as *u8,18) }
+  pack(bar,caption(tool_label(),"section-title"),1)
+  if tool_screen==2 { hub_map(bench_content) }
+  let grid=gtk_grid_new()
+  gtk_grid_set_column_homogeneous(grid,1)
+  gtk_grid_set_column_spacing(grid,10)
+  gtk_grid_set_row_spacing(grid,10)
+  pack(bench_content,grid,0)
+  var columns:i32=2
+  if tool_screen>=10000 && tool_screen<20000 { columns=1 }
+  let st=formatted(sqlite3_mprintf("select k,title,note,art from panel order by rowid limit 12 offset %d",tool_offset))
+  var idx:i32=0
+  while sqlite3_step(st)==100 {
+    let k=sqlite3_column_int(st,0)
+    let holder=box(1,0)
+    gtk_widget_set_hexpand(holder,1)
+    gtk_grid_attach(grid,holder,idx%columns,idx/columns,1,1)
+    let line=box(0,12)
+    let art_id=sqlite3_column_int(st,3)
+    if art_id>0 {
+      let im=formatted(sqlite3_mprintf("select art from atlas.records where id=%d",art_id))
+      if sqlite3_step(im)==100 && sqlite3_column_bytes(im,0)>0 { pack(line,thumb(im,0,52),0) }
+      else { pack(line,sign(27,24),0) }
+      sqlite3_finalize(im)
+    } else { pack(line,sign(21+idx%6,24),0) }
+    let names=box(1,6)
+    let title=label(col(st,1))
+    style(title,"pick-title")
+    gtk_label_set_max_width_chars(title,32)
+    pack(names,title,0)
+    let hint=label(col(st,2))
+    gtk_label_set_max_width_chars(hint,39)
+    style(hint,"location")
+    pack(names,hint,0)
+    pack(line,names,1)
+    if k!=0 { pack(line,caption("›","arrow"),0) }
+    let b=panel_link(holder,line,"shortcut",use_tool as *u8,k,1)
+    if k==0 { gtk_widget_set_sensitive(b,0) }
+    idx+=1
+  }
+  sqlite3_finalize(st)
+  let pages=row(bench_content)
+  let count=number("select count(*) from panel")
+  if tool_offset>0 { action(pages,"‹ Previous",use_tool as *u8,17) }
+  let status=label("")
+  set_fmt(status,sqlite3_mprintf("%d–%d of %d",tool_offset+1,tool_offset+idx,count))
+  pack(pages,status,1)
+  if tool_offset+idx<count { action(pages,"Next ›",use_tool as *u8,16) }
+  gtk_widget_show_all(bench)
+}
+fn bench_show() {
+  draw_tools()
+  gtk_notebook_set_current_page(book,5)
+  highlight(5)
+}
+fn launch_tools(w:*u8,arg:*u8) {
+  let key=arg as i64 as i32
+  source_record=0
+  if key==0 {
+    if selected==0 { return }
+    source_record=selected
+    start_tools(10000+selected)
+  } else { start_tools(key) }
+  bench_show()
+}
+fn return_tools(w:*u8,arg:*u8) { bench_show() }
+fn use_tool(w:*u8,arg:*u8) {
+  let k=arg as i64 as i32
+  if k==0 { return }
+  if k==18 { launch_tools(null,1 as i64 as *u8) return }
+  if k>=20000 && k<30000 {
+    gtk_notebook_set_current_page(book,0)
+    read_record(k-20000)
+    remember_record(selected)
+    gtk_widget_show_all(return_link)
+    return
+  }
+  if k==15 && tool_level==0 {
+    gtk_notebook_set_current_page(book,0)
+    if source_record>0 { read_record(source_record) }
+    return
+  }
+  tools_action(k)
+  if k==23 || k==24 { set_readability() load_person() }
+  if k>=100000 && k<130000 { load_person() }
+  draw_tools()
+}
+
+var overlay_css:*u8=null
+fn set_readability() {
+  if overlay_css==null {
+    overlay_css=gtk_css_provider_new()
+    gtk_style_context_add_provider_for_screen(gdk_screen_get_default(),overlay_css,640)
+  }
+  var colors:*u8=""
+  if night {
+    colors="window, notebook > stack, viewport, .gallery, .sheet, .sheet viewport, .toolbar, scrolledwindow, .side-pane {background:#10241f;color:#e2f3e8;} button,button.shortcut,button.cover,.sheet button,.sheet spinbutton button,button.chip,button.quiet,.sheet .report,.report,.skill-tile, .cover-copy, #record, #results button, .sheet entry, .sheet spinbutton,.sheet combobox button, entry,.search-box, textview text {background:#203c34;color:#edf5ed;border-color:#416659;} button label,.sheet label,.gallery label, #atlas-title,.hit,.section-title,.page-title,.location,.pick-title,.pick-reason,.eyebrow,.summary,.cover-name {color:#e7f3e9;} .gallery .headline,.gallery .intro {color:white;} .gallery .pick-reason,.gallery .eyebrow,.gallery .edition {color:#ffd28c;} button:hover,button.shortcut:hover,#results button:hover,#results button.current,button.chip.current,button.rail-item.current {background:#35654e;color:#fff9de;} button.gold,button.gold label {background:#ffce80;color:#183b30;} .rail-item.current label {color:#fff5dc;}"
+  }
+  let css=sqlite3_mprintf("%s #record,.report,.sheet .report {font-size:%dpx;} button.map-pin {color:#173e33;background:#fff7d8;border:2px solid #18533f;border-radius:18px;padding:6px 12px;font-weight:bold;} button.map-pin label {color:#173e33;} button.map-pin:hover {background:#ffd187;}",colors,15+reading_size*3)
+  gtk_css_provider_load_from_data(overlay_css,css,-1,null)
+  sqlite3_free(css)
+}

@@ -24,11 +24,13 @@ fn check_transfer() {
     if count==0 {
       save_record(7,true)
       remember_record(4)
+      execute("insert or replace into supply select pid,(select code from stock limit 1),4,7 from active")
       let st=backup_query()
       if sqlite3_step(st)!=100 { atlas_error("Export") }
       let copy=sqlite3_mprintf("%s",col(st,0))
       sqlite3_finalize(st)
       if !restore(copy) { atlas_error("Reimport") }
+      if number("select count(*) from stock where have=4 and want=7")==0 { atlas_error("Supply backup") }
       if number("select count(*) from shelf where kind=0 and rid=7")!=1 || number("select count(*) from shelf where kind=1")!=0 { atlas_error("Saved backup") }
       sqlite3_free(copy)
     }
@@ -99,4 +101,52 @@ fn check_dashboard() {
   if number("select id from dashboard where slot=0")!=0 { atlas_error("Unmatched training fallback") }
   execute("rollback to check_home; release check_home")
   puts("PASS: dashboard training, gear, builds, quests, alternatives and fallbacks")
+}
+
+fn check_tools() {
+  if number("select count(*) from links where kind='Exit'")!=631 { atlas_error("Exit index") }
+  if number("select count(distinct recipe) from materials")!=380 { atlas_error("Recipe count") }
+  let town=number("select id from index_cards where section='Maps' and code=10001000")
+  let last=number("select id from index_cards where section='Maps' and code=10002000")
+  start_route(town)
+  if number("select count(*) from paths where steps>0")<20 { atlas_error("Empty map traversal") }
+  start_tools(10000+last)
+  if number("select count(*) from panel where note like 'Shortest path%'")<2 { atlas_error("Town route") }
+  if number("select count(*) from paths p where steps>0 and not exists(select 1 from links where src=p.via and dst=p.place and kind='Exit')")!=0 { atlas_error("Non-exit in path") }
+  var i:i32=1
+  while i<=13 { start_tools(i) i+=1 }
+  let pan=number("select id from index_cards where section='Items' and code=1092002")
+  start_tools(90000+pan)
+  if number("select count(*) from panel where title='Green Mushroom'")!=1 { atlas_error("Drop match") }
+  tools_action(21)
+  if number("select k from speed")!=35 { atlas_error("Pace") }
+  tools_action(22)
+  start_tools(10000+pan)
+  tools_action(40000+pan)
+  tools_action(60000+pan)
+  if number("select count(*) from stock where code=1092002 and have=1 and want=1")!=1 { atlas_error("Stock") }
+  let recipe=number("select id from index_cards where section='Crafting' and code=1")
+  tools_action(80000+recipe)
+  tools_action(80000+recipe)
+  if number("select want from stock where code=4010000")!=10 { atlas_error("Recipe quantities") }
+  start_tools(140100)
+  if number("select count(*) from panel where note like '%Needs%'")==0 { atlas_error("Skill branches") }
+  let skill=number("select id from skill_status where code=1000000")
+  start_tools(10000+skill)
+  tools_action(100000+skill)
+  tools_action(110000+skill)
+  if number("select learned from skill_status where code=1000000")!=1 { atlas_error("Rank recording") }
+  save_record(7,true)
+  execute("insert into progress values(1,1000,2)")
+  execute("insert into runs(pid,rate,cost,title) values(1,600,40,'Test')")
+  if import_packet("MFA1/1,2,3,4,5,6/") { atlas_error("Incomplete transfer") }
+  let packet=query("select data from packet")
+  if sqlite3_step(packet)!=100 { atlas_error("Packet") }
+  let raw=sqlite3_mprintf("%s",col(packet,0))
+  sqlite3_finalize(packet)
+  if !import_packet(raw) { atlas_error("Portable import") }
+  sqlite3_free(raw)
+  if number("select pid from active")!=2 || number("select count(*) from shelf where kind=0 and rid=7")!=1 || number("select want from stock where code=4010000")!=10 || number("select learned from skill_status where code=1000000")!=1 || number("select state from route where code=1000")!=2 || number("select rate from runs where pid=2")!=600 { atlas_error("Profile copy") }
+  execute("delete from reading; delete from profiles where id=2; update active set pid=1; delete from rank; delete from runs; delete from supply; delete from progress; delete from origin; delete from paths")
+  puts("PASS: world traversal, farming sources, recipe batches, skill branches and profile transfer")
 }

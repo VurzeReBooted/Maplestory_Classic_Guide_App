@@ -113,6 +113,8 @@ fn jump_record(id:i32) {
 }
 fn click_cover(w:*u8,arg:*u8) { jump_record(arg as i64 as i32) }
 fn navigate(w:*u8,arg:*u8) {
+  if arg as i64 as i32==5 { launch_tools(null,1 as i64 as *u8) return }
+  if arg as i64 as i32==23 { launch_tools(null,2 as i64 as *u8) return }
   let key=arg as i64 as i32
   if key==40 {
     jump_record(number("select r.id from atlas.records r join me on r.code=me.job where r.section='Class guides'"))
@@ -166,6 +168,7 @@ fn shell(win:*u8) {
   panel_link(side,logo,"brand",navigate as *u8,4,0)
   pack(side,caption("ADVENTURE","group"),0)
   rail_item(side,"Class guides",1,4)
+  rail_item(side,"Field tools",5,5)
   rail_item(side,"Character & gear",2,1)
   rail_item(side,"Skill points",3,2)
   rail_item(side,"Training log",4,3)
@@ -181,7 +184,7 @@ fn shell(win:*u8) {
   rail_item(side,"Item catalog",8,22)
   rail_item(side,"Drop evidence",9,19)
   rail_item(side,"All records",1,11)
-  pack(side,caption("R27    /    OFFLINE","foot"),0)
+  pack(side,caption("R28    /    OFFLINE","foot"),0)
   let main_col=box(1,0)
   pack(root,main_col,1)
   let bar=box(0,12)

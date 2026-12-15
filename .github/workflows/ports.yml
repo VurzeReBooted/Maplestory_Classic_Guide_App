@@ -5,8 +5,8 @@ on:
 permissions:
   contents: read
 env:
-  VERSION: R27
-  TAG: r27-dashboard
+  VERSION: R28
+  TAG: r28-field-tools
 jobs:
   windows:
     if: contains(github.event.head_commit.message, '[windows]') || startsWith(github.event.head_commit.message, '[release] ')
@@ -22,8 +22,8 @@ jobs:
         run: |
           set -eo pipefail
           mkdir -p Atlas/data
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/7128082e257a94aecc8daf927b07e86e15924f16" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
-          echo "9fefdad23a6b63ec7e90afa9f81a19fbf780f04d15f0299d62edd82c6be0201f  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/7748a98f9a68c8e02ce319c284982f1ff02d73d8" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
+          echo "c1d184cc2221a47596f28412452d9fe63f940a5e1fadc57b2a1930b841a1109f  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
           cp data/canopy.jpg data/*.tsv Atlas/data/
           cp *.md Atlas/
       - uses: msys2/setup-msys2@v2
@@ -118,16 +118,16 @@ jobs:
           grep -E 'atlas.db|canopy.jpg' SHA256SUMS | sha256sum -c -
           cp atlas.db data/canopy.jpg *.md assets/
           cp data/*.tsv assets/data/
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/b603cf3d7b24f17212190a59ff1648586ec9abdf" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
-          echo "1232a08096099a0e4d3730aaa62ecad762c6e63116f3211ec89aa4a54d8c5d8b  lib/arm64-v8a/libatlas.so" | sha256sum -c -
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/61de8b04df773c29d594795cdfcf9afb1c96e03c" --jq .content | base64 -d > lib/x86_64/libatlas.so
-          echo "c9ecef6512c7247f7f1483b682e0ac3159807609e2b8a86f8975b7e7673f4cf7  lib/x86_64/libatlas.so" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/2172c71bb69d19f87b1749e1c9b152c7667978df" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
+          echo "0ff2b40b47fd08e9c7cb479aa6d7780dfc5b2df7bd8fb32620afdd4fc3a5ad50  lib/arm64-v8a/libatlas.so" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/8ce8e4928af1752e9a96ebcd044f3f1492cfc2ec" --jq .content | base64 -d > lib/x86_64/libatlas.so
+          echo "baa336e5bd3997f38422905672202bac8c6cc016069f701dc935ea69db31857c  lib/x86_64/libatlas.so" | sha256sum -c -
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
           aapt package -f -M packaging/AndroidManifest.xml -I "$ANDROID_HOME/platforms/android-35/android.jar" -S packaging/res -A assets -F unsigned.apk
           zip -q -r unsigned.apk lib
           zipalign -f 4 unsigned.apk aligned.apk
           export KEYPASS="$(openssl rand -hex 24)"
-          keytool -genkeypair -keystore "$RUNNER_TEMP/preview.p12" -storepass:env KEYPASS -alias preview -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Maple Atlas R27 Preview"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/preview.p12" -storepass:env KEYPASS -alias preview -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Maple Atlas R28 Preview"
           apksigner sign --ks "$RUNNER_TEMP/preview.p12" --ks-pass env:KEYPASS --out Maple-Field-Atlas-${{ env.VERSION }}-Preview.apk aligned.apk
           rm "$RUNNER_TEMP/preview.p12"
           apksigner verify --verbose --print-certs Maple-*.apk
@@ -165,7 +165,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/caeda96fed861df67635da53bd1a3a85084ed0b6" --jq .content | base64 -d > maple-field-atlas
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/50111497f82948b7d0e4a2b1f2b36d15eded0ff9" --jq .content | base64 -d > maple-field-atlas
           chmod +x maple-field-atlas
           cat data/atlas.xz.* | xz -dc >atlas.db
           package="Maple-Field-Atlas-$VERSION-Linux-x86_64.run"
@@ -197,15 +197,23 @@ jobs:
           for f in "${packages[@]}"; do test -s "$f"; done
           sha256sum "${packages[@]}" > SHA256SUMS.txt
           cat > notes.md <<'NOTES'
+          ## Field tools
+
+          Open **Field tools** from the desktop sidebar or the photo on Android Home. Choose **World map** to select a town, set a starting point and pick a destination. The map is schematic. Routing follows the shortest chain of listed exits, so missing exits can leave a route unavailable. Use **Links** on a guide entry to explore related records.
+
+          **Farming assistant** compares reported sources using base EXP and an assumed pace. It cannot predict drop odds. In **Collection**, record how many items you own. Add targets directly or choose a recipe to add its ingredients to **Shopping list**. Adding a recipe again plans another batch. Counts and **Achievements** belong to the active profile. Use **Skill trees** to explore prerequisites and adjust target ranks. **Reading settings** changes the theme and guide text size.
+
+          **Character transfer** uses the clipboard. Copy on the source, move the complete MFA1 code privately and import on the destination. Import creates a separate profile with build and stat choices, quest progress, saved entries, skills, supplies and training data. Names, region, run titles and recent history stay on the original device. Keep older Android previews installed. R27 and earlier have no compatible export and R28 cannot access their private storage.
+
           **Your next steps** on Home recommends a training map, a gear check and an eligible quest for your active character. Select a card for details. Other picks cycles alternatives without changing progress. Training uses listed monster levels, not measured EXP per hour. Gear checks prefer a selected target and otherwise suggest a weapon for your build.
 
           Browse 176 groups across all 15 sections and 4,854 offline entries. On desktop choose Item catalog → Browse groups → Chairs. On Android choose Search → Browse groups → Chairs. Filter further by searching inside a group.
 
-          **Linux x86-64** — Run `bash Maple-Field-Atlas-R27-Linux-x86_64.run` as your regular user. Arch dependencies include gtk3, sqlite and xz.
+          **Linux x86-64** — Run `bash Maple-Field-Atlas-R28-Linux-x86_64.run` as your regular user. Arch dependencies include gtk3, sqlite and xz.
 
           **Windows x64** — Run the unsigned EXE installer.
 
-          **Android 10+** — Signed preview for ARM64 and x86-64. Tested on an x86-64 emulator. It installs separately as org.vurze.atlas.preview27 and does not migrate earlier profiles. Keep previous previews installed to retain them. The build-specific key is temporary.
+          **Android 10+** — Signed preview for ARM64 and x86-64. Tested on an x86-64 emulator. It installs separately as org.vurze.atlas.preview28 and does not migrate earlier profiles. Keep previous previews installed to retain them. The build-specific key is temporary.
           NOTES
           gh release create "$TAG" "${packages[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Maple Field Atlas $VERSION · Linux, Windows and Android" --notes-file notes.md
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | [.name,.digest] | @tsv'

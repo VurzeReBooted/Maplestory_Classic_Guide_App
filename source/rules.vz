@@ -1,3 +1,4 @@
+import "tools.vz"
 import "dashboard.vz"
 import "collection.vz"
 import "groups.vz"
@@ -27,4 +28,5 @@ fn shared_rules() {
   setup_route()
   setup_plans()
   setup_dashboard()
+  setup_tools()
 }

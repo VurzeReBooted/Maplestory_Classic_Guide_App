@@ -23,10 +23,10 @@ fn rich_label(label:*u8,t:*u8) {
     gap=n==0
     if kind==0 { append_plain(buf,&t[start],n) }
     else {
-      if kind==1 { g_string_append(buf,"<span size='large' weight='bold' foreground='#104838'>") }
-      if kind==2 { g_string_append(buf,"<span weight='bold' foreground='#006952'>") }
-      if kind==3 { g_string_append(buf,"<span weight='bold' foreground='#99410C'>") }
-      if kind==4 { g_string_append(buf,"<span weight='bold' foreground='#235074'>") }
+      if kind==1 { if night { g_string_append(buf,"<span size='large' weight='bold' foreground='#ffd88c'>") } else { g_string_append(buf,"<span size='large' weight='bold' foreground='#104838'>") } }
+      if kind==2 { if night { g_string_append(buf,"<span weight='bold' foreground='#8beac0'>") } else { g_string_append(buf,"<span weight='bold' foreground='#006952'>") } }
+      if kind==3 { if night { g_string_append(buf,"<span weight='bold' foreground='#ffb58d'>") } else { g_string_append(buf,"<span weight='bold' foreground='#99410C'>") } }
+      if kind==4 { if night { g_string_append(buf,"<span weight='bold' foreground='#a6d6ff'>") } else { g_string_append(buf,"<span weight='bold' foreground='#235074'>") } }
       append_plain(buf,&t[start],accent_len)
       g_string_append(buf,"</span>")
       append_plain(buf,&t[start+accent_len],n-accent_len)

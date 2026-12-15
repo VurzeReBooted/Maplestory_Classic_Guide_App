@@ -145,6 +145,8 @@ fn forget_person(w:*u8,arg:*u8) {
   if !confirmed(w,"Remove this character and its progress? Export a backup first if you want to keep it.") { return }
   execute("begin immediate")
   write_sql(sqlite3_mprintf("delete from reading where pid=%d",person))
+  write_sql(sqlite3_mprintf("delete from supply where pid=%d",person))
+  write_sql(sqlite3_mprintf("delete from origin where pid=%d",person))
   write_sql(sqlite3_mprintf("delete from profiles where id=%d",person))
   execute("delete from progress where pid not in (select id from profiles); delete from rank where pid not in (select id from profiles); delete from runs where pid not in (select id from profiles); delete from budgets where pid not in (select id from profiles)")
   if number("select count(*) from profiles")==0 { execute("insert into profiles default values") }

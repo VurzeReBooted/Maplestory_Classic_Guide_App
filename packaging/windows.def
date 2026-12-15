@@ -162,3 +162,10 @@ IMPORTS
     sqlite3_prepare_v2="libsqlite3-0".sqlite3_prepare_v2
     sqlite3_step="libsqlite3-0".sqlite3_step
     strcmp="msvcrt".strcmp
+    gtk_fixed_new="libgtk-3-0".gtk_fixed_new
+    gtk_fixed_put="libgtk-3-0".gtk_fixed_put
+    gtk_clipboard_get="libgtk-3-0".gtk_clipboard_get
+    gtk_clipboard_set_text="libgtk-3-0".gtk_clipboard_set_text
+    gtk_clipboard_wait_for_text="libgtk-3-0".gtk_clipboard_wait_for_text
+    gtk_clipboard_store="libgtk-3-0".gtk_clipboard_store
+    gdk_atom_intern_static_string="libgdk-3-0".gdk_atom_intern_static_string

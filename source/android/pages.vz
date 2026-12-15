@@ -1,3 +1,4 @@
+import "workbench.vz"
 import "typography.vz"
 var page:i32=0
 var selected:i32=1
@@ -44,6 +45,8 @@ fn home() {
   let y=16-scroll_y
   crop(14,y,362,174,20)
   image(photos[0],14,y,362,174,false)
+  pill(76,"Field tools",260,y+11,106,pine,white)
+  target(76,253,y+6,116,48)
   rect(14,y+85,362,90,0,-1055640524)
   text("MAPLESTORY   /   CLASSIC",30,y+113,12,amber,1)
   text("Maple Field Atlas",29,y+151,32,white,2)
@@ -296,6 +299,9 @@ fn detail() {
       y+=h+12
     }
     y+=paragraph(decorate(col(c,0)),20,y,350,24,pine)+12
+    if previous==11 { pill(77,"Back to tools",16,y,160,pine,white) }
+    else { pill(77,"Links & tools",16,y,160,pine,white) }
+    y+=46
     if selected<=15 {
       pill(51,"Use class in planner",16,y,186,amber,black)
       y+=50
@@ -316,7 +322,7 @@ fn detail() {
       }
       unutf(section,s)
     }
-    y+=paragraph(guide_body(c),20,y,350,16,black)
+    y+=paragraph(guide_body(c),20,y,350,16+reading_size*3,black)
   }
   close_cursor(c)
   extent=y+102+scroll_y
@@ -423,6 +429,7 @@ fn keypad() {
   extent=485
 }
 fn render() {
+  if page==11 { phone_tools() }
   if page==0 { home() }
   if page==1 || page==2 || page==8 || page==9 { listing() }
   if page==10 {
@@ -455,6 +462,10 @@ fn update(sql:*u8,v:i32) {
 }
 var saved_now:bool=false
 fn activate(id:i32) {
+  if id==76 { browse_tools(1) return }
+  if id==77 { if previous==11 { page=11 scroll_y=position } else { browse_tools(10000+selected) } return }
+  if id>=1000000 && id<1200000 { picks_dirty=true tool_input(id-1000000) return }
+  if id==9 && page==11 { tool_input(15) return }
   if id==75 { next_picks() picks_dirty=true return }
   if page!=0 { picks_dirty=true }
   if id==70 || id==71 { page=id-62 offset=0 scroll_y=0 return }

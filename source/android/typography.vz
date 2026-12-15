@@ -38,6 +38,7 @@ fn decorate(s:*u8) -> *u8 {
       if kind==2 { a=-16750254 }
       if kind==3 { a=-6733556 }
       if kind==4 { a=-14462860 }
+      if night { a= -12153 if kind==2 { a= -7533904 } if kind==4 { a= -5843201 } }
       span(obj,construct("android/text/style/ForegroundColorSpan","(I)V",&a),pos,end)
       if kind==1 {
         a=bits(1.25 as f32)

@@ -1,0 +1,35 @@
+fn stage_row(v:*i32) {
+  snprintf(&sqlbuf[0],4096,"insert into parcels values(%d,%d,%d,%d,%d,%d)",v[0],v[1],v[2],v[3],v[4],v[5])
+  execute(&sqlbuf[0])
+}
+fn move_character(k:i32) -> i32 {
+  var a:[i64;2]=[0;2]
+  a[0]=string_utf("clipboard") as i64
+  let cb=object(activity[3],"getSystemService","(Ljava/lang/String;)Ljava/lang/Object;",&a[0])
+  if cb==null { return 3 }
+  if k==25 {
+    let c=query("select data from packet")
+    if !step(c) { close_cursor(c) return 3 }
+    a[0]=string_utf("Atlas character") as i64
+    a[1]=col(c,0) as i64
+    let data=factory(cls("android/content/ClipData"),"newPlainText","(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Landroid/content/ClipData;",&a[0])
+    close_cursor(c)
+    a[0]=data as i64
+    call(cb,"setPrimaryClip","(Landroid/content/ClipData;)V",&a[0])
+    return 1
+  }
+  let data=object(cb,"getPrimaryClip","()Landroid/content/ClipData;",null)
+  if data==null { return 3 }
+  if jint(data,"getItemCount","()I",null)<1 { return 3 }
+  a[0]=0
+  let item=object(data,"getItemAt","(I)Landroid/content/ClipData$Item;",&a[0])
+  let chars=object(item,"getText","()Ljava/lang/CharSequence;",null)
+  if chars==null { return 3 }
+  let s=object(chars,"toString","()Ljava/lang/String;",null)
+  let raw=utf(s)
+  let ok=import_packet(raw)
+  unutf(s,raw)
+  if !ok { return 3 }
+  picks_dirty=true
+  return 2
+}

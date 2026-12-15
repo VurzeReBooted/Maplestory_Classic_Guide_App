@@ -263,6 +263,7 @@ fn planner_ui() {
   signal(book,"switch-page",save_page as *u8,0)
 }
 fn verify_plans() {
+  check_tools()
   check_dashboard()
   check_shelf()
   if number("select count(distinct id) from grouped")!=4854 { atlas_error("Missing group") }
