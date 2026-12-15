@@ -84,3 +84,4 @@
 **/generated/
 **/compiler.vz
 **/vzc.vz
+!/source/acquisition.vz

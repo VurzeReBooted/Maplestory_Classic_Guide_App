@@ -178,7 +178,22 @@ fn check_tools() {
   var i:i32=1
   while i<=13 { start_tools(i) i+=1 }
   let pan=number("select id from index_cards where section='Items' and code=1092002")
+  if number("select count(*) from item_quests")!=977 { atlas_error("Quest roles") }
+  start_tools(47)
+  if number("select count(*) from panel where title='Pan Lid'")==0 { atlas_error("Rare hunts") }
+  start_tools(10000+pan)
+  if number("select count(*) from panel where title='How to get it & uses'")!=1 { atlas_error("Item lookup") }
+  tools_action(95000+pan)
+  if number("select count(*) from panel where note like '%ruin on failure'")!=8 { atlas_error("Shield compatibility") }
+  tools_action(number("select k from panel where note like '%ruin on failure' limit 1"))
+  tools_action(95000+number("select id from here"))
+  if number("select count(*) from panel where title='Pan Lid'")!=1 { atlas_error("Reverse scroll lookup") }
+  start_tools(90000+number("select id from stock where code=4000004"))
+  if number("select count(*) from panel where note like 'Uses ×%'")==0 { atlas_error("Material uses") }
+  start_tools(90000+number("select id from stock where code=1002000"))
+  if number("select count(*) from panel where note like 'Random pool%' or note like 'Craft · %'")<2 { atlas_error("Craft and quest sources") }
   start_tools(90000+pan)
+  if number("select count(*) from hunt_maps where title='Henesys Hunting Ground I' and spots=5")!=1 { atlas_error("Drop locations") }
   if number("select count(*) from panel where title='Green Mushroom'")!=1 { atlas_error("Drop match") }
   tools_action(21)
   if number("select k from speed")!=35 { atlas_error("Pace") }
@@ -190,7 +205,13 @@ fn check_tools() {
   if number("select count(*) from hunt where abs(rate-0.005)<0.000001")!=1 || number("select count(*) from chance where probability between 8.60 and 8.62")!=1 { atlas_error("Historical model") }
   tools_action(27)
   if number("select count(*) from chance")!=0 { atlas_error("Missing rate") }
-  tools_action(30) tools_action(31)
+  tools_action(30)
+  if number("select count(*) from sample_range where low<0.001 and high between 3.69 and 3.71")!=1 { atlas_error("Zero success uncertainty") }
+  tools_action(31)
+  tools_action(45)
+  if number("select cost from potion_budget")!=1000 || number("select count(*) from sample_range where low between 0.17 and 0.18 and high between 5.44 and 5.46")!=1 { atlas_error("Hunt interval and potions") }
+  tools_action(46)
+  puts("PASS: R36 sources, reverse uses, rare hunts, scrolls, maps, confidence and cost")
   if number("select count(*) from hunt where rate=1 and kills=100")!=1 { atlas_error("Personal model") }
   tools_action(32)
   if number("select kills from hunt")!=1 { atlas_error("Kill floor") }

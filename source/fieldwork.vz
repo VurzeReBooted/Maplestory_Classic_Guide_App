@@ -23,6 +23,7 @@ fn odds_panel() {
   execute("insert into panel select 28,minutes||' min  ·  '||(k*minutes)||' kills','Cycle time · '||k||' kills/min from comparison',0 from hunt")
   execute("insert into panel select 0,case when rate is null then 'No usable rate' when rate=0 then 'No success observed' else printf('%.3f%% chance of at least one',probability) end,case when rate>0 then printf('Mean %.1f kills · %.1f min at this pace',100.0/rate,100.0/(rate*k)) else 'Log kills or switch evidence' end,0 from hunt left join chance on 1=1")
   execute("insert into panel select 0,'Independent kills assumed','Fixed odds model · not a verified live rate',0")
+  sample_panel()
   execute("insert into panel select 29,'Kill step   '||step,'Cycle 1, 10, 100 or 1,000 kills',0 from hunt")
   execute("insert into panel select 30,'Kills   '||kills||'    +'||step,'Count every kill, including successes',0 from hunt")
   execute("insert into panel select 31,'Successful kills   '||hits||'    +1','Count once per kill that dropped the item',0 from hunt where hits<kills")

@@ -26,6 +26,7 @@ fn build_connections() {
   execute("create index reverse_links on links(dst,src)")
   execute("create temp view connections as select src,dst,kind from links union all select l.dst,l.src,case l.kind when 'Exit' then 'Incoming only' when 'Reported source' then 'Reported drop' when 'Makes' then 'Recipe' when 'Ingredient' then 'Used in' else r.section end from links l join index_cards r on r.id=l.src where l.kind<>'Return' and not exists(select 1 from links b where b.src=l.dst and b.dst=l.src)")
   execute("create temp table legacy as select distinct id item,code mob,cast(substr(line,instr(line,'Estimated reference: ')+21) as real) pct from tokens where section='Items' and line like '%Estimated reference: %'")
+  acquisition_index()
   execute("drop table tokens")
   execute("create table if not exists origin(pid integer primary key,place int)")
   execute("create temp table paths(place integer primary key,steps int,via int)")
