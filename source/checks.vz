@@ -25,11 +25,13 @@ fn check_transfer() {
       save_record(7,true)
       remember_record(4)
       execute("insert or replace into supply select pid,(select code from stock limit 1),4,7 from active")
+      execute("insert into observations select pid,1092002,13,100,2 from active; insert into wardrobe select pid,kind,code from active,extra.catalog limit 1")
       let st=backup_query()
       if sqlite3_step(st)!=100 { atlas_error("Export") }
       let copy=sqlite3_mprintf("%s",col(st,0))
       sqlite3_finalize(st)
       if !restore(copy) { atlas_error("Reimport") }
+      if number("select count(*) from closet where owned")!=1 || number("select count(*) from logbook where kills=100 and hits=2")!=1 { atlas_error("Field backup") }
       if number("select count(*) from stock where have=4 and want=7")==0 { atlas_error("Supply backup") }
       if number("select count(*) from shelf where kind=0 and rid=7")!=1 || number("select count(*) from shelf where kind=1")!=0 { atlas_error("Saved backup") }
       sqlite3_free(copy)
@@ -121,7 +123,40 @@ fn check_tools() {
   tools_action(21)
   if number("select k from speed")!=35 { atlas_error("Pace") }
   tools_action(22)
+  if number("select count(*) from pairs")!=602 { atlas_error("Source pairing") }
+  if number("select count(*) from pairs where mob=49 and item=3119 and pct is null")!=1 { atlas_error("Conflicting odds") }
+  let pair=number("select n from pairs where goods=1092002 and mob=13")
+  start_tools(160000+pair)
+  if number("select count(*) from hunt where abs(rate-0.005)<0.000001")!=1 || number("select count(*) from chance where probability between 8.60 and 8.62")!=1 { atlas_error("Historical model") }
+  tools_action(27)
+  if number("select count(*) from chance")!=0 { atlas_error("Missing rate") }
+  tools_action(30) tools_action(31)
+  if number("select count(*) from hunt where rate=1 and kills=100")!=1 { atlas_error("Personal model") }
+  tools_action(32)
+  if number("select kills from hunt")!=1 { atlas_error("Kill floor") }
+  tools_action(33) tools_action(30) tools_action(31)
+  tools_action(28) tools_action(29)
+  start_tools(44)
+  tools_action(34) tools_action(34) tools_action(36)
+  if number("select (gross-cost)*60/minutes from income")!=2000 { atlas_error("Mesos per hour") }
+  start_tools(43)
+  if number("select count(*) from panel where k>160000")!=1 { atlas_error("Hunt log") }
+  start_tools(40)
+  if number("select count(*) from closet")!=3512 { atlas_error("Style catalog") }
+  tools_action(170001)
+  let style_id=number("select k from panel limit 1")
+  tools_action(style_id) tools_action(style_id) tools_action(style_id)
+  start_tools(42)
+  if number("select count(*) from closet where owned")!=1 { atlas_error("Style toggle") }
+  start_tools(190000+town)
+  if number("select count(*) from panel")<2 { atlas_error("Locations") }
+  if number("select count(*) from links l join index_cards r on l.dst=r.id where kind='Map' and r.code=10001020")!=1 { atlas_error("Hill map") }
   start_tools(10000+pan)
+  tools_action(60000+pan)
+  start_tools(41)
+  if number("select count(*) from panel where art>0")<2 { atlas_error("Target comparison") }
+  start_tools(10000+pan)
+  tools_action(70000+pan)
   tools_action(40000+pan)
   tools_action(60000+pan)
   if number("select count(*) from stock where code=1092002 and have=1 and want=1")!=1 { atlas_error("Stock") }
@@ -147,6 +182,8 @@ fn check_tools() {
   if !import_packet(raw) { atlas_error("Portable import") }
   sqlite3_free(raw)
   if number("select pid from active")!=2 || number("select count(*) from shelf where kind=0 and rid=7")!=1 || number("select want from stock where code=4010000")!=10 || number("select learned from skill_status where code=1000000")!=1 || number("select state from route where code=1000")!=2 || number("select rate from runs where pid=2")!=600 { atlas_error("Profile copy") }
-  execute("delete from reading; delete from profiles where id=2; update active set pid=1; delete from rank; delete from runs; delete from supply; delete from progress; delete from origin; delete from paths")
+  if number("select count(*) from closet where owned")!=1 || number("select count(*) from logbook where kills=101 and hits=1")!=1 { atlas_error("Field transfer") }
+  puts("PASS: Pan Lid odds, hunt corrections, map joins, target maps, wardrobe and transfer")
+  execute("delete from wardrobe; delete from observations; delete from reading; delete from profiles where id=2; update active set pid=1; delete from rank; delete from runs; delete from supply; delete from progress; delete from origin; delete from paths")
   puts("PASS: world traversal, farming sources, recipe batches, skill branches and profile transfer")
 }

@@ -1,3 +1,4 @@
+import "fieldwork.vz"
 import "portable.vz"
 import "connections.vz"
 var tool_screen:i32=1
@@ -10,7 +11,7 @@ var reading_size:i32=0
 fn setup_tools() {
   build_connections()
   locate_hubs()
-  portable_setup()
+
   execute("create table if not exists supply(pid int,code int,owned int default 0,wanted int default 0,primary key(pid,code))")
   execute("create table if not exists preferences(key text primary key,value int)")
   night=total("select count(*) from preferences where key='dark' and value=1")>0
@@ -24,6 +25,8 @@ fn setup_tools() {
   execute("create temp table farm_speed(pid int primary key,kills int)")
   execute("create temp view speed as select coalesce((select kills from farm_speed where pid=m.id),30) k from me m")
   execute("create temp view sources as select l.src item,l.dst enemy,b.title,b.code,m.lv,m.xp from links l join index_cards b on b.id=l.dst left join monsters m on m.code=b.code where l.kind='Reported source'")
+  field_setup()
+  portable_setup()
 }
 fn rowset(sql:*u8) { execute(sql) }
 fn tool_label() -> *u8 {
@@ -40,6 +43,14 @@ fn tool_label() -> *u8 {
   if tool_screen==11 { return "All items" }
   if tool_screen==12 { return "Recipes" }
   if tool_screen==13 { return "Owned items" }
+  if tool_screen==40 { return "Style & shop" }
+  if tool_screen==41 { return "Target maps" }
+  if tool_screen==42 { return "My collection" }
+  if tool_screen==44 { return "Mesos calculator" }
+  if tool_screen==43 { return "Hunt log" }
+  if tool_screen>=190000 { return "Local positions" }
+  if tool_screen>=170000 { return "Style & shop" }
+  if tool_screen>=160000 { return "Drop calculator" }
   if tool_screen>=150000 { return "Collection group" }
   if tool_screen>=140000 { return "Skill tree" }
   if tool_screen>=90000 { return "Farm comparison" }
@@ -54,6 +65,8 @@ fn map_panel() {
 }
 fn location_panel() {
   execute("insert into panel select 30000+id,'Start here',coalesce('Current start · '||(select title from origin join index_cards on place=id where pid=(select pid from active)),'Shortest route by listed exits'),0 from here")
+  execute("insert into panel select 190000+id,'Portals and NPCs','Local X and Y positions · snapshot',0 from here where exists(select 1 from extra.points where map=here.code)")
+  execute("insert into panel select distinct 160000+p.n,b.title,t.title||' · Shopping target',b.id from targets t join links l on l.dst=t.enemy and l.kind='Monster' join index_cards b on b.id=t.enemy join pairs p on p.enemy=t.enemy and p.item=t.item where l.src=(select id from here)")
   execute("insert into panel select 2,'Choose destination',case when exists(select 1 from paths where place=(select id from here)) then 'Follow arrows below or select another map' else 'No route from start in listed exits' end,0 where exists(select 1 from paths)")
   execute("insert into panel with recursive trail(place,steps,via) as (select * from paths where place=(select id from here) union all select p.* from paths p join trail t on p.place=t.via) select 10000+r.id,case t.steps when 0 then 'Start  ' else '→ '||t.steps||'   ' end||r.title,'Shortest path · exit links only',r.id from trail t join index_cards r on r.id=t.place order by steps")
 }
@@ -85,7 +98,7 @@ fn farm_panel() {
   execute("insert into panel select 21,k||' kills / minute   +5','Assumed pace · tap to raise',0 from speed")
   execute("insert into panel values(22,'Slower pace   −5','Minimum 5 kills per minute',0)")
   execute("insert into panel select 0,title,'Base EXP only · drop odds may be unknown',id from here")
-  execute("insert into panel select 10000+enemy,f.title,case when xp is null then 'Unknown EXP' else 'Lv '||lv||'  ·  '||xp||' EXP  ·  '||(xp*k*60)||' / hr' end,enemy from sources f cross join speed where item=(select id from here) order by xp desc,f.title")
+  execute("insert into panel select 160000+p.n,f.title,coalesce((xp*k*60)||' EXP/h','EXP unknown')||' · Odds and log',f.enemy from sources f join pairs p on p.item=f.item and p.enemy=f.enemy cross join speed where f.item=(select id from here) order by xp desc,f.title")
   execute("insert into panel select 0,'No documented monster source','Check recipes, quests or shops.',0 where not exists(select 1 from sources where item=(select id from here))")
 }
 fn tree_panel() {
@@ -96,14 +109,17 @@ fn populate_tools() {
   execute("delete from panel")
   execute("delete from focus")
   record_write("insert into focus values(%d)",tool_screen%10000)
+  field_panel()
   if tool_screen==1 { menu_panel() }
   if tool_screen==2 { map_panel() }
   if tool_screen==3 {
+    execute("insert into panel values(40,'Style & shop','Hair, faces and Cash Shop · snapshot only',0)")
     execute("insert into panel select 13,'Owned items',count(*)||' of 2451 item IDs · '||coalesce(sum(have),0)||' copies',0 from stock where have>0")
     execute("insert into panel values(11,'Add an item','Or choose Links on any item guide',0)")
     execute("insert into panel select 150000+g.gid,f.label,sum(s.have>0)||' / '||count(*)||' owned',0 from grouped g join facets f using(gid) join stock s using(id) where g.section='Items' group by g.gid order by g.gid")
   }
   if tool_screen==4 {
+    execute("insert into panel values(41,'Find shared maps','Compare farming locations for missing items',0)")
     execute("insert into panel select 11,'Add from catalog',coalesce(sum(max(0,want-have)),0)||' copies left to collect',0 from stock where want>0")
     execute("insert into panel values(12,'Add recipe ingredients','One batch at a time',0)")
     execute("insert into panel select 10000+id,title,case when have>=want then 'Complete' else 'Need '||(want-have) end||'  ·  '||have||' owned / '||want||' target',id from stock where want>0 order by have>=want,title")
@@ -120,6 +136,7 @@ fn populate_tools() {
     execute("insert into panel select 24,'Guide size   '||coalesce((select value+1 from preferences where key='type'),1)||' / 3','Cycle normal, large and extra large',0")
   }
   if tool_screen==8 {
+    execute("insert into panel values(41,'Find shared maps','Group shopping targets by reported sources',0),(43,'My hunt log','Successful kills by item and monster',0),(44,'Mesos calculator','Net earnings after potions and travel',0)")
     execute("insert into panel select 90000+s.id,s.title,count(*)||' sources  ·  '||case when s.want>s.have then 'On your list' else 'Compare EXP' end,s.id from stock s join sources f on f.item=s.id group by s.id order by s.want>s.have desc,s.title='Pan Lid' desc,count(*) desc,s.title")
   }
   if tool_screen==9 {
@@ -131,7 +148,7 @@ fn populate_tools() {
   if tool_screen==10 {
     execute("insert into panel select 10000+r.id,r.title,case when p.steps is not null then p.steps||' exits  ·  ' else '' end||'#'||r.code,r.id from index_cards r left join paths p on p.place=r.id where r.section='Maps' order by r.title")
   }
-  if tool_screen==11 || tool_screen==13 || tool_screen>=150000 {
+  if tool_screen==11 || tool_screen==13 || (tool_screen>=150000 && tool_screen<160000) {
     if tool_screen>=150000 {
       record_write("insert into panel select 10000+s.id,s.title,s.have||' owned  ·  #'||s.code,s.id from stock s join grouped g using(id) where g.gid=%d order by s.title",tool_screen-150000)
     } else {
@@ -184,6 +201,16 @@ fn tools_action(k:i32) {
     reading_size=(reading_size+1)%3
     record_write("insert or replace into preferences values('type',%d)",reading_size)
   } else if k==25 || k==26 { transfer_status=move_character(k) }
+  else if k>=27 && k<=39 { field_action(k) }
+  else if cmd==18 {
+    execute("delete from focus")
+    record_write("insert into focus values(%d)",id)
+    if total("select owned from closet where id=(select id from focus)")>0 {
+      execute("delete from wardrobe where pid=(select pid from active) and code=(select code from closet where id=(select id from focus)) and kind=(select kind from closet where id=(select id from focus))")
+    } else {
+      execute("insert into wardrobe select (select pid from active),kind,code from closet where id=(select id from focus)")
+    }
+  }
   else if cmd==3 { start_route(id) }
   else if cmd>=10 && cmd<=12 { change_skill(cmd,id) }
   else if (cmd>=4 && cmd<=7) || cmd==13 { change_stock(cmd,id) }

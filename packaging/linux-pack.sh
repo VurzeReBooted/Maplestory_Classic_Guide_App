@@ -7,7 +7,7 @@ stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 mkdir "$stage/data"
 cp maple-field-atlas atlas.db *.md "$stage/"
-cp data/canopy.jpg data/*.tsv "$stage/data/"
+cp data/canopy.jpg data/extra.db data/*.tsv "$stage/data/"
 cp packaging/maple-field-atlas.svg "$stage/"
 (cd "$stage" && sha256sum maple-field-atlas atlas.db *.md data/* *.svg > SHA256SUMS)
 cat packaging/linux-install.sh > "$dest"

@@ -5,7 +5,7 @@ import "../rules.vz"
 var sqlbuf:[u8;4096]=[0;4096]
 fn init_db() {
   var dir:[u8;1024]=[0;1024]
-  snprintf(&dir[0],1024,"%s/atlas-r28.db",activity[4])
+  snprintf(&dir[0],1024,"%s/atlas-r29.db",activity[4])
   copy_asset("atlas.db",&dir[0])
   snprintf(&sqlbuf[0],4096,"ATTACH DATABASE '%s' AS atlas",&dir[0])
   snprintf(&dir[0],1024,"%s/profiles.sqlite",activity[4])
@@ -13,6 +13,10 @@ fn init_db() {
   a[0]=string_utf(&dir[0]) as i64
   db=keep(factory(cls("android/database/sqlite/SQLiteDatabase"),"openOrCreateDatabase","(Ljava/lang/String;Landroid/database/sqlite/SQLiteDatabase$CursorFactory;)Landroid/database/sqlite/SQLiteDatabase;",&a[0]))
   if db==null { error("Cannot open profiles") }
+  execute(&sqlbuf[0])
+  snprintf(&dir[0],1024,"%s/extra-r29.db",activity[4])
+  copy_asset("data/extra.db",&dir[0])
+  snprintf(&sqlbuf[0],4096,"ATTACH DATABASE '%s' AS extra",&dir[0])
   execute(&sqlbuf[0])
   execute("create table if not exists profiles(id integer primary key,name text default 'Adventurer',job int default 0,lv int default 1,str int default 4,dex int default 4,intel int default 4,luk int default 4,ap int default 0,goal int default 10,sp int default 0,worn int default 0,target int default 0,remaining int default 0,gain int default 0,mins real default 10,questxp int default 0,perkill int default 0,cost int default 0,region text default '',tier int default 0,build int default 0,spare int default 0,aprate int default 5,special int default 0,mob int default 2,runname text default '')")
   execute("insert or ignore into profiles(id) values(1)")

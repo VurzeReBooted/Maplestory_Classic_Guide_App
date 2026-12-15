@@ -3,7 +3,7 @@
 set -euo pipefail
 export LC_ALL=C
 api=${1:?Pass the OSMS data/api/v1 directory}
-tmp=$(mktemp -d)
+tmp=$(realpath "$(mktemp -d)")
 trap 'rm -rf -- "$tmp"' EXIT
 (
   cd "$api"
@@ -12,6 +12,9 @@ trap 'rm -rf -- "$tmp"' EXIT
 )
 cat data/atlas.xz.* | xz -dc > "$tmp/atlas.db"
 grep '  atlas.db$' SHA256SUMS | (cd "$tmp"; sha256sum -c -)
+grep "  data/extra.db$" SHA256SUMS | sha256sum -c -
+cp tests/extra.sql "$tmp/"
+(cd "$api"; sqlite3 -bail "$tmp/expected.db" < "$tmp/extra.sql")
 # Replay the same SQL the Vurze app runs. Stop before the route session begins.
 {
   echo "attach 'atlas.db' as atlas;"

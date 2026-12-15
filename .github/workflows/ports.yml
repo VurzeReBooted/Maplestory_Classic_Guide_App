@@ -5,8 +5,8 @@ on:
 permissions:
   contents: read
 env:
-  VERSION: R28
-  TAG: r28-field-tools
+  VERSION: R29
+  TAG: r29-fieldwork
 jobs:
   audit:
     runs-on: ubuntu-24.04
@@ -43,9 +43,9 @@ jobs:
         run: |
           set -eo pipefail
           mkdir -p Atlas/data
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/7748a98f9a68c8e02ce319c284982f1ff02d73d8" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
-          echo "c1d184cc2221a47596f28412452d9fe63f940a5e1fadc57b2a1930b841a1109f  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
-          cp data/canopy.jpg data/*.tsv Atlas/data/
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/5cedb9b87be8a3ea08e6b89232456e3fe98d27ba" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
+          echo "103c6481a8a7ea7bcaaa8f4caf422644816edc3132cc41ebba80ed0d1a850db2  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
+          cp data/canopy.jpg data/extra.db data/*.tsv Atlas/data/
           cp *.md Atlas/
       - uses: msys2/setup-msys2@v2
         with:
@@ -57,7 +57,7 @@ jobs:
           set -eo pipefail
           cat data/atlas.xz.* | xz -dc > Atlas/atlas.db
           cd Atlas
-          grep -E 'atlas.db|canopy.jpg' ../SHA256SUMS | tr -d '\r' | sha256sum -c -
+          grep -E 'atlas.db|canopy.jpg|extra.db' ../SHA256SUMS | tr -d '\r' | sha256sum -c -
           mkdir -p share/glib-2.0 lib/gdk-pixbuf-2.0/2.10.0
           cp -r /ucrt64/share/glib-2.0/schemas share/glib-2.0/
           glib-compile-schemas share/glib-2.0/schemas
@@ -136,19 +136,19 @@ jobs:
           set -eo pipefail
           mkdir -p assets/data lib/{arm64-v8a,x86_64}
           cat data/atlas.xz.* | xz -dc >atlas.db
-          grep -E 'atlas.db|canopy.jpg' SHA256SUMS | sha256sum -c -
+          grep -E 'atlas.db|canopy.jpg|extra.db' SHA256SUMS | sha256sum -c -
           cp atlas.db data/canopy.jpg *.md assets/
-          cp data/*.tsv assets/data/
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/2172c71bb69d19f87b1749e1c9b152c7667978df" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
-          echo "0ff2b40b47fd08e9c7cb479aa6d7780dfc5b2df7bd8fb32620afdd4fc3a5ad50  lib/arm64-v8a/libatlas.so" | sha256sum -c -
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/8ce8e4928af1752e9a96ebcd044f3f1492cfc2ec" --jq .content | base64 -d > lib/x86_64/libatlas.so
-          echo "baa336e5bd3997f38422905672202bac8c6cc016069f701dc935ea69db31857c  lib/x86_64/libatlas.so" | sha256sum -c -
+          cp data/extra.db data/*.tsv assets/data/
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/021b448464c1f6bea98433e099e3e4d3119fc6ac" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
+          echo "90612ecd57db70c68c5507fe20119f9bcc9f7eb0981448bb5176bf5cb833d0c1  lib/arm64-v8a/libatlas.so" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/4b78ceca8aee96549edae137eb1363e4daf44b2a" --jq .content | base64 -d > lib/x86_64/libatlas.so
+          echo "e5fdf3dd59fb04c3c976699eda7ed8479e87f40006f69df1b757890b952d5cf4  lib/x86_64/libatlas.so" | sha256sum -c -
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
           aapt package -f -M packaging/AndroidManifest.xml -I "$ANDROID_HOME/platforms/android-35/android.jar" -S packaging/res -A assets -F unsigned.apk
           zip -q -r unsigned.apk lib
           zipalign -f 4 unsigned.apk aligned.apk
           export KEYPASS="$(openssl rand -hex 24)"
-          keytool -genkeypair -keystore "$RUNNER_TEMP/preview.p12" -storepass:env KEYPASS -alias preview -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Maple Atlas R28 Preview"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/preview.p12" -storepass:env KEYPASS -alias preview -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Maple Atlas R29 Preview"
           apksigner sign --ks "$RUNNER_TEMP/preview.p12" --ks-pass env:KEYPASS --out Maple-Field-Atlas-${{ env.VERSION }}-Preview.apk aligned.apk
           rm "$RUNNER_TEMP/preview.p12"
           apksigner verify --verbose --print-certs Maple-*.apk
@@ -186,7 +186,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/50111497f82948b7d0e4a2b1f2b36d15eded0ff9" --jq .content | base64 -d > maple-field-atlas
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/cbd3f23a44cf9aa6928f94ac5349b062a153f201" --jq .content | base64 -d > maple-field-atlas
           chmod +x maple-field-atlas
           cat data/atlas.xz.* | xz -dc >atlas.db
           package="Maple-Field-Atlas-$VERSION-Linux-x86_64.run"
@@ -218,23 +218,31 @@ jobs:
           for f in "${packages[@]}"; do test -s "$f"; done
           sha256sum "${packages[@]}" > SHA256SUMS.txt
           cat > notes.md <<'NOTES'
+          ## New in R29
+
+          - **Field tools → Farming assistant** opens shared target maps, a personal hunt log and a net mesos calculator. Set shopping quantities to see which maps cover multiple missing items. Choose a monster on the comparison page to model a hunt. Record total kills first, then the subset that dropped the item.
+          - **Drop calculator** assumes independent kills at a fixed rate. Historical rates come from older editions. Unknown or conflicting historical rates stay blank. Switch to your own observed successes per kill to model a session. Time and mesos inputs are temporary.
+          - **Collection → Style & shop** lets you mark 227 hairstyles, 138 faces and 3,147 Cash Shop entries. These are text catalogs from the December 9 snapshot. Prices and availability may change. Unnamed rows use IDs.
+          - **Map links → Portals and NPCs** shows 1,525 portal and 317 NPC positions across the atlas. Local coordinates are for the current map. Only listed exits count towards shortest paths.
+          - **Android** installs separately. Copy your transfer code in R28 before switching to R29. R29 exports containing wardrobe or hunt data require an R29 reader.
+
           ## Field tools
 
           Open **Field tools** from the desktop sidebar or the photo on Android Home. Choose **World map** to select a town, set a starting point and pick a destination. The map is schematic. Routing follows the shortest chain of listed exits, so missing exits can leave a route unavailable. Use **Links** on a guide entry to explore related records.
 
           **Farming assistant** compares reported sources using base EXP and an assumed pace. It cannot predict drop odds. In **Collection**, record how many items you own. Add targets directly or choose a recipe to add its ingredients to **Shopping list**. Adding a recipe again plans another batch. Counts and **Achievements** belong to the active profile. Use **Skill trees** to explore prerequisites and adjust target ranks. **Reading settings** changes the theme and guide text size.
 
-          **Character transfer** uses the clipboard. Copy on the source, move the complete MFA1 code privately and import on the destination. Import creates a separate profile with build and stat choices, quest progress, saved entries, skills, supplies and training data. Names, region, run titles and recent history stay on the original device. Keep older Android previews installed. R27 and earlier have no compatible export and R28 cannot access their private storage.
+          **Character transfer** uses the clipboard. Copy on the source, move the complete MFA1 code privately and import on the destination. Import creates a separate profile with build and stat choices, quest progress, saved entries, skills, supplies, training data, wardrobe marks and hunt logs. Names, region, run titles and recent history stay on the original device. Keep older Android previews installed. R27 and earlier have no compatible export and R29 cannot access their private storage.
 
           **Your next steps** on Home recommends a training map, a gear check and an eligible quest for your active character. Select a card for details. Other picks cycles alternatives without changing progress. Training uses listed monster levels, not measured EXP per hour. Gear checks prefer a selected target and otherwise suggest a weapon for your build.
 
           Browse 176 groups across all 15 sections and 4,854 offline entries. On desktop choose Item catalog → Browse groups → Chairs. On Android choose Search → Browse groups → Chairs. Filter further by searching inside a group.
 
-          **Linux x86-64** — Run `bash Maple-Field-Atlas-R28-Linux-x86_64.run` as your regular user. Arch dependencies include gtk3, sqlite and xz.
+          **Linux x86-64** — Run `bash Maple-Field-Atlas-R29-Linux-x86_64.run` as your regular user. Arch dependencies include gtk3, sqlite and xz.
 
           **Windows x64** — Run the unsigned EXE installer.
 
-          **Android 10+** — Signed preview for ARM64 and x86-64. Tested on an x86-64 emulator. It installs separately as org.vurze.atlas.preview28 and does not migrate earlier profiles. Keep previous previews installed to retain them. The build-specific key is temporary.
+          **Android 10+** — Signed preview for ARM64 and x86-64. Tested on an x86-64 emulator. It installs separately as org.vurze.atlas.preview29 and does not migrate earlier profiles. Keep previous previews installed to retain them. The build-specific key is temporary.
           NOTES
           gh release create "$TAG" "${packages[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Maple Field Atlas $VERSION · Linux, Windows and Android" --notes-file notes.md
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | [.name,.digest] | @tsv'

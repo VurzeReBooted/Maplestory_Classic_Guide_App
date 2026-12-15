@@ -22,6 +22,8 @@ fn capture(win:*u8) -> i32 {
   else if frame==7 { launch_tools(null,2 as i64 as *u8) }
   else if frame==8 { launch_tools(null,1 as i64 as *u8) }
   else if frame==9 { use_tool(null,7 as i64 as *u8) use_tool(null,23 as i64 as *u8) }
+  else if frame==10 { launch_tools(null,(160000+number("select n from pairs where goods=1092002 and mob=13")) as i64 as *u8) }
+  else if frame==11 { launch_tools(null,40 as i64 as *u8) }
   else { gtk_main_quit() return 0 }
   return 1
 }

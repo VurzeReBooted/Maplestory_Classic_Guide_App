@@ -100,4 +100,11 @@ insert into checks select 'gear requirements',count(*) from atlas.gear g left jo
  g.lv is not coalesce(doc->>'$.stats.reqLevel',0) or g.str is not coalesce(doc->>'$.stats.reqSTR',0)
  or g.dex is not coalesce(doc->>'$.stats.reqDEX',0) or g.intel is not coalesce(doc->>'$.stats.reqINT',0)
  or g.luk is not coalesce(doc->>'$.stats.reqLUK',0);
+attach 'expected.db' as rebuilt;
+attach 'data/extra.db' as extra;
+insert into checks select 'catalog missing',count(*) from (select * from rebuilt.catalog except select * from extra.catalog);
+insert into checks select 'catalog extra',count(*) from (select * from extra.catalog except select * from rebuilt.catalog);
+insert into checks select 'map positions missing',count(*) from (select rowid,* from rebuilt.points except select rowid,* from extra.points);
+insert into checks select 'map positions extra',count(*) from (select rowid,* from extra.points except select rowid,* from rebuilt.points);
+insert into checks select 'map links',count(*) from (select distinct h.id,m.id from matched p join index_cards m on m.code=p.map_id and m.section='Maps' join hunting h on trim(h.title)=trim(m.title) and h.code=p.mob except select src,dst from links where kind='Map');
 select 'Passed checks',count(*) from checks;
