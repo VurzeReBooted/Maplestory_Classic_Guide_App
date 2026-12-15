@@ -93,12 +93,15 @@ tap 125 85
 tap 340 1370
 capture completion
 tap 125 85
-tap 340 1610
+tap 340 1545
 capture timeline
 tap 340 422
 capture recorded
+tap 340 660
+capture checkpoints
+if cmp -s checkpoints.png recorded.png || cmp -s checkpoints.png journey.png; then exit 1; fi
 tap 888 85
-if cmp -s tools.png journey.png || cmp -s chains.png chapter.png || cmp -s crafting.png pricing.png || cmp -s recorded.png timeline.png; then exit 1; fi
+if cmp -s journey.png timeline.png || cmp -s recorded.png navigator.png || cmp -s tools.png journey.png || cmp -s chains.png chapter.png || cmp -s crafting.png pricing.png || cmp -s recorded.png timeline.png; then exit 1; fi
 tap 402 90
 capture lab
 tap 123 512
