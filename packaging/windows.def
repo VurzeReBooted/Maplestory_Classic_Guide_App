@@ -59,6 +59,7 @@ IMPORTS
     gtk_box_set_homogeneous="libgtk-3-0".gtk_box_set_homogeneous
     gtk_button_new="libgtk-3-0".gtk_button_new
     gtk_button_new_with_label="libgtk-3-0".gtk_button_new_with_label
+    gtk_button_set_label="libgtk-3-0".gtk_button_set_label
     gtk_combo_box_get_active="libgtk-3-0".gtk_combo_box_get_active
     gtk_combo_box_set_active="libgtk-3-0".gtk_combo_box_set_active
     gtk_combo_box_text_append_text="libgtk-3-0".gtk_combo_box_text_append_text

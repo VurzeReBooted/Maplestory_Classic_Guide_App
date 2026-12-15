@@ -62,6 +62,7 @@ fn highlight(page:i32) {
 fn jump_record(id:i32) {
   open_group(null,null)
   read_record(id)
+  remember_record(id)
   highlight(0)
 }
 fn click_cover(w:*u8,arg:*u8) { jump_record(arg as i64 as i32) }
@@ -123,6 +124,8 @@ fn shell(win:*u8) {
   rail_item(side,"Skill points",3,2)
   rail_item(side,"Training log",4,3)
   rail_item(side,"Quest journal",5,26)
+  rail_item(side,"Saved",5,29)
+  rail_item(side,"Recent",4,30)
   pack(side,caption("EXPLORE","group"),0)
   rail_item(side,"Bestiary",6,15)
   rail_item(side,"Hunting grounds",7,20)
@@ -132,7 +135,7 @@ fn shell(win:*u8) {
   rail_item(side,"Item catalog",8,22)
   rail_item(side,"Drop evidence",9,19)
   rail_item(side,"All records",1,11)
-  pack(side,caption("R25    /    OFFLINE","foot"),0)
+  pack(side,caption("R26    /    OFFLINE","foot"),0)
   let main_col=box(1,0)
   pack(root,main_col,1)
   let bar=box(0,12)

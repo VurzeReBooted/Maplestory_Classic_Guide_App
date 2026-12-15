@@ -5,8 +5,8 @@ on:
 permissions:
   contents: read
 env:
-  VERSION: R25
-  TAG: r25-groups
+  VERSION: R26
+  TAG: r26-saved
 jobs:
   windows:
     if: contains(github.event.head_commit.message, '[windows]') || startsWith(github.event.head_commit.message, '[release] ')
@@ -22,8 +22,8 @@ jobs:
         run: |
           set -eo pipefail
           mkdir -p Atlas/data
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/60668867485d3c4076e50d5b552730af76b0d0dd" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
-          echo "770164821859d9a83598684edc949b50d5ae37bde1ec31a2daee2b3bd1ddd73a  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/95f632c0ab56b5dc15b91cb95f0eeb1ac6d20e9d" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
+          echo "d69c53f42a117e24089989eee94df4d7aa60d34df3edf1879095c5c27342d711  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
           cp data/canopy.jpg data/*.tsv Atlas/data/
           cp *.md Atlas/
       - uses: msys2/setup-msys2@v2
@@ -118,16 +118,16 @@ jobs:
           grep -E 'atlas.db|canopy.jpg' SHA256SUMS | sha256sum -c -
           cp atlas.db data/canopy.jpg *.md assets/
           cp data/*.tsv assets/data/
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/24a420cfb40f8290051730dbfdd944c5a417e259" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
-          echo "f17ae5608d7d59ca562640d6d7a0e500dc4d2652ec17a5801e922d854e9921e2  lib/arm64-v8a/libatlas.so" | sha256sum -c -
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/149554331a8519f7b512c02fd11c3a52e78c62b0" --jq .content | base64 -d > lib/x86_64/libatlas.so
-          echo "64c64e0d1958c295cdf59e106a4cbb5ad38359cca1ab14fdbe24784357b01674  lib/x86_64/libatlas.so" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/10b83829648f4b5c3117cbb689b08191ee0b208c" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
+          echo "455bdef4b80dc1690d420d97f416f1407f685129583c57969588dfecd601dd52  lib/arm64-v8a/libatlas.so" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/f8e0db9002de86364e2921f1882b2dbe648d2883" --jq .content | base64 -d > lib/x86_64/libatlas.so
+          echo "ad0c6c1fb7c0824f4c5a5bad41d0b70af3821b83741051c6fa0d8f191cae343d  lib/x86_64/libatlas.so" | sha256sum -c -
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
           aapt package -f -M packaging/AndroidManifest.xml -I "$ANDROID_HOME/platforms/android-35/android.jar" -S packaging/res -A assets -F unsigned.apk
           zip -q -r unsigned.apk lib
           zipalign -f 4 unsigned.apk aligned.apk
           export KEYPASS="$(openssl rand -hex 24)"
-          keytool -genkeypair -keystore "$RUNNER_TEMP/preview.p12" -storepass:env KEYPASS -alias preview -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Maple Atlas R25 Preview"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/preview.p12" -storepass:env KEYPASS -alias preview -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Maple Atlas R26 Preview"
           apksigner sign --ks "$RUNNER_TEMP/preview.p12" --ks-pass env:KEYPASS --out Maple-Field-Atlas-${{ env.VERSION }}-Preview.apk aligned.apk
           rm "$RUNNER_TEMP/preview.p12"
           apksigner verify --verbose --print-certs Maple-*.apk
@@ -165,7 +165,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/dee13503aef59d9cbc1c64e5594bdb4a0fed2cb1" --jq .content | base64 -d > maple-field-atlas
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/360cc41a82c28c16e6cad350828152aa012ee294" --jq .content | base64 -d > maple-field-atlas
           chmod +x maple-field-atlas
           cat data/atlas.xz.* | xz -dc >atlas.db
           package="Maple-Field-Atlas-$VERSION-Linux-x86_64.run"
@@ -197,13 +197,15 @@ jobs:
           for f in "${packages[@]}"; do test -s "$f"; done
           sha256sum "${packages[@]}" > SHA256SUMS.txt
           cat > notes.md <<'NOTES'
+          Keep a personal list of guides, items, maps and quests with Save. Find Saved and Recent in the desktop sidebar or on Android Home. History is local to each character and limited to 20 entries. The desktop backup includes saved entries. Search accepts names without punctuation, such as Ice Lightning. Android adds illustrated results and hides empty art panels.
+
           Browse 176 groups across all 15 sections and 4,854 offline entries. On desktop choose Item catalog → Browse groups → Chairs. On Android choose Search → Browse groups → Chairs. Filter further by searching inside a group.
 
-          **Linux x86-64** — Run `bash Maple-Field-Atlas-R25-Linux-x86_64.run` as your regular user. Arch dependencies include gtk3, sqlite and xz.
+          **Linux x86-64** — Run `bash Maple-Field-Atlas-R26-Linux-x86_64.run` as your regular user. Arch dependencies include gtk3, sqlite and xz.
 
           **Windows x64** — Run the unsigned EXE installer.
 
-          **Android 10+** — Signed preview for ARM64 and x86-64. Tested on an x86-64 emulator. It installs separately as org.vurze.atlas.preview25 and does not migrate R24 profiles. Keep R24 installed to retain them. The build-specific key is temporary.
+          **Android 10+** — Signed preview for ARM64 and x86-64. Tested on an x86-64 emulator. It installs separately as org.vurze.atlas.preview26 and does not migrate earlier profiles. Keep previous previews installed to retain them. The build-specific key is temporary.
           NOTES
           gh release create "$TAG" "${packages[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Maple Field Atlas $VERSION · Linux, Windows and Android" --notes-file notes.md
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | [.name,.digest] | @tsv'

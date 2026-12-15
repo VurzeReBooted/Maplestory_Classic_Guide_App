@@ -20,12 +20,22 @@ fn home() {
   close_cursor(m)
   pill(3,"Plan  >",284,y+203,76,amber,black)
   target(3,14,y+186,362,70)
-  text("Class field guides",18,y+296,24,black,2)
+  let counts=query("select 'Saved   '||count(case when kind=0 then 1 end),'Recent   '||count(case when kind=1 then 1 end) from shelf")
+  if step(counts) {
+    rect(14,y+266,176,50,13,amber)
+    rect(200,y+266,176,50,13,white)
+    jtext(col(counts,0),30,y+297,16,black,1)
+    jtext(col(counts,1),216,y+297,16,pine,1)
+    target(70,14,y+266,176,50)
+    target(71,200,y+266,176,50)
+  }
+  close_cursor(counts)
+  text("Class field guides",18,y+354,24,black,2)
   let c=query("select id,title from atlas.records where id between 1 and 15 order by id")
   while step(c) {
     let id=num(c,0)
     let x=14+((id-1)%2)*186
-    let top=y+314+((id-1)/2)*174
+    let top=y+372+((id-1)/2)*174
     if top+164>0 && top<height {
       rect(x,top+3,176,164,15,-1973280)
       rect(x,top,176,164,15,white)
@@ -37,7 +47,7 @@ fn home() {
     }
   }
   close_cursor(c)
-  extent=1786
+  extent=1844
 }
 var offset:i32=0
 var filter:i32=0
@@ -91,7 +101,15 @@ fn picker() {
 }
 fn listing() {
   var y=12-scroll_y
-  if page==1 {
+  if page==8 || page==9 {
+    if page==8 { heading("Saved",y) }
+    else {
+      heading("Recent",y)
+      pill(73,"Clear history",236,y+4,138,white,pine)
+    }
+    y=note("select 'Profile '||id||'   /   '||class||'   /   Lv. '||lv from me",y+49)
+    snprintf(&sqlbuf[0],4096,"select r.id,substr(r.title,1,32),r.section from shelf s join atlas.records r on r.id=s.rid where s.kind=%d order by s.seq desc limit 21 offset %d",page-8,offset)
+  } else if page==1 {
     heading("Field search",y)
     rect(16,y+51,358,44,12,white)
     if letters==0 { text("Search by name",30,y+79,16,muted,0) }
@@ -131,7 +149,7 @@ fn listing() {
     target(49,16,y,358,42)
     y+=54
     // Search characters come exclusively from the fixed letter grid and space.
-    snprintf(&sqlbuf[0],4096,"select id,substr(title,1,38),section from atlas.records where (%d=0 or section=(select distinct section from atlas.records order by section limit 1 offset %d)) and (%d=0 or id in (select id from grouped where gid=%d)) and instr(upper(title),'%s')>0 order by title,id limit 21 offset %d",filter,filter-1,facet,facet,&word[0],offset)
+    snprintf(&sqlbuf[0],4096,"select r.id,substr(title,1,32),section from atlas.records r join titles t on t.id=r.id cross join (select replace(lower('%s'),' ','') needle) where (%d=0 or section=(select distinct section from atlas.records order by section limit 1 offset %d)) and (%d=0 or r.id in (select id from grouped where gid=%d)) and instr(t.folded,needle)>0 order by case when t.folded=needle then 0 when instr(t.folded,needle)=1 then 1 else 2 end,title,r.id limit 21 offset %d",&word[0],filter,filter-1,facet,facet,offset)
   } else {
     heading("Quest route",y)
     y=note("select class||'   /   Lv. '||lv||'   /   '||(select count(*) from route where state=2)||' complete' from me",y+46)
@@ -148,38 +166,97 @@ fn listing() {
     if count<=20 {
       if y+66>0 && y<height {
         rect(16,y,358,64,12,white)
-        jtext(col(c,1),28,y+26,14,black,1)
-        jtext(col(c,2),28,y+48,12,muted,0)
+        var x:i32=28
+        if page!=2 {
+          let pic=thumbnail(num(c,0))
+          if pic!=null {
+            crop(24,y+7,50,50,9)
+            image(pic,24,y+7,50,50,num(c,0)>15)
+            restore_canvas()
+            x=86
+          }
+        }
+        crop(x,y,362-x,64,0)
+        jtext(col(c,1),x,y+26,14,black,1)
+        jtext(col(c,2),x,y+48,12,muted,0)
+        restore_canvas()
         target(1000+num(c,0),16,y,358,64)
       }
       y+=71
     }
   }
   close_cursor(c)
-  if count==0 { text("No matches in this view.",22,y+30,16,muted,0) y+=55 }
+  if count==0 {
+    var hint:*u8="No matches. Try a shorter name."
+    if page==8 { hint="Tap Save on a guide, item or quest to keep it here for this character." }
+    if page==9 { hint="The last 20 entries you open will appear here." }
+    if page==2 { hint="No quests in this view. Check your class and level in Planner." }
+    y+=paragraph(string_utf(hint),22,y+12,340,16,muted)+32
+    if page==1 { pill(42,"Reset search & filters",16,y,210,amber,black) y+=50 }
+    if page==8 || page==9 { pill(1,"Search the atlas",16,y,180,amber,black) y+=50 }
+  }
   if offset>0 { pill(47,"<  Previous",16,y,134,pine,white) }
   if count>20 { pill(48,"Next  >",240,y,134,pine,white) }
   extent=y+126+scroll_y
+}
+// Keep a small ring of visible thumbnails across redraws. No image blobs in list queries.
+var thumb_keys:[i32;24]=[0;24]
+var thumbs:[*u8;24]=[null;24]
+var next_thumb:i32=0
+fn release_thumbs() {
+  var i:i32=0
+  while i<24 {
+    release(thumbs[i]) thumbs[i]=null thumb_keys[i]=0
+    i+=1
+  }
+}
+fn thumbnail(id:i32) -> *u8 {
+  if id>=1 && id<=15 { return photos[id] }
+  var i:i32=0
+  while i<24 {
+    if thumb_keys[i]==id { return thumbs[i] }
+    i+=1
+  }
+  snprintf(&sqlbuf[0],4096,"select art from atlas.records where id=%d",id)
+  let cursor=query(&sqlbuf[0])
+  i=next_thumb
+  release(thumbs[i])
+  thumbs[i]=null thumb_keys[i]=id
+  if step(cursor) {
+    let im=read_image(cursor,0)
+    if im!=null { thumbs[i]=keep(im) drop(im) }
+  }
+  close_cursor(cursor)
+  next_thumb=(i+1)%24
+  return thumbs[i]
 }
 var route_mode:i32=0
 var rec_code:i32=0
 fn detail() {
   var y=14-scroll_y
-  snprintf(&sqlbuf[0],4096,"select title,body,art,section,code,section='Items' and code in (select code from atlas.gear) from atlas.records where id=%d",selected)
+  snprintf(&sqlbuf[0],4096,"select title,body,length(art),section,code,section='Items' and code in (select code from atlas.gear) from atlas.records where id=%d",selected)
   let c=query(&sqlbuf[0])
   if step(c) {
     rec_code=num(c,4)
     pill(9,"<  Back",16,y,84,pine,white)
-    jtext(col(c,3),115,y+24,15,pine,1)
-    y+=48
-    if y+188>0 {
-      let im=read_image(c,2)
-      crop(16,y,358,188,16)
-      rect(16,y,358,188,0,white)
-      image(im,16,y,358,188,selected>15)
-      restore_canvas()
+    jtext(col(c,3),110,y+24,13,pine,1)
+    if saved_now { pill(72,"Saved",284,y,90,amber,black) }
+    else { pill(72,"Save",284,y,90,pine,white) }
+    target(72,280,y-6,98,48)
+    y+=50
+    if num(c,2)>0 {
+      var h:i32=188
+      if selected>15 { h=108 }
+      if y+h>0 {
+        let im=thumbnail(selected)
+        crop(16,y,358,h,16)
+        rect(16,y,358,h,0,white)
+        if selected<=15 { image(im,16,y,358,h,false) }
+        else { image(im,28,y+10,334,h-20,true) }
+        restore_canvas()
+      }
+      y+=h+12
     }
-    y+=200
     y+=paragraph(decorate(col(c,0)),20,y,350,24,pine)+12
     if selected<=15 {
       pill(51,"Use class in planner",16,y,186,amber,black)
@@ -309,7 +386,14 @@ fn keypad() {
 }
 fn render() {
   if page==0 { home() }
-  if page==1 || page==2 { listing() }
+  if page==1 || page==2 || page==8 || page==9 { listing() }
+  if page==10 {
+    heading("Clear recent entries?",20)
+    text("Your saved guides will stay.",20,93,16,muted,0)
+    pill(9,"Cancel",16,125,165,pine,white)
+    pill(74,"Clear history",190,125,180,amber,black)
+    extent=250
+  }
   if page==3 { planner() }
   if page==4 { detail() }
   if page==5 { keypad() }
@@ -331,7 +415,17 @@ fn update(sql:*u8,v:i32) {
   snprintf(&sqlbuf[0],4096,sql,v,v,v)
   execute(&sqlbuf[0])
 }
+var saved_now:bool=false
 fn activate(id:i32) {
+  if id==70 || id==71 { page=id-62 offset=0 scroll_y=0 return }
+  if id==72 {
+    saved_now=!saved_now
+    save_record(selected,saved_now)
+    if previous==8 { position=0 }
+    return
+  }
+  if id==73 { page=10 scroll_y=0 return }
+  if id==74 { clear_recent() page=9 scroll_y=0 return }
   if id==99 { return }
   if id==43 || id==49 {
     page=6
@@ -349,6 +443,8 @@ fn activate(id:i32) {
     return
   }
   if id==9 {
+    if page==10 { page=9 scroll_y=0 return }
+    if page==4 && previous==8 && offset>0 && offset>=scalar("select count(*) from shelf where kind=0") { offset-=20 }
     if page==6 || page==7 { page=1 scroll_y=0 return }
     if page==4 || page==5 { page=previous scroll_y=position }
     else { page=0 scroll_y=0 }
@@ -361,7 +457,13 @@ fn activate(id:i32) {
     execute(&sqlbuf[0])
     return
   }
-  if id>=1000 { previous=page position=scroll_y selected=id-1000 page=4 scroll_y=0 return }
+  if id>=1000 {
+    previous=page position=scroll_y selected=id-1000
+    remember_record(selected)
+    snprintf(&sqlbuf[0],4096,"select count(*) from shelf where kind=0 and rid=%d",selected)
+    saved_now=scalar(&sqlbuf[0])>0
+    page=4 scroll_y=0 return
+  }
   if id>=300 {
     if id==311 {
       if (field<=1 || field==11) && entry<1 { entry=1 }

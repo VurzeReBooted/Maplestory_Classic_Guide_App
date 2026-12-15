@@ -22,11 +22,14 @@ fn check_transfer() {
     if number("select sp from me")!=4 { atlas_error("Tier budget") }
     choose_tier(400)
     if count==0 {
+      save_record(7,true)
+      remember_record(4)
       let st=backup_query()
       if sqlite3_step(st)!=100 { atlas_error("Export") }
       let copy=sqlite3_mprintf("%s",col(st,0))
       sqlite3_finalize(st)
       if !restore(copy) { atlas_error("Reimport") }
+      if number("select count(*) from shelf where kind=0 and rid=7")!=1 || number("select count(*) from shelf where kind=1")!=0 { atlas_error("Saved backup") }
       sqlite3_free(copy)
     }
     count+=1
@@ -53,4 +56,21 @@ fn check_widgets() {
   if number("select count(*) from runs where title='Panda route' and rate=30000")!=1 { atlas_error("Run save") }
   if number("select count(*) from me where build=2 and spare=1 and aprate=3")!=1 { atlas_error("Widget save") }
   puts("PASS: native preset, tier, priority, AP and training widgets")
+}
+fn check_shelf() {
+  save_record(7,true)
+  save_record(7,true)
+  var n:i32=1
+  while n<=23 { remember_record(n) n+=1 }
+  remember_record(7)
+  if number("select count(*) from shelf where kind=0")!=1 { atlas_error("Duplicate save") }
+  if number("select count(*) from shelf where kind=1")!=20 { atlas_error("History length") }
+  if number("select rid from shelf where kind=1 order by seq desc limit 1")!=7 { atlas_error("History order") }
+  clear_recent()
+  if number("select count(*) from shelf")!=1 { atlas_error("History cleanup") }
+  save_record(7,false)
+  if number("select count(*) from shelf")!=0 { atlas_error("Remove save") }
+  save_record(7,true)
+  remember_record(3)
+  puts("PASS: repeated saves, recent ordering, history limit and removal")
 }

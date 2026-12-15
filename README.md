@@ -1,6 +1,14 @@
-# Maple Field Atlas R25 · Linux, Windows and Android preview
+# Maple Field Atlas R26 · Linux, Windows and Android preview
 
 All three ports use the illustrated offline guide, all 4,854 entries, and shared Vurze planning rules. Install from [GitHub Releases](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases). The app needs no Vurze installation. The compiler and signing keys are private.
+
+## Save a find and come back later
+
+Choose Save on any guide, item, map, quest or other entry. On desktop, open Saved in the sidebar. On Android, tap Saved on Home. Select Saved on the entry itself to remove it. Each character has a separate list. Desktop character backups include saves.
+
+Recent contains the last 20 distinct entries you explicitly opened on that character. Open it from the sidebar or Android Home. Clear history removes those visits only. They stay on the device and are excluded from backups.
+
+Searching for Ice Lightning also matches Ice / Lightning. Android shows artwork beside results when it exists. Entries without art start directly with the title and guide.
 
 ## Browse groups
 
@@ -12,11 +20,11 @@ The 176 groups cover all 4,854 bundled entries. Examples include equipment slots
 
 ## Windows x64
 
-Run Maple-Field-Atlas-R25-Windows-x64.exe to install for your account and launch Maple Field Atlas from Start. This preview installer is unsigned. It uses the same desktop UI as Linux and stores profiles in the user's GLib data directory under maple-field-atlas. The bundled runtime comes from MSYS2 UCRT64. See runtime-packages.txt for versions and share/licenses for notices.
+Run Maple-Field-Atlas-R26-Windows-x64.exe to install for your account and launch Maple Field Atlas from Start. This preview installer is unsigned. It uses the same desktop UI as Linux and stores profiles in the user's GLib data directory under maple-field-atlas. The bundled runtime comes from MSYS2 UCRT64. See runtime-packages.txt for versions and share/licenses for notices.
 
 ## Android preview
 
-On Android 10 or newer (ARM64 or x86-64), open the signed APK to install Maple Atlas Preview. It runs in portrait mode and uses the separate ID org.vurze.atlas.preview25. This test key is unique to the build. A later build with a different signature can require uninstalling this preview, which erases its local profiles. Keep a separate record of anything you need.
+On Android 10 or newer (ARM64 or x86-64), open the signed APK to install Maple Atlas Preview. It runs in portrait mode and uses the separate ID org.vurze.atlas.preview26. This test key is unique to the build. A later build with a different signature can require uninstalling this preview, which erases its local profiles. Keep a separate record of anything you need.
 
 - Tap a portrait on Home and select Use class in planner. Swipe vertically to see more cards or read a guide.
 - Search matches names. Tap Change to choose a section. Open an equipment entry to set it as worn or as a target.
@@ -31,7 +39,7 @@ Download the Linux .run file from the same release as the Windows installer and 
 
 ```sh
 sudo pacman -S --needed gtk3 sqlite xz
-bash Maple-Field-Atlas-R25-Linux-x86_64.run
+bash Maple-Field-Atlas-R26-Linux-x86_64.run
 ```
 
 The installer adds Maple Field Atlas to your app launcher. Install as your regular user. Use --install for a silent install or --check to test the package without installing. New builds switch the current link under ~/.local/opt/maple-field-atlas. Profile data stays in the XDG data directory. Runtime requirements include GTK 3, glibc 2.34+, SQLite 3.38+ with JSON, GNU tar and xz.

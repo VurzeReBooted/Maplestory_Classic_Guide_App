@@ -1,3 +1,4 @@
+import "collection.vz"
 import "groups.vz"
 // Shared offline rules for the GTK and Android clients.
 
@@ -16,6 +17,7 @@ fn setup_route() {
 }
 
 fn shared_rules() {
+  setup_collection()
   setup_groups()
   presets()
   execute("create temp view available as select j.code,j.name from atlas.jobs j join me m on j.code in (m.job,m.job/100*100,0) order by j.code desc")

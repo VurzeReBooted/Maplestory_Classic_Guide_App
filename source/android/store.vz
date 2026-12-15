@@ -1,3 +1,4 @@
+fn record_write(sql:*u8,id:i32) { update(sql,id) }
 import "../rules.vz"
 var sqlbuf:[u8;4096]=[0;4096]
 fn init_db() {

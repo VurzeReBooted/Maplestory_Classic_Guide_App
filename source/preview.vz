@@ -17,6 +17,7 @@ fn capture(win:*u8) -> i32 {
     gtk_window_resize(win,1040,760)
   }
   else if frame==4 { open_group(null,12 as i64 as *u8) gtk_combo_box_set_active(group_box,1) }
+  else if frame==5 { toggle_saved(null,null) jump_record(7) toggle_saved(null,null) navigate(null,29 as i64 as *u8) }
   else { gtk_main_quit() return 0 }
   return 1
 }
@@ -37,6 +38,17 @@ fn gallery_checks() {
   click_cover(null,7 as i64 as *u8)
   if selected!=7 { atlas_error("Class card") }
   if gtk_style_context_has_class(gtk_widget_get_style_context(rails[4]),"current")==0 || gtk_style_context_has_class(gtk_widget_get_style_context(result_buttons[6]),"current")==0 { atlas_error("Class selection highlight") }
+  toggle_saved(null,null)
+  navigate(null,29 as i64 as *u8)
+  if shown!=1 || selected!=7 || !is_saved { atlas_error("Saved list") }
+  toggle_saved(null,null)
+  if shown!=0 || selected!=0 { atlas_error("Empty saved list") }
+  navigate(null,30 as i64 as *u8)
+  if selected!=7 { atlas_error("Recent list") }
+  gtk_entry_set_text(global_find,"ice lightning")
+  find_any(null,null)
+  if selected!=7 { atlas_error("Punctuation search") }
+  puts("PASS: Saved, Recent and punctuation-insensitive lookup")
   gtk_entry_set_text(global_find,"Green Mushroom")
   find_any(null,null)
   if shown==0 { atlas_error("Global search") }

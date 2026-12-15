@@ -263,6 +263,7 @@ fn planner_ui() {
   signal(book,"switch-page",save_page as *u8,0)
 }
 fn verify_plans() {
+  check_shelf()
   if number("select count(distinct id) from grouped")!=4854 { atlas_error("Missing group") }
   if number("select count(*) from grouped join facets using(gid) where label='Chairs' and section='Items'")!=66 { atlas_error("Chair catalog") }
   if number("select count(*) from (select section from grouped group by section having count(distinct gid)>1)")!=15 { atlas_error("Section groups") }
@@ -276,6 +277,7 @@ fn verify_plans() {
   if number("select count(*) from route where code=1001 and gate='Suggested'")!=1 { atlas_error("Quest completion") }
   execute("insert into profiles default values;update active set pid=2")
   if number("select count(*) from route where state=2")!=0 { atlas_error("Profile isolation") }
+  if number("select count(*) from shelf")!=0 { atlas_error("Shelf isolation") }
   if restore("not a backup") { atlas_error("Bad import") }
   if !restore("{\"version\":1,\"character\":{\"name\":\"Panda\",\"level\":17,\"job\":200,\"states\":{\"1000\":2},\"budgets\":{\"200\":3},\"targets\":{\"2001003\":10}}}") { atlas_error("Import") }
   if number("select count(*) from me where lv=17 and sp=3 and (select goal from rank where pid=me.id and code=2001003)=10 and (select state from progress where pid=me.id and code=1000)=2")!=1 { atlas_error("Import data") }

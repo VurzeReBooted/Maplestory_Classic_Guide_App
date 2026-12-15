@@ -89,6 +89,7 @@ fn attach(a:*u8,q:*u8) { AInputQueue_attachLooper(q,ALooper_forThread(),-1,input
 fn detach(a:*u8,q:*u8) { AInputQueue_detachLooper(q) }
 fn destroy(a:*u8) {
   call(db,"close","()V",null)
+  release_thumbs()
   release(styled) styled=null cached_id=-1
   release(db) release(clip) release(paint) release(face) release(bold) release(serif) release(bitmap)
   var i:i32=0
