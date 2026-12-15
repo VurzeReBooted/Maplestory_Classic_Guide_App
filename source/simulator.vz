@@ -15,7 +15,7 @@ fn sim_setup() {
   execute("create temp view worn_set as select o.pid,o.side,e.*,coalesce(t.used,0) used,coalesce(t.broken,0) broken from outfit o join equipment e on o.code=e.code left join (select pid,side,slot,count(*) used,max(result<0) broken from attempts where pid=(select pid from active) group by pid,side,slot) t using(pid,side,slot) where o.pid=(select pid from active)")
   execute("create temp view wearing as select * from worn_set where side=(select side from editing)")
   execute("create temp view piece as select * from wearing where slot=(select slot from editing)")
-  execute("create temp view fitting as select e.*,case when e.classes<>'' and instr(e.classes,d.family)=0 then 'Class' when e.lv>d.lv then 'Level' when e.fame>d.fame then 'Fame '||e.fame when e.str>d.bs or e.dex>d.bd or e.intel>d.bi or e.luk>d.bl then 'Stats' else 'Ready' end eligibility from equipment e cross join draft d")
+  execute("create temp view fitting as select e.*,case when e.code between 1002995 and 1002999 or e.code=1322999 then 'Outlier' when e.classes<>'' and instr(e.classes,d.family)=0 then 'Class' when e.lv>d.lv then 'Level' when e.fame>d.fame then 'Fame '||e.fame when e.str>d.bs or e.dex>d.bd or e.intel>d.bi or e.luk>d.bl then 'Stats' else 'Ready' end eligibility from equipment e cross join draft d")
   execute("create temp view addends as select w.side,w.slot,b.stat,b.amount from worn_set w join atlas.bonuses b on b.code=w.code where w.broken=0 union all select w.side,w.slot,b.stat,b.amount from worn_set w join attempts a using(pid,side,slot) join sim.effects b on a.scroll=b.code where w.broken=0 and a.result=1")
   execute("create temp table totals(side text,stat text,val int,primary key(side,stat))")
   execute("create temp view victim as select f.*,r.id,r.title from sim.foes f join index_cards r on r.section='Bestiary' and r.code=f.code where f.code=(select enemy from editing)")
@@ -67,6 +67,7 @@ fn sim_summary() {
   execute("insert into panel select 72,title,'Target · Lv '||lv||' · '||hp||' HP',id from victim")
   execute("insert into panel select 73,'Stats and attack',case spell when 1 then 'Spell' else 'Physical' end||' · '||element||' · Mastery '||mastery,0 from result where side=(select side from editing)")
   execute("insert into panel select 100+w.slot,'Check '||w.title,'Hypothetical · '||f.eligibility||' requirement',w.id from wearing w join fitting f on f.code=w.code where not w.broken and f.eligibility<>'Ready'")
+  execute("insert into panel select 116,'Copy to empty build '||case side when 'A' then 'B' else 'A' end,'Duplicate settings, equipment and scrolls',0 from editing where not exists(select 1 from worn_set where side<>editing.side) and not exists(select 1 from drafts p where p.side<>editing.side and (s<>0 or d<>0 or i<>0 or l<>0 or fame<>0 or mastery<>0 or power<>100 or element<>'Neutral' or mode<>0 or ammo<>0))")
   execute("insert into panel values(75,'Upgrade picks','Rank ready gear for this character',0),(79,'Model notes','Estimates, restrictions and assumptions',0)")
 }
 fn compare_panel() {
@@ -131,7 +132,7 @@ fn lab_panel() {
   if tool_screen==74 { gear_panel() }
   if tool_screen==75 {
     execute("insert into panel values(79,'Class and level picks','Heuristic · compare before equipping',0)")
-    execute("insert into panel select 4000+f.id,f.title,f.subtype||' · Lv '||f.lv||' · Score '||round(f.score,1),f.id from ranked f where eligibility='Ready' and not exists(select 1 from wearing w where w.slot=f.slot and not broken and (select score from ranked where code=w.code)>=f.score) order by score desc,f.title")
+    execute("insert into panel select 4000+f.id,f.title,f.subtype||' · Lv '||f.lv||' · Score '||round(f.score,1),f.id from ranked f where eligibility='Ready' and (f.slot<>1 or case (select job from draft) when 0 then f.code/10000=130 when 100 then f.code/10000 in (130,131,132,140,141,142,143,144) when 110 then f.code/10000 in (130,131,140,141) when 120 then f.code/10000 in (130,132,140,142) when 130 then f.code/10000 in (143,144) when 300 then f.code/10000 in (145,146) when 310 then f.code/10000=145 when 320 then f.code/10000=146 when 400 then f.code/10000 in (133,147) when 410 then f.code/10000=147 when 420 then f.code/10000=133 else f.code/10000 in (137,138) end) and not exists(select 1 from wearing w where w.slot=f.slot and not broken and (select score from ranked where code=w.code)>=f.score) order by score desc,f.title")
   }
   if tool_screen==76 || tool_screen==77 { scroll_panel() }
   if tool_screen==78 { item_preview() }
@@ -173,6 +174,14 @@ fn lab_action(k:i32) {
     if tool_level>0 && tool_history[tool_level-1]==74 { tool_level-=1 }
   }
   if k==114 { execute("delete from attempts where seq=(select max(seq) from attempts join editing using(pid,side,slot))") }
+  if k==116 && total("select count(*) from panel where k=116")==1 {
+    execute("begin immediate")
+    execute("insert or replace into plans select pid,case side when 'A' then 'B' else 'A' end,s,d,i,l,fame,mastery,power,element,mode,ammo from draft")
+    execute("insert into outfit select pid,case side when 'A' then 'B' else 'A' end,slot,code from wearing")
+    execute("insert into attempts(pid,side,slot,scroll,result) select pid,case side when 'A' then 'B' else 'A' end,slot,scroll,result from attempts where (pid,side) in (select pid,side from editing) order by seq")
+    execute("update lab set side=case side when 'A' then 'B' else 'A' end where pid=(select pid from active)")
+    execute("commit")
+  }
   if k==115 { trial_roll(total("select abs(random()%100)"),total("select abs(random()%100)")) }
   if k>=201 && k<=335 {
     record_write("update lab set enemy=(select code from sim.foes where n=%d) where pid=(select pid from active)",k-200)

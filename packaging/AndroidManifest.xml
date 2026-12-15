@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.vurze.atlas.preview31" android:versionCode="31" android:versionName="R31 Preview">
+    package="org.vurze.atlas.preview311" android:versionCode="32" android:versionName="R31.1 Preview">
   <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34"/>
-  <application android:icon="@drawable/atlas" android:label="Maple Atlas R31" android:hasCode="false" android:allowBackup="false"
+  <application android:icon="@drawable/atlas" android:label="Maple Atlas R31.1" android:hasCode="false" android:allowBackup="false"
       android:extractNativeLibs="true" android:theme="@android:style/Theme.Material.Light.NoActionBar.Fullscreen">
     <activity android:name="android.app.NativeActivity" android:screenOrientation="portrait"
         android:configChanges="orientation|keyboardHidden|screenSize" android:exported="true">

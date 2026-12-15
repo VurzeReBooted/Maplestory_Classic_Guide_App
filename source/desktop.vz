@@ -66,7 +66,7 @@ fn open_atlas(test:bool) {
   write_sql(sqlite3_mprintf("ATTACH DATABASE '%q?mode=ro' AS atlas",uri))
   g_free(uri)
   g_free(file)
-  if number("select count(*) from atlas.records")!=4854 { atlas_error("Use the matching R31 atlas.db beside this executable.") }
+  if number("select count(*) from atlas.records")!=4854 { atlas_error("Use the matching R31.1 atlas.db beside this executable.") }
   let extra=g_build_filename(app_dir(),"data/extra.db",null)
   let ref=g_filename_to_uri(extra,null,null)
   if ref==null { atlas_error("Invalid collection database path.") }
@@ -121,7 +121,7 @@ fn desktop(argc:i32,argv:**u8) -> i32 {
   if check { verify_plans() return 0 }
   if gtk_init_check(null,null)==0 { puts("Open Maple Field Atlas from your Linux desktop.") return 1 }
   let win=gtk_window_new(0)
-  gtk_window_set_title(win,"Maple Field Atlas   •   Classic World   /   R31")
+  gtk_window_set_title(win,"Maple Field Atlas   •   Classic World   /   R31.1")
   gtk_window_set_default_size(win,1280,880)
   signal(win,"destroy",quit as *u8,0)
   theme()

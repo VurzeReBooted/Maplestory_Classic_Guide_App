@@ -255,12 +255,17 @@ fn check_lab() {
   execute("create temp table original_player as select * from profiles")
   execute("update profiles set lv=17,job=220,intel=60,luk=15,dex=4,str=4 where id=1")
   start_tools(70)
+  if number("select count(*) from fitting where eligibility='Outlier'")!=6 { atlas_error("Outlier filter") }
   if number("select count(*) from equipment")!=1240 || number("select count(*) from rack")!=10 { atlas_error("Equipment coverage") }
   if number("select count(*) from sim.scrolls")!=218 || number("select count(*) from sim.foes")!=135 { atlas_error("Lab reference coverage") }
   tools_action(101)
   tools_action(4000+number("select id from equipment where code=1372000"))
   tools_action(113)
   if number("select count(*) from result where side='A' and magic=57 and accuracy=42 and bottom=49 and top=70 and hit=100")!=1 { atlas_error("Wand and Green Mushroom reference") }
+  start_tools(70)
+  tools_action(116)
+  if number("select count(*) from wearing where side='B' and code=1372000")!=1 || number("select count(*) from panel where k=116")!=0 { atlas_error("Copy to empty build") }
+  tools_action(101) tools_action(111) tools_action(15) tools_action(80)
   start_tools(73)
   tools_action(83) tools_action(83) tools_action(83) tools_action(83)
   if number("select count(*) from result where side='A' and response='Immune' and top=0")!=1 { atlas_error("Poison immunity") }

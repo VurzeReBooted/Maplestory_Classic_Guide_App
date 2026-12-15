@@ -5,8 +5,8 @@ on:
 permissions:
   contents: read
 env:
-  VERSION: R31
-  TAG: r31-character-lab
+  VERSION: R31.1
+  TAG: r31.1-character-lab
 jobs:
   audit:
     runs-on: ubuntu-24.04
@@ -43,8 +43,8 @@ jobs:
         run: |
           set -eo pipefail
           mkdir -p Atlas/data
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/89ef1bb78a346254b53478c1f8bcc8256df8eae0" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
-          echo "92ecf5cc9903a2b8fca2c6e3c5c48f206571cd75780a3cfcd1a658eaa10a83d6  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/222a57748846d3e3aaa6af936f72e8b632ae8d8c" --jq .content | base64 -d > Atlas/Maple-Field-Atlas.exe
+          echo "3a9ff0d6a06b6121cadaa9d30982e0fab8156ac572d6958124b41143b5a63333  Atlas/Maple-Field-Atlas.exe" | sha256sum -c -
           cp data/canopy.jpg data/sim.db data/extra.db data/world.jpg data/*.tsv Atlas/data/
           cp *.md Atlas/
       - uses: msys2/setup-msys2@v2
@@ -139,16 +139,16 @@ jobs:
           grep -E 'atlas.db|canopy.jpg|world.jpg|sim.db|extra.db' SHA256SUMS | sha256sum -c -
           cp atlas.db data/canopy.jpg *.md assets/
           cp data/sim.db data/extra.db data/world.jpg data/*.tsv assets/data/
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/5a99fd35fdde58c84a292d8bc9affe2b73d78b0e" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
-          echo "e6da2815c097e3e0f3f7584fa963ecd7bb8b7501bbf02a8616d1c722f6929667  lib/arm64-v8a/libatlas.so" | sha256sum -c -
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/e61d50bd01586b48cb9c4bf7ad78fc172c539253" --jq .content | base64 -d > lib/x86_64/libatlas.so
-          echo "7dbdbf6d6553ba9197e981432e28ee8cf781c1932c5e495ef29d336d5691796e  lib/x86_64/libatlas.so" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/08fda0d5c4a88f7c4a6a9f601d7d621a0f518e85" --jq .content | base64 -d > lib/arm64-v8a/libatlas.so
+          echo "3766e3066ba84f149d8e31260e1ddab6d5848482087829e96bed18c7f0212397  lib/arm64-v8a/libatlas.so" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/b96eb7e264426e2c20eb135579caa5e62dc7f64e" --jq .content | base64 -d > lib/x86_64/libatlas.so
+          echo "7bd8f6276871a5d38d1782cc1dfe54d2252b4c7ef7acd409f3632d09360edbaa  lib/x86_64/libatlas.so" | sha256sum -c -
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
           aapt package -f -M packaging/AndroidManifest.xml -I "$ANDROID_HOME/platforms/android-35/android.jar" -S packaging/res -A assets -F unsigned.apk
           zip -q -r unsigned.apk lib
           zipalign -f 4 unsigned.apk aligned.apk
           export KEYPASS="$(openssl rand -hex 24)"
-          keytool -genkeypair -keystore "$RUNNER_TEMP/preview.p12" -storepass:env KEYPASS -alias preview -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Maple Atlas R31 Preview"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/preview.p12" -storepass:env KEYPASS -alias preview -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Maple Atlas R31.1 Preview"
           apksigner sign --ks "$RUNNER_TEMP/preview.p12" --ks-pass env:KEYPASS --out Maple-Field-Atlas-${{ env.VERSION }}-Preview.apk aligned.apk
           rm "$RUNNER_TEMP/preview.p12"
           apksigner verify --verbose --print-certs Maple-*.apk
@@ -186,7 +186,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/693bc04332c5f665f838ec669fa3cbb29984f43d" --jq .content | base64 -d > maple-field-atlas
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/5371739324633df5a2353acb0e547a3d61d59101" --jq .content | base64 -d > maple-field-atlas
           chmod +x maple-field-atlas
           cat data/atlas.xz.* | xz -dc >atlas.db
           package="Maple-Field-Atlas-$VERSION-Linux-x86_64.run"
@@ -218,7 +218,9 @@ jobs:
           for f in "${packages[@]}"; do test -s "$f"; done
           sha256sum "${packages[@]}" > SHA256SUMS.txt
           cat > notes.md <<'NOTES'
-          ## New in R31
+          ## New in R31.1
+
+          Upgrade picks exclude six extreme level-zero records. These remain available through All items. Use Copy to empty build to duplicate gear and settings without replacing an edited build.
 
           Open **Field tools → Character lab**. Both builds follow your active profile. Edits, equipment and scroll trials belong to the simulator and leave the original character and item counts untouched.
 
@@ -226,7 +228,7 @@ jobs:
           - **Build A / B** lets you set different stat offsets, mastery, power, attack type, element and projectile attack. Tap the damage estimate to compare both against the same monster. The estimates model single non-critical attacks. See Model notes for assumptions.
           - **Scroll workshop** shows compatible scrolls, remaining slots, success and destruction risk. Roll one attempt or undo the last roll. Multi-roll odds assume the same scroll each time and stop on destruction.
           - **Upgrade picks** ranks candidates that pass the listed level, class, base stat and fame checks. Hypothetical overrides can exceed AP budgets. Verify restrictions in the game.
-          - **Android** installs separately. Copy your transfer code from R28, R29 or R30 into R31. Transferring new simulator data requires an R31 reader. Desktop backups also include both builds.
+          - **Android** installs separately. Copy your transfer code from R28 through R31 into R31.1. Transferring new simulator data requires R31 or newer. Desktop backups also include both builds.
 
           ## Field tools
 
@@ -234,17 +236,17 @@ jobs:
 
           **Farming assistant** compares reported sources using base EXP and an assumed pace. It cannot predict drop odds. In **Collection**, record how many items you own. Add targets directly or choose a recipe to add its ingredients to **Shopping list**. Adding a recipe again plans another batch. Counts and **Achievements** belong to the active profile. Use **Skill trees** to explore prerequisites and adjust target ranks. **Reading settings** changes the theme and guide text size.
 
-          **Character transfer** uses the clipboard. Copy on the source, move the complete MFA1 code privately and import on the destination. Import creates a separate profile with build and stat choices, quest progress, saved entries, skills, supplies, training data, wardrobe marks, hunt logs and lab builds. Names, region, run titles and recent history stay on the original device. Keep older Android previews installed. R27 and earlier have no compatible export and R31 cannot access their private storage.
+          **Character transfer** uses the clipboard. Copy on the source, move the complete MFA1 code privately and import on the destination. Import creates a separate profile with build and stat choices, quest progress, saved entries, skills, supplies, training data, wardrobe marks, hunt logs and lab builds. Names, region, run titles and recent history stay on the original device. Keep older Android previews installed. R27 and earlier have no compatible export and R31.1 cannot access their private storage.
 
           **Your next steps** on Home recommends a training map, a gear check and an eligible quest for your active character. Select a card for details. Other picks cycles alternatives without changing progress. Training uses listed monster levels, not measured EXP per hour. Gear checks prefer a selected target and otherwise suggest a weapon for your build.
 
           Browse 176 groups across all 15 sections and 4,854 offline entries. On desktop choose Item catalog → Browse groups → Chairs. On Android choose Search → Browse groups → Chairs. Filter further by searching inside a group.
 
-          **Linux x86-64** — Run `bash Maple-Field-Atlas-R31-Linux-x86_64.run` as your regular user. Arch dependencies include gtk3, sqlite and xz.
+          **Linux x86-64** — Run `bash Maple-Field-Atlas-R31.1-Linux-x86_64.run` as your regular user. Arch dependencies include gtk3, sqlite and xz.
 
           **Windows x64** — Run the unsigned EXE installer.
 
-          **Android 10+** — Signed preview for ARM64 and x86-64. Tested on an x86-64 emulator. It installs separately as org.vurze.atlas.preview31 and requires manual profile transfer. Keep previous previews installed to retain them. The build-specific key is temporary.
+          **Android 10+** — Signed preview for ARM64 and x86-64. Tested on an x86-64 emulator. It installs separately as org.vurze.atlas.preview311 and requires manual profile transfer. Keep previous previews installed to retain them. The build-specific key is temporary.
           NOTES
           gh release create "$TAG" "${packages[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Maple Field Atlas $VERSION · Linux, Windows and Android" --notes-file notes.md
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | [.name,.digest] | @tsv'
