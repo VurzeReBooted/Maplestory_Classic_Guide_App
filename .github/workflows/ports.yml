@@ -8,6 +8,27 @@ env:
   VERSION: R28
   TAG: r28-field-tools
 jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ohmi69/osms_datamine_dashboard
+          ref: b33d3dcee1329d7a7bd091209a06219784a629d4
+          path: build/reference
+          sparse-checkout: data/api/v1
+          persist-credentials: false
+      - name: Compare shipped records and native indexes with the pinned snapshot
+        run: |
+          if ! command -v sqlite3; then
+            sudo apt-get update -qq
+            sudo apt-get install -y sqlite3
+          fi
+          bash tests/audit.sh build/reference/data/api/v1
   windows:
     if: contains(github.event.head_commit.message, '[windows]') || startsWith(github.event.head_commit.message, '[release] ')
     runs-on: windows-2022
@@ -178,7 +199,7 @@ jobs:
           path: Maple-*.run
           if-no-files-found: error
   release:
-    needs: [linux, windows, android]
+    needs: [audit, linux, windows, android]
     if: startsWith(github.event.head_commit.message, '[release] ')
     runs-on: ubuntu-24.04
     permissions:

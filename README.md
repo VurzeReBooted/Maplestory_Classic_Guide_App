@@ -2,6 +2,8 @@
 
 All three ports use the illustrated offline guide, all 4,854 entries, and shared Vurze planning rules. Install from [GitHub Releases](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases). The app needs no Vurze installation. The compiler and signing keys are private.
 
+See the [snapshot audit](docs/snapshot-audit.md) for verified coverage, known gaps and the difference between a reported drop and a measured rate.
+
 ## Field tools
 
 Open **Field tools** from the desktop sidebar or the photo on Android Home. Choose **World map** to select a town, set a starting point and pick a destination. The map is schematic. Routing follows the shortest chain of listed exits, so missing exits can leave a route unavailable. Use **Links** on a guide entry to explore related records.
