@@ -1,10 +1,60 @@
-# Maple Field Atlas R35 · Linux, Windows and Android
+# Maple Field Atlas
 
-All three ports use the illustrated offline guide, all 4,854 entries, and shared Vurze planning rules. Install from [GitHub Releases](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases). The app needs no Vurze installation. The compiler and signing keys are private.
+A free, native offline guide for **MapleStory Classic World** on Linux, Windows and Android. Look up a monster’s drops, plan a quest route or compare two builds for your character. The illustrated guide includes 4,854 entries across 15 sections.
 
-See the [snapshot audit](docs/snapshot-audit.md) for verified coverage, known gaps and the difference between a reported drop and a measured rate.
+## Download and install
 
-## New in R35
+[Latest release](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases/latest) · [R35 release notes and checksums](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases/tag/r35-journey)
+
+Choose one installer. The guide data and artwork come with the app. You can use it offline without a game account or a separate game installation.
+
+| Platform | R35 download | Installation |
+| --- | --- | --- |
+| Linux x86-64 | [Linux installer (.run)](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases/download/r35-journey/Maple-Field-Atlas-R35-Linux-x86_64.run) | Run the command below as your regular user. |
+| Windows x64 | [Windows installer (.exe)](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases/download/r35-journey/Maple-Field-Atlas-R35-Windows-x64.exe) | Run the unsigned installer, then open Maple Field Atlas from Start. |
+| Android 10+ · ARM64 or x86-64 | [Signed Android app (.apk)](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/releases/download/r35-journey/Maple-Field-Atlas-R35-Android.apk) | Install the APK. It appears separately from earlier versions. |
+
+**Updating on Android?** Keep the old app installed until you’ve transferred your character and checked the new profile. R28 through R34 support clipboard transfer. Earlier versions keep their data in their own app storage.
+
+### Linux installation and updates
+
+From the folder where you downloaded the installer, run
+
+```sh
+bash Maple-Field-Atlas-R35-Linux-x86_64.run
+```
+
+Open **Maple Field Atlas** from your application launcher. For future updates, download and run the installer from the latest release. Profiles stay in your user data directory.
+
+On Arch Linux or EndeavourOS, install any missing dependencies with `sudo pacman -S --needed gtk3 sqlite xz`. Other distributions need GTK 3, glibc 2.34 or newer, SQLite 3.38 or newer with JSON support, GNU tar and xz.
+
+## Start with your character
+
+1. Open **Character & gear** on desktop or **Planner** on Android. Enter your job, level, build and base stats.
+2. Return to **Home** for a training map, a gear suggestion and a quest that fits your progress.
+3. Open **Field tools** to compare builds, plan your route or track your collection. On Android, tap the photo on Home to reach Field tools.
+
+| What you want to do | Where to go |
+| --- | --- |
+| Compare equipment, skills and survival against a boss | **Character lab → Build advisor** |
+| Follow exits and find quest NPCs | **Journey planner → Navigate** or **Quest chains** |
+| Compare net mesos per hour and recipe costs | **Journey planner → Farm profits** or **Craft or buy** |
+| Find missing items or save a progress checkpoint | **Journey planner → Completion** or **Character timeline** |
+| Browse all 66 indexed chairs | **Item catalog → Browse groups → Chairs** on desktop, or **Search → Browse groups → Chairs** on Android |
+
+On Android, the shortcuts are labeled **Lab** and **Journey**.
+
+## Save and transfer
+
+Profiles are stored locally. To move a character, open **Field tools → Character transfer** on the original device, copy the complete `MFA1` code and transfer it privately. Import it on the destination to create a separate profile. Use R35 on both devices to include Journey records. Names, region, run titles and recent history stay on the original device.
+
+## About the guide
+
+Maple Field Atlas is an independent community project unaffiliated with Nexon. It uses a bundled data snapshot and the information you enter. It does not connect to your game client. Combat and drop estimates can differ from live results. Farming and crafting comparisons use your own prices and logs.
+
+[Data coverage and known gaps](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/blob/r35-journey/docs/snapshot-audit.md) · [Sources and credits](https://github.com/VurzeReBooted/Maplestory_Classic_Guide_App/blob/r35-journey/WORLD-DATA.md)
+
+## Journey planner
 
 Open **Field tools → Journey planner** on desktop or **Field tools → Journey** on Android. Use the six planning tools with your active character.
 
@@ -15,15 +65,11 @@ Open **Field tools → Journey planner** on desktop or **Field tools → Journey
 - **Completion** shows group checklists, unvisited maps, quest totals and style marks. Add missing group items to the shopping list without lowering existing targets.
 - **Character timeline** saves dated checkpoints and shows changes in level, quests, item types and skill ranks. Upcoming quest levels are thresholds. Training time uses your entered EXP and measured pace.
 
-R35 is a full release. The Android package installs separately. Export from R28–R34 through Character transfer and keep the prior installation until you verify the imported character. Use R35 on both ends to transfer Journey records.
-
 ## Field tools
 
 Open **Field tools** from the desktop sidebar or the photo on Android Home. Choose **World map** to select a town, set a starting point and pick a destination. The overview is illustrative. Routing follows the shortest chain of listed exits, so missing exits can leave a route unavailable. Use **Links** on a guide entry to explore related records.
 
 **Farming assistant** compares reported sources using base EXP and an assumed pace. It cannot predict drop odds. In **Collection**, record how many items you own. Add targets directly or choose a recipe to add its ingredients to **Shopping list**. Adding a recipe again plans another batch. Counts and **Achievements** belong to the active profile. Use **Skill trees** to explore prerequisites and adjust target ranks. **Reading settings** changes the theme and guide text size.
-
-**Character transfer** uses the clipboard. Copy on the source, move the complete MFA1 code privately and import on the destination. Import creates a separate profile with build and stat choices, quest progress, saved entries, skills, supplies, training data, wardrobe marks, hunt logs, lab builds, Journey checkpoints, market values, farming sessions, visited maps and trip stops. Names, region, run titles and recent history stay on the original device. Keep older Android previews installed. R27 and earlier have no compatible export and R35 cannot access their private storage.
 
 ## Your next steps
 
@@ -51,32 +97,6 @@ Select a section first to narrow the group menu, or use All records (All section
 
 The 176 groups cover all 4,854 bundled entries. Examples include equipment slots, weapon types, scroll success rates, crafting disciplines, skills by effect, map streets, quest regions and level bands. An entry can belong to several groups. NPC regions use the first listed location, quest chains use their opening quest, and hunting levels use the first listed monster. Coverage reflects this offline snapshot.
 
-## Windows x64
-
-Run Maple-Field-Atlas-R35-Windows-x64.exe to install for your account and launch Maple Field Atlas from Start. This installer is unsigned. It uses the same desktop UI as Linux and stores profiles in the user's GLib data directory under maple-field-atlas. The bundled runtime comes from MSYS2 UCRT64. See runtime-packages.txt for versions and share/licenses for notices.
-
-## Android
-
-On Android 10 or newer (ARM64 or x86-64), open the signed APK to install Maple Atlas R35. It runs in portrait mode and uses the separate ID org.vurze.atlas.release35. The signing key is unique to this build. Keep older versions installed until you verify your character transfer. Keep a separate record of anything you need.
-
-- Tap a portrait on Home and select Use class in planner. Swipe vertically to see more cards or read a guide.
-- Search matches names. Tap Change to choose a section. Open an equipment entry to set it as worn or as a target.
-- Quests groups suggested, started and completed entries by active character. Verify any remaining requirements in each entry.
-- Planner saves numbered profiles locally. Tap a field, enter its replacement and save. Pick a build, enter free SP and tap Suggest ranks. The plus and minus buttons record learned ranks. Scroll down for training estimates.
-
-Android uses the system NativeActivity, Canvas, SQLite and input queue through Vurze bindings. This first mobile version has a smaller control set. Desktop backup import/export, text and numeric search, named profiles and custom skill ordering remain desktop features.
-
-## Linux x86-64
-
-Download the Linux .run file from the same release as the Windows installer and Android APK. On Arch or EndeavourOS, run these commands from your downloads folder.
-
-```sh
-sudo pacman -S --needed gtk3 sqlite xz
-bash Maple-Field-Atlas-R35-Linux-x86_64.run
-```
-
-The installer adds Maple Field Atlas to your app launcher. Install as your regular user. Use --install for a silent install or --check to test the package without installing. New builds switch the current link under ~/.local/opt/maple-field-atlas. Profile data stays in the XDG data directory. Runtime requirements include GTK 3, glibc 2.34+, SQLite 3.38+ with JSON, GNU tar and xz.
-
 ## Desktop guide
 
 The home screen has illustrated cards for all 15 jobs. Filter second jobs by first job, or choose a portrait to open its guide. The three shortcuts follow the active character. Select the character name to edit the profile. The top search looks across the entire guide. The menu button hides or restores the sidebar.
@@ -91,26 +111,10 @@ On Skill points, select the job tier. Each tier remembers its budget, learned ra
 
 Training uses a selected monster’s base EXP unless an override is supplied. Fractional minutes are stored to two decimal places. Named run history displays the latest 12 saved runs. Removing a character or run requires confirmation.
 
-## Save data and migration
+## Desktop backups and migration from older versions
 
-Close earlier versions before starting R23. R22 users keep the same profile database. Profiles live in $XDG_DATA_HOME/maple-field-atlas/profiles.sqlite, normally ~/.local/share/maple-field-atlas/profiles.sqlite. R23 automatically makes a profiles.sqlite.before-r22-* copy before upgrading an R21 database. Only open the upgraded database with R23 or later. To roll back, close the program, save the upgraded database elsewhere and put the pre-upgrade copy back at the original path.
+Close earlier versions before updating. R22 users keep the same profile database. Profiles live in $XDG_DATA_HOME/maple-field-atlas/profiles.sqlite, normally ~/.local/share/maple-field-atlas/profiles.sqlite. R23 automatically makes a profiles.sqlite.before-r22-* copy before upgrading an R21 database. Only open the upgraded database with R23 or later. To roll back, close the program, save the upgraded database elsewhere and put the pre-upgrade copy back at the original path.
 
 From R20, use Show backup for each character. Paste that text in Character & gear and select Import copy. Importing creates a separate character. R23 also exports this version 1 format. Keep the original backup. If an older R21 import omitted preferences or names, import the original again for a separate copy with those settings. No changes made to the R21 character will merge into the copy.
 
-The release includes 32 build choices, custom skill ordering, per-tier budgets, quest states, AP preferences and named runs. R21 profiles without a saved build get the first preset for their job, or Mainland for Beginner. R21 keeps special quests visible by default. The previous browser updater does not install native releases.
-
-## Maintainer build
-
-The Vurze toolchain is private. These commands assume the maintainer already has it, together with Clang, XZ and the Linux runtime libraries. Run from the repository root.
-
-```sh
-cat data/atlas.xz.* | xz -dc > atlas.db
-"$HOME/vurze/vzc" emit source/main.vz > atlas.ll
-clang -x ir atlas.ll -o maple-field-atlas -s -Wl,-z,relro,-z,now -l:libgtk-3.so.0 -l:libgdk-3.so.0 -l:libgobject-2.0.so.0 -l:libglib-2.0.so.0 -l:libgdk_pixbuf-2.0.so.0 -l:libsqlite3.so.0 -l:libcairo.so.2 -lm
-./maple-field-atlas --check
-xvfb-run -a ./maple-field-atlas --smoke
-```
-
-The two data pieces form one XZ stream. The R23 snapshot contains 4,854 plain-text guide records, PNG artwork and planner tables adapted from R20. Data notes and sample attribution accompany the release. Earlier filenames in provenance notes refer to the R20 snapshot. No compiler, compiler source, intermediate representation or private tooling belongs in a distribution.
-
-The village banner is original AI-generated artwork from the earlier illustrated edition. Class portraits and skill icons use the existing offline records. Run `./maple-field-atlas --preview` from a writable folder in a graphical session to save four example screenshots with temporary data.
+The release includes 32 build choices, custom skill ordering, per-tier budgets, quest states, AP preferences and named runs. R21 profiles without a saved build get the first preset for their job, or Mainland for Beginner. R21 keeps special quests visible by default.
